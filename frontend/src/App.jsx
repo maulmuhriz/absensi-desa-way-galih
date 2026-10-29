@@ -1,22 +1,56 @@
+
+import { useEffect, useState } from 'react'
+
 function App() {
+  const [status, setStatus] = useState('Memeriksa koneksi API...')
+  const [data, setData] = useState(null)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    fetch('http://127.0.0.1:8000/api/health')
+      .then((response) => {
+        if (!response.ok) {
+          throw new Error('Server API memberikan respons gagal')
+        }
+        return response.json()
+      })
+      .then((result) => {
+        setData(result)
+        setStatus('Backend terhubung')
+      })
+      .catch(() => {
+        setError('Tidak dapat terhubung ke Laravel API.')
+        setStatus('Koneksi gagal')
+      })
+  }, [])
+
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-100 p-6">
+    <main className="min-h-screen bg-slate-100 flex items-center justify-center p-6">
       <section className="w-full max-w-lg rounded-2xl bg-white p-8 shadow-lg">
-        <p className="mb-2 text-sm font-semibold text-blue-600">
+        <p className="text-sm font-semibold text-blue-700">
           KANTOR DESA WAY GALIH
         </p>
 
-        <h1 className="mb-3 text-3xl font-bold text-slate-900">
+        <h1 className="mt-3 text-3xl font-bold text-slate-900">
           Sistem Absensi Pegawai
         </h1>
 
-        <p className="text-slate-600">
-          React dan Tailwind CSS siap digunakan.
-        </p>
+        <div className="mt-6 rounded-xl bg-slate-50 p-4">
+          <p className="font-semibold text-slate-800">
+            Status koneksi: {status}
+          </p>
 
-        <button className="mt-6 rounded-lg bg-blue-600 px-5 py-3 font-medium text-white hover:bg-blue-700">
-          Uji Tampilan
-        </button>
+          {data && (
+            <div className="mt-3 text-sm text-slate-600">
+              <p>{data.message}</p>
+              <p>{data.application}</p>
+            </div>
+          )}
+
+          {error && (
+            <p className="mt-3 text-sm text-red-600">{error}</p>
+          )}
+        </div>
       </section>
     </main>
   )
