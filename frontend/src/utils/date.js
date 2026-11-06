@@ -1,9 +1,9 @@
 const HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
-const BULAN = [
+export const BULAN = [
   'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
   'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
 ];
-const BULAN_PENDEK = [
+export const BULAN_PENDEK = [
   'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
   'Jul', 'Agt', 'Sep', 'Okt', 'Nov', 'Des'
 ];
@@ -85,3 +85,64 @@ export function getHariKembaliBertugas(endDateStr) {
   return `${hari}, ${tgl} ${bln} ${thn}`;
 }
 
+/**
+ * Menghitung jumlah hari dalam suatu bulan dan tahun tertentu
+ */
+export function getDaysInMonth(year, monthIndex) {
+  return new Date(year, monthIndex + 1, 0).getDate();
+}
+
+/**
+ * Mengambil daftar 12 bulan dalam setahun (Januari s.d. Desember)
+ * Ditandai apakah bulan tersebut sudah lewat, sedang berjalan, atau belum dilalui (masa depan)
+ */
+export function getDaftarBulanTersedia(year = 2026) {
+  const now = new Date();
+  const nowMonth = now.getMonth(); // 10 untuk November
+  const nowYear = now.getFullYear(); // 2026
+
+  const result = [];
+  for (let m = 0; m < 12; m++) {
+    const isCurrent = year === nowYear && m === nowMonth;
+    const isFuture = year > nowYear || (year === nowYear && m > nowMonth);
+    const isPast = year < nowYear || (year === nowYear && m < nowMonth);
+
+    result.push({
+      key: `${year}-${String(m + 1).padStart(2, '0')}`,
+      monthIndex: m,
+      year: year,
+      monthName: BULAN[m],
+      label: `${BULAN[m]} ${year}`,
+      isCurrentMonth: isCurrent,
+      isFutureMonth: isFuture,
+      isPastMonth: isPast,
+      daysInMonth: getDaysInMonth(year, m),
+    });
+  }
+  return result;
+}
+
+/**
+ * Menghasilkan teks periode otomatis:
+ * - Jika bulan belum dilalui (masa depan): "Belum ada Riwayat Absensi"
+ * - Jika bulan berjalan (misal November): "Periode 01–[Hari Ini] November"
+ * - Jika bulan lalu (misal Oktober): "Periode 01–31 Oktober"
+ */
+export function formatTeksPeriode(monthObj) {
+  if (!monthObj) return 'Periode 01–06 November';
+
+  const pad = (n) => String(n).padStart(2, '0');
+  const now = new Date();
+  const todayDate = now.getDate();
+
+  if (monthObj.isFutureMonth) {
+    return 'Belum ada Riwayat Absensi';
+  }
+
+  if (monthObj.isCurrentMonth) {
+    const endDay = Math.min(todayDate, monthObj.daysInMonth);
+    return `Periode 01–${pad(endDay)} ${monthObj.monthName}`;
+  } else {
+    return `Periode 01–${pad(monthObj.daysInMonth)} ${monthObj.monthName}`;
+  }
+}

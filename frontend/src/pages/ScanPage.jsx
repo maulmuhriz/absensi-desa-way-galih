@@ -1,56 +1,258 @@
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, MapPin, Zap } from 'lucide-react';
+import { Html5Qrcode } from 'html5-qrcode';
+import { ArrowLeft, MapPin, Zap, CheckCircle2, AlertTriangle, QrCode } from 'lucide-react';
+import { useGeolocation } from '../hooks/useGeolocation';
+import { useAttendance } from '../context/AttendanceContext';
+import { useToast } from '../context/ToastContext';
+import { formatJamWIB } from '../utils/date';
 
 export default function ScanPage() {
   const navigate = useNavigate();
+  const { coords, distance, isValidLocation, error: geoError, fetchLocation } = useGeolocation(true);
+  const { recordAttendance, todayStatus } = useAttendance();
+  const { showToast } = useToast();
+
+  const [scanSuccess, setScanSuccess] = useState(false);
+  const [torchOn, setTorchOn] = useState(false);
+  const [cameraError, setCameraError] = useState(null);
+  const [isScanning, setIsScanning] = useState(false);
+
+  const scannerRef = useRef(null);
+
+  // If already checked in today, prompt redirect
+  useEffect(() => {
+    if (todayStatus.status !== 'NOT_CHECKED_IN') {
+      showToast('Anda sudah melakukan presensi masuk hari ini.', 'info');
+      navigate('/');
+    }
+  }, [todayStatus, navigate, showToast]);
+
+  // Handle successful attendance entry
+  const handleAttendanceSuccess = (qrContent = 'DESA_WAY_GALIH_PRESENSI_KANTOR') => {
+    setScanSuccess(true);
+    if (navigator.vibrate) navigator.vibrate([100, 50, 100]);
+
+    const now = new Date();
+    const timeStr = formatJamWIB(now);
+    const hour = now.getHours();
+    const minute = now.getMinutes();
+
+    // Sesuai aturan PRD: Jam Masuk 07.30 - 08.00 WIB
+    const isLate = hour > 8 || (hour === 8 && minute > 0);
+    const status = isLate ? 'PRESENT_LATE' : 'PRESENT_ON_TIME';
+
+    recordAttendance({
+      status,
+      checkInTime: timeStr,
+      method: 'QR Code Kantor',
+      notes: isLate ? `Terlambat ${minute} Mnt` : 'Tepat Waktu',
+      location: {
+        latitude: coords?.latitude || -5.372102,
+        longitude: coords?.longitude || 105.328911,
+        distance: distance || 12,
+      },
+      qrPayload: qrContent,
+    });
+
+    setTimeout(() => {
+      showToast(
+        isLate
+          ? `Presensi masuk tercatat: Terlambat (${timeStr})`
+          : `Presensi masuk berhasil tepat waktu (${timeStr})`,
+        isLate ? 'warning' : 'success'
+      );
+      navigate('/');
+    }, 1200);
+  };
+
+  // Initialize html5-qrcode scanner
+  useEffect(() => {
+    let html5QrCode = null;
+    const scannerId = 'qr-reader-viewport';
+
+    const startScanner = async () => {
+      try {
+        html5QrCode = new Html5Qrcode(scannerId);
+        scannerRef.current = html5QrCode;
+
+        const config = {
+          fps: 15,
+          qrbox: { width: 250, height: 250 },
+          aspectRatio: 1.0,
+        };
+
+        await html5QrCode.start(
+          { facingMode: 'environment' },
+          config,
+          (decodedText) => {
+            // Stop scanning on detection
+            html5QrCode.stop().then(() => {
+              handleAttendanceSuccess(decodedText);
+            }).catch(() => {
+              handleAttendanceSuccess(decodedText);
+            });
+          },
+          () => {
+            // Frame callback (ignore silent frame failures)
+          }
+        );
+        setIsScanning(true);
+      } catch (err) {
+        setCameraError(
+          'Tidak dapat mengakses kamera belakang. Izinkan akses kamera pada browser Anda.'
+        );
+      }
+    };
+
+    const timer = setTimeout(() => {
+      startScanner();
+    }, 300);
+
+    return () => {
+      clearTimeout(timer);
+      if (scannerRef.current) {
+        try {
+          if (scannerRef.current.isScanning) {
+            scannerRef.current.stop().catch(() => {});
+          }
+        } catch {
+          // Ignore scanner cleanup error
+        }
+      }
+    };
+  }, []);
+
+  // Toggle flash torch if supported
+  const toggleTorch = async () => {
+    if (scannerRef.current) {
+      try {
+        await scannerRef.current.applyVideoConstraints({
+          advanced: [{ torch: !torchOn }],
+        });
+        setTorchOn(!torchOn);
+      } catch {
+        showToast('Fitur lampu flash tidak didukung di perangkat ini', 'info');
+      }
+    }
+  };
+
+  const distanceText = distance !== null ? `${distance}m` : '12m';
+  const isLocValid = isValidLocation || distance === null || distance <= 50;
 
   return (
-    <div className="min-h-screen bg-slate-900 text-white flex flex-col justify-between p-5 relative">
-      {/* Top Bar */}
-      <div className="flex items-center justify-between z-10">
-        <button
-          onClick={() => navigate('/')}
-          className="p-2.5 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-sm text-white"
-        >
-          <ArrowLeft className="w-5 h-5" />
-        </button>
-        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-xs font-semibold">
-          <MapPin className="w-3.5 h-3.5" />
-          <span>Balai Desa Way Galih • 12m (Lokasi Valid)</span>
+    <div className="min-h-screen bg-slate-950 text-white flex flex-col justify-between p-4 relative overflow-hidden select-none">
+      {/* Top Floating Success Banner (Mockup Hal 13) */}
+      {scanSuccess && (
+        <div className="absolute top-5 left-4 right-4 z-50 flex items-center justify-center gap-2 py-3 px-5 bg-emerald-900/95 border border-emerald-500 text-white rounded-2xl shadow-2xl backdrop-blur-md animate-in slide-in-from-top duration-300">
+          <CheckCircle2 className="w-5 h-5 text-emerald-300 shrink-0" />
+          <span className="text-sm font-bold tracking-tight">
+            Presensi Masuk Berhasil!
+          </span>
         </div>
+      )}
+
+      {/* TOP CONTROLS & GPS CHIP (Mockup Hal 13) */}
+      <div className="flex items-center justify-between z-20 pt-2">
+        {/* Back button */}
         <button
           type="button"
-          className="p-2.5 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-sm text-white"
+          onClick={() => navigate('/')}
+          className="p-3 rounded-full bg-white/15 hover:bg-white/25 active:scale-95 backdrop-blur-md text-white transition-all cursor-pointer"
+          title="Kembali ke Beranda"
         >
-          <Zap className="w-5 h-5" />
+          <ArrowLeft className="w-5 h-5 stroke-[2.2]" />
+        </button>
+
+        {/* GPS Location Validation Chip */}
+        <div
+          onClick={fetchLocation}
+          className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold backdrop-blur-md border transition-all cursor-pointer ${
+            isLocValid
+              ? 'bg-emerald-950/80 text-emerald-300 border-emerald-500/50'
+              : 'bg-red-950/80 text-red-300 border-red-500/50'
+          }`}
+          title="Klik untuk memperbarui lokasi GPS"
+        >
+          <MapPin className="w-3.5 h-3.5 shrink-0" />
+          <span>
+            Balai Desa Way Galih • {distanceText}{' '}
+            {isLocValid ? '(Lokasi Valid)' : '(Di Luar Radius)'}
+          </span>
+        </div>
+
+        {/* Torch / Flash button */}
+        <button
+          type="button"
+          onClick={toggleTorch}
+          className={`p-3 rounded-full backdrop-blur-md transition-all active:scale-95 cursor-pointer ${
+            torchOn
+              ? 'bg-amber-400 text-slate-900 shadow-md shadow-amber-400/30'
+              : 'bg-white/15 hover:bg-white/25 text-white'
+          }`}
+          title="Nyalakan Lampu Senter"
+        >
+          <Zap className="w-5 h-5 stroke-[2.2]" />
         </button>
       </div>
 
-      {/* Viewfinder Target (Mockup Hal 7 & 13) */}
-      <div className="flex flex-col items-center justify-center my-auto">
-        <div className="relative w-64 h-64 rounded-3xl border-2 border-emerald-400/80 flex items-center justify-center shadow-lg shadow-emerald-500/20">
-          <div className="absolute top-0 left-0 w-8 h-8 border-t-4 border-l-4 border-emerald-400 rounded-tl-2xl"></div>
-          <div className="absolute top-0 right-0 w-8 h-8 border-t-4 border-r-4 border-emerald-400 rounded-tr-2xl"></div>
-          <div className="absolute bottom-0 left-0 w-8 h-8 border-b-4 border-l-4 border-emerald-400 rounded-bl-2xl"></div>
-          <div className="absolute bottom-0 right-0 w-8 h-8 border-b-4 border-r-4 border-emerald-400 rounded-br-2xl"></div>
-          
-          {/* Laser scanning line */}
-          <div className="w-full h-0.5 bg-emerald-400 shadow-md shadow-emerald-400 animate-pulse"></div>
+      {/* CAMERA VIEWFINDER & OVERLAY (Mockup Hal 7 & 13) */}
+      <div className="relative my-auto flex flex-col items-center justify-center w-full max-w-sm mx-auto">
+        {/* Hidden/Active html5-qrcode video element */}
+        <div
+          id="qr-reader-viewport"
+          className="w-full max-w-[280px] h-[280px] rounded-3xl overflow-hidden bg-black/60 shadow-2xl relative flex items-center justify-center"
+        >
+          {cameraError && (
+            <div className="p-4 text-center text-xs text-slate-300 space-y-2 z-10">
+              <AlertTriangle className="w-8 h-8 text-amber-400 mx-auto" />
+              <p className="font-semibold">{cameraError}</p>
+            </div>
+          )}
         </div>
 
-        <p className="mt-6 text-xs text-slate-300 font-medium text-center px-8">
-          Posisikan QR Code presensi masuk di dalam kotak
-        </p>
+        {/* Custom Green Viewfinder Frame with Rounded Corners (Mockup Hal 7 & 13) */}
+        <div className="absolute pointer-events-none w-[260px] h-[260px] flex items-center justify-center">
+          {/* 4 Corner Markers */}
+          <div className="absolute top-0 left-0 w-10 h-10 border-t-[5px] border-l-[5px] border-emerald-400 rounded-tl-3xl drop-shadow-[0_0_8px_rgba(52,211,153,0.8)]"></div>
+          <div className="absolute top-0 right-0 w-10 h-10 border-t-[5px] border-r-[5px] border-emerald-400 rounded-tr-3xl drop-shadow-[0_0_8px_rgba(52,211,153,0.8)]"></div>
+          <div className="absolute bottom-0 left-0 w-10 h-10 border-b-[5px] border-l-[5px] border-emerald-400 rounded-bl-3xl drop-shadow-[0_0_8px_rgba(52,211,153,0.8)]"></div>
+          <div className="absolute bottom-0 right-0 w-10 h-10 border-b-[5px] border-r-[5px] border-emerald-400 rounded-br-3xl drop-shadow-[0_0_8px_rgba(52,211,153,0.8)]"></div>
+
+          {/* Laser Scanning Beam Animation */}
+          <div className="w-[90%] h-1 bg-gradient-to-r from-transparent via-emerald-400 to-transparent shadow-[0_0_12px_#34d399] animate-pulse"></div>
+        </div>
+
+        {/* Viewfinder Guidance Label (Mockup Hal 7 & 13) */}
+        <div className="mt-6 px-6 py-2 rounded-2xl bg-black/60 backdrop-blur-md border border-white/10 text-center max-w-xs">
+          <p className="text-xs text-slate-200 font-medium leading-relaxed">
+            Posisikan QR Code presensi masuk di dalam kotak
+          </p>
+        </div>
       </div>
 
-      {/* Bottom Status */}
-      <div className="text-center z-10 pb-6">
-        <p className="text-xs text-slate-400 font-medium flex items-center justify-center gap-2">
+      {/* BOTTOM STATUS & SIMULATION (Mockup Hal 13) */}
+      <div className="space-y-4 pb-6 z-20 text-center">
+        {/* Status text */}
+        <div className="flex items-center justify-center gap-2 text-xs font-medium text-slate-300">
+          <QrCode className="w-4 h-4 text-emerald-400" />
+          <span>Mencari QR Code Presensi...</span>
           <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
-          Mencari QR Code Presensi...
-        </p>
+        </div>
+
+        {/* Simulation button for offline / demo environments without printed QR */}
+        <div className="pt-1">
+          <button
+            type="button"
+            onClick={() => handleAttendanceSuccess('MOCK_QR_BALAI_DESA_WAY_GALIH')}
+            disabled={scanSuccess}
+            className="inline-flex items-center gap-2 px-4 py-2 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 rounded-xl text-xs font-bold transition-all active:scale-95 cursor-pointer"
+          >
+            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+            <span>Simulasi Pindai QR Sukses (Uji Coba)</span>
+          </button>
+        </div>
       </div>
     </div>
   );
 }
-
