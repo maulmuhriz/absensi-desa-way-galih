@@ -1,8 +1,16 @@
 <?php
 
-use Illuminate\Http\Request;
+use App\Http\Controllers\Api\Admin\AdminDashboardController;
+use App\Http\Controllers\Api\Admin\AdminPengajuanController;
+use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\PengajuanController;
 use Illuminate\Support\Facades\Route;
 
+/*
+|--------------------------------------------------------------------------
+| Public Routes
+|--------------------------------------------------------------------------
+*/
 Route::get('/health', function () {
     return response()->json([
         'success' => true,
@@ -11,6 +19,38 @@ Route::get('/health', function () {
     ]);
 });
 
-Route::get('/user', function (Request $request) {
-    return $request->user();
-})->middleware('auth:sanctum');
+// Google Authentication
+Route::post('/auth/google', [AuthController::class, 'googleLogin']);
+
+/*
+|--------------------------------------------------------------------------
+| Protected Routes (Sanctum Authenticated)
+|--------------------------------------------------------------------------
+*/
+Route::middleware('auth:sanctum')->group(function () {
+    // Current User Profile & Logout
+    Route::get('/user', [AuthController::class, 'me']);
+    Route::get('/auth/me', [AuthController::class, 'me']);
+    Route::post('/auth/logout', [AuthController::class, 'logout']);
+
+    // Modul Pengajuan (Izin / Sakit / Cuti / Dinas Luar) - Pegawai
+    Route::get('/pengajuan/my', [PengajuanController::class, 'myLeaves']);
+    Route::post('/pengajuan', [PengajuanController::class, 'store']);
+
+    /*
+    |--------------------------------------------------------------------------
+    | Khusus Admin (Protected by RoleMiddleware: Admin)
+    |--------------------------------------------------------------------------
+    */
+    Route::middleware('role:Admin')->prefix('admin')->group(function () {
+        // Statistik Dashboard Admin
+        Route::get('/dashboard-stats', [AdminDashboardController::class, 'stats']);
+
+        // Kelola & Review Pengajuan Pegawai
+        Route::get('/pengajuan', [AdminPengajuanController::class, 'index']);
+        Route::patch('/pengajuan/{id}/status', [AdminPengajuanController::class, 'updateStatus']);
+
+        // Presensi Manual Admin
+        Route::post('/absensi/manual', [AdminDashboardController::class, 'inputManual']);
+    });
+});

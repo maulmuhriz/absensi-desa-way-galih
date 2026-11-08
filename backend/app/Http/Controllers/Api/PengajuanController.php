@@ -1,0 +1,97 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Models\AuditLog;
+use App\Models\Pengajuan;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+
+class PengajuanController extends Controller
+{
+    /**
+     * Ambil riwayat pengajuan milik user yang sedang login.
+     * Endpoint: GET /api/pengajuan/my
+     */
+    public function myLeaves(Request $request): JsonResponse
+    {
+        $leaves = Pengajuan::with('diprosesOleh:id,name')
+            ->where('user_id', $request->user()->id)
+            ->orderBy('created_at', 'desc')
+            ->get();
+
+        return response()->json([
+            'success' => true,
+            'data' => $leaves,
+        ]);
+    }
+
+    /**
+     * Submit pengajuan baru (Izin, Sakit, Cuti, Dinas Luar).
+     * Endpoint: POST /api/pengajuan
+     */
+    public function store(Request $request): JsonResponse
+    {
+        $request->validate([
+            'jenis' => 'required|string|in:izin,sakit,cuti,dinas_luar,IZIN_PRIBADI,SAKIT,CUTI_TAHUNAN,DINAS_LUAR',
+            'tanggal_mulai' => 'required|date',
+            'tanggal_selesai' => 'required|date|after_or_equal:tanggal_mulai',
+            'keterangan' => 'required|string|max:1000',
+            'lampiran' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:5120', // max 5MB
+        ]);
+
+        // Mapping jenis dari format frontend jika berupa uppercase
+        $jenisMap = [
+            'IZIN_PRIBADI' => 'izin',
+            'SAKIT' => 'sakit',
+            'CUTI_TAHUNAN' => 'cuti',
+            'DINAS_LUAR' => 'dinas_luar',
+            'izin' => 'izin',
+            'sakit' => 'sakit',
+            'cuti' => 'cuti',
+            'dinas_luar' => 'dinas_luar',
+        ];
+        $jenis = $jenisMap[$request->input('jenis')] ?? 'izin';
+
+        // Jika sakit, wajib upload lampiran
+        if ($jenis === 'sakit' && !$request->hasFile('lampiran')) {
+            return response()->json([
+                'message' => 'Pengajuan sakit wajib melampirkan surat dokter atau surat keterangan.',
+            ], 422);
+        }
+
+        $lampiranPath = null;
+        if ($request->hasFile('lampiran')) {
+            $lampiranPath = $request->file('lampiran')->store('lampiran_pengajuan', 'public');
+        }
+
+        $pengajuan = Pengajuan::create([
+            'user_id' => $request->user()->id,
+            'jenis' => $jenis,
+            'tanggal_mulai' => $request->input('tanggal_mulai'),
+            'tanggal_selesai' => $request->input('tanggal_selesai'),
+            'keterangan' => $request->input('keterangan'),
+            'lampiran_path' => $lampiranPath,
+            'status' => 'menunggu',
+        ]);
+
+        // Catat Audit Log
+        AuditLog::create([
+            'user_id' => $request->user()->id,
+            'aksi' => 'SUBMIT_PENGAJUAN',
+            'entitas' => 'pengajuan',
+            'entitas_id' => $pengajuan->id,
+            'nilai_baru' => $pengajuan->toArray(),
+            'ip_address' => $request->ip(),
+            'user_agent' => $request->userAgent(),
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Pengajuan berhasil dikirim dan menunggu persetujuan.',
+            'data' => $pengajuan,
+        ], 201);
+    }
+}
