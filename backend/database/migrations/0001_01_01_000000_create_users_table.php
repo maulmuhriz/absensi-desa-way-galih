@@ -15,8 +15,15 @@ return new class extends Migration
             $table->id();
             $table->string('name');
             $table->string('email')->unique();
+            $table->string('google_id')->nullable()->unique();
+            $table->string('jabatan')->nullable(); // Misal: Kepala Desa, Sekdes, Kaur, Staf
+            $table->string('unit_kerja')->default('Kantor Desa Way Galih');
+            $table->string('no_hp')->nullable();
+            $table->string('avatar')->nullable();
+            $table->enum('status_akun', ['Aktif', 'Nonaktif'])->default('Aktif');
             $table->timestamp('email_verified_at')->nullable();
-            $table->string('password');
+            $table->string('password')->nullable(); // Nullable jika login murni pakai Google OAuth
+            $table->timestamp('last_login_at')->nullable();
             $table->rememberToken();
             $table->timestamps();
         });
