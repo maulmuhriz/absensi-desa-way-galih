@@ -30,3 +30,6 @@ Thumbs.db
 # IDE settings
 .idea/
 .vscode/
+
+# Local integration testing sandbox (dikecualikan dari git)
+local_integration_test/

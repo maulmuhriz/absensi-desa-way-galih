@@ -19,8 +19,10 @@ Route::get('/health', function () {
     ]);
 });
 
-// Google Authentication
+// Google Authentication (mendukung endpoint /auth/google dan alias /auth/google-login)
 Route::post('/auth/google', [AuthController::class, 'googleLogin']);
+Route::post('/auth/google-login', [AuthController::class, 'googleLogin']);
+Route::post('/auth/dev-login', [\App\Http\Controllers\Api\DevAuthController::class, 'devLogin']);
 
 /*
 |--------------------------------------------------------------------------
