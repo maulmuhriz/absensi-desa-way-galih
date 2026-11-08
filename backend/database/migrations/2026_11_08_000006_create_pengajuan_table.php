@@ -14,7 +14,7 @@ return new class extends Migration
         Schema::create('pengajuan', function (Blueprint $table) {
             $table->id();
             $table->foreignId('user_id')->constrained('users')->onDelete('cascade');
-            $table->enum('jenis', ['izin', 'sakit', 'cuti']);
+            $table->enum('jenis', ['izin', 'sakit', 'cuti', 'dinas_luar']);
             $table->date('tanggal_mulai');
             $table->date('tanggal_selesai');
             $table->text('keterangan');
