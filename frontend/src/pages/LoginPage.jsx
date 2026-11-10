@@ -35,8 +35,6 @@ export default function LoginPage() {
       if (window.google && googleBtnRef.current) {
         window.google.accounts.id.initialize({
           client_id: clientId,
-          ux_mode: 'redirect', // Mencegah popup tab mandek di mobile browser
-          login_uri: window.location.origin,
           callback: async (response) => {
             const res = await loginWithGoogle(response.credential);
             if (res.success) {
