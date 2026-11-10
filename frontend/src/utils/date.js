@@ -146,3 +146,40 @@ export function formatTeksPeriode(monthObj) {
     return `Periode 01–${pad(monthObj.daysInMonth)} ${monthObj.monthName}`;
   }
 }
+
+/**
+ * Format rentang tanggal bersih: "10 Nov 2026 s/d 11 Nov 2026" atau "10 Nov 2026"
+ */
+export function formatRentangTanggal(startDate, endDate) {
+  if (!startDate && !endDate) return '-';
+  if (!endDate) return formatTanggalPendek(startDate);
+
+  const d1 = new Date(startDate);
+  const d2 = new Date(endDate);
+  if (isNaN(d1) || isNaN(d2)) {
+    return `${startDate} s/d ${endDate}`;
+  }
+
+  const str1 = formatTanggalPendek(d1);
+  const str2 = formatTanggalPendek(d2);
+
+  if (str1 === str2) {
+    return str1;
+  }
+  return `${str1} s/d ${str2}`;
+}
+
+/**
+ * Hitung total hari kalender antara dua tanggal (inklusif)
+ */
+export function hitungTotalHari(startDate, endDate) {
+  if (!startDate) return 1;
+  const d1 = new Date(startDate);
+  const d2 = endDate ? new Date(endDate) : d1;
+  if (isNaN(d1) || isNaN(d2)) return 1;
+
+  const utc1 = Date.UTC(d1.getFullYear(), d1.getMonth(), d1.getDate());
+  const utc2 = Date.UTC(d2.getFullYear(), d2.getMonth(), d2.getDate());
+  const diffDays = Math.floor(Math.abs(utc2 - utc1) / (1000 * 60 * 60 * 24)) + 1;
+  return diffDays;
+}

@@ -67,7 +67,7 @@ class AdminPengajuanController extends Controller
         $perPage = (int) $request->query('per_page', 10);
         $paginator = $query->paginate($perPage);
 
-        // Inject url_lampiran lengkap
+        // Inject url_lampiran lengkap & format rentang tanggal
         $items = collect($paginator->items())->map(function ($p) {
             $lampiranUrl = null;
             if ($p->lampiran_path) {
@@ -76,6 +76,21 @@ class AdminPengajuanController extends Controller
                     : Storage::disk('public')->url($p->lampiran_path);
             }
             $p->url_lampiran = $lampiranUrl;
+
+            try {
+                $start = Carbon::parse($p->tanggal_mulai);
+                $end = Carbon::parse($p->tanggal_selesai);
+                $startStr = $start->locale('id')->isoFormat('D MMM Y');
+                $endStr = $end->locale('id')->isoFormat('D MMM Y');
+                $p->rentang_label = $startStr === $endStr ? $startStr : "{$startStr} s/d {$endStr}";
+                $days = $start->diffInDays($end) + 1;
+                $p->durasi_hari = $days;
+                $p->durasi_label = "{$days} Hari";
+            } catch (\Exception $e) {
+                $p->rentang_label = "{$p->tanggal_mulai} s/d {$p->tanggal_selesai}";
+                $p->durasi_label = '1 Hari';
+            }
+
             return $p;
         });
 

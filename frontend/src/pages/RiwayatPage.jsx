@@ -23,6 +23,7 @@ import MonthPickerModal from '../components/ui/MonthPickerModal';
 import FilePreviewModal from '../components/ui/FilePreviewModal';
 import api from '../services/api';
 import { getFullStorageUrl } from '../utils/url';
+import { formatRentangTanggal } from '../utils/date';
 
 export default function RiwayatPage() {
   const { user } = useAuth();
@@ -301,7 +302,7 @@ export default function RiwayatPage() {
                           )}
                         </div>
                         <p className="text-xs text-slate-500 font-semibold mt-1">
-                          Periode: <strong className="text-slate-800">{item.tanggal_mulai}</strong> s/d <strong className="text-slate-800">{item.tanggal_selesai}</strong>
+                          Periode: <strong className="text-slate-800">{item.rentang_label || formatRentangTanggal(item.tanggal_mulai, item.tanggal_selesai)}</strong>
                         </p>
                       </div>
 
@@ -312,7 +313,7 @@ export default function RiwayatPage() {
                             setPreviewFile({
                               url: fileTarget,
                               title: `Berkas Lampiran - ${jenisLabel}`,
-                              subtitle: `${item.tanggal_mulai} s/d ${item.tanggal_selesai}`,
+                              subtitle: item.rentang_label || formatRentangTanggal(item.tanggal_mulai, item.tanggal_selesai),
                             })
                           }
                           className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-[#006338] border border-emerald-200 text-xs font-bold cursor-pointer transition-colors shrink-0 shadow-2xs"

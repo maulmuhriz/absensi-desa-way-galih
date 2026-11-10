@@ -26,6 +26,21 @@ class PengajuanController extends Controller
                 $item->url_lampiran = $item->lampiran_path
                     ? (str_starts_with($item->lampiran_path, 'http') ? $item->lampiran_path : Storage::disk('public')->url($item->lampiran_path))
                     : null;
+
+                try {
+                    $start = \Carbon\Carbon::parse($item->tanggal_mulai);
+                    $end = \Carbon\Carbon::parse($item->tanggal_selesai);
+                    $startStr = $start->locale('id')->isoFormat('D MMM Y');
+                    $endStr = $end->locale('id')->isoFormat('D MMM Y');
+                    $item->rentang_label = $startStr === $endStr ? $startStr : "{$startStr} s/d {$endStr}";
+                    $days = $start->diffInDays($end) + 1;
+                    $item->durasi_hari = $days;
+                    $item->durasi_label = "{$days} Hari";
+                } catch (\Exception $e) {
+                    $item->rentang_label = "{$item->tanggal_mulai} s/d {$item->tanggal_selesai}";
+                    $item->durasi_label = '1 Hari';
+                }
+
                 return $item;
             });
 

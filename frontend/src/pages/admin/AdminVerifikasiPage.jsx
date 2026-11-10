@@ -18,6 +18,7 @@ import {
 import adminService from '../../services/adminService';
 import FilePreviewModal from '../../components/ui/FilePreviewModal';
 import { getFullStorageUrl } from '../../utils/url';
+import { formatRentangTanggal, hitungTotalHari } from '../../utils/date';
 
 export default function AdminVerifikasiPage() {
   const [pengajuanList, setPengajuanList] = useState([]);
@@ -373,7 +374,10 @@ export default function AdminVerifikasiPage() {
                       {/* Rentang & Durasi */}
                       <td className="py-4 px-5">
                         <div className="text-[11px] font-semibold text-slate-800">
-                          {item.rentang_label || `${item.tanggal_mulai || '-'} s/d ${item.tanggal_selesai || '-'}`}
+                          {item.rentang_label || formatRentangTanggal(item.tanggal_mulai, item.tanggal_selesai)}
+                        </div>
+                        <div className="text-[10px] text-slate-400 font-medium mt-0.5">
+                          {item.durasi_label || `${hitungTotalHari(item.tanggal_mulai, item.tanggal_selesai)} Hari`}
                         </div>
                       </td>
 
