@@ -100,7 +100,6 @@ export default function ScanPage() {
 
         const config = {
           fps: 15,
-          qrbox: { width: 250, height: 250 },
           aspectRatio: 1.0,
         };
 
@@ -220,29 +219,31 @@ export default function ScanPage() {
 
       {/* CAMERA VIEWFINDER & OVERLAY (Mockup Hal 7 & 13) */}
       <div className="relative my-auto flex flex-col items-center justify-center w-full max-w-sm mx-auto">
-        {/* Hidden/Active html5-qrcode video element */}
-        <div
-          id="qr-reader-viewport"
-          className="w-full max-w-[280px] h-[280px] rounded-3xl overflow-hidden bg-black/60 shadow-2xl relative flex items-center justify-center"
-        >
-          {cameraError && (
-            <div className="p-4 text-center text-xs text-slate-300 space-y-2 z-10">
-              <AlertTriangle className="w-8 h-8 text-amber-400 mx-auto" />
-              <p className="font-semibold">{cameraError}</p>
-            </div>
-          )}
-        </div>
+        <div className="relative w-[280px] h-[280px] flex items-center justify-center">
+          {/* Active html5-qrcode video element */}
+          <div
+            id="qr-reader-viewport"
+            className="w-[280px] h-[280px] rounded-3xl overflow-hidden bg-black/60 shadow-2xl relative flex items-center justify-center border border-white/10"
+          >
+            {cameraError && (
+              <div className="p-4 text-center text-xs text-slate-300 space-y-2 z-10">
+                <AlertTriangle className="w-8 h-8 text-amber-400 mx-auto" />
+                <p className="font-semibold">{cameraError}</p>
+              </div>
+            )}
+          </div>
 
-        {/* Custom Green Viewfinder Frame with Rounded Corners (Mockup Hal 7 & 13) */}
-        <div className="absolute pointer-events-none w-[260px] h-[260px] flex items-center justify-center">
-          {/* 4 Corner Markers */}
-          <div className="absolute top-0 left-0 w-10 h-10 border-t-[5px] border-l-[5px] border-emerald-400 rounded-tl-3xl drop-shadow-[0_0_8px_rgba(52,211,153,0.8)]"></div>
-          <div className="absolute top-0 right-0 w-10 h-10 border-t-[5px] border-r-[5px] border-emerald-400 rounded-tr-3xl drop-shadow-[0_0_8px_rgba(52,211,153,0.8)]"></div>
-          <div className="absolute bottom-0 left-0 w-10 h-10 border-b-[5px] border-l-[5px] border-emerald-400 rounded-bl-3xl drop-shadow-[0_0_8px_rgba(52,211,153,0.8)]"></div>
-          <div className="absolute bottom-0 right-0 w-10 h-10 border-b-[5px] border-r-[5px] border-emerald-400 rounded-br-3xl drop-shadow-[0_0_8px_rgba(52,211,153,0.8)]"></div>
+          {/* Custom Green Viewfinder Frame with Rounded Corners */}
+          <div className="absolute inset-0 pointer-events-none flex items-center justify-center">
+            {/* 4 Corner Markers presisi di setiap sudut */}
+            <div className="absolute top-0 left-0 w-11 h-11 border-t-[5px] border-l-[5px] border-emerald-400 rounded-tl-3xl drop-shadow-[0_0_10px_rgba(52,211,153,0.9)]"></div>
+            <div className="absolute top-0 right-0 w-11 h-11 border-t-[5px] border-r-[5px] border-emerald-400 rounded-tr-3xl drop-shadow-[0_0_10px_rgba(52,211,153,0.9)]"></div>
+            <div className="absolute bottom-0 left-0 w-11 h-11 border-b-[5px] border-l-[5px] border-emerald-400 rounded-bl-3xl drop-shadow-[0_0_10px_rgba(52,211,153,0.9)]"></div>
+            <div className="absolute bottom-0 right-0 w-11 h-11 border-b-[5px] border-r-[5px] border-emerald-400 rounded-br-3xl drop-shadow-[0_0_10px_rgba(52,211,153,0.9)]"></div>
 
-          {/* Laser Scanning Beam Animation */}
-          <div className="w-[90%] h-1 bg-gradient-to-r from-transparent via-emerald-400 to-transparent shadow-[0_0_12px_#34d399] animate-pulse"></div>
+            {/* Laser Scanning Beam Animation yang bergerak naik-turun */}
+            <div className="w-[88%] h-0.5 bg-gradient-to-r from-transparent via-emerald-400 to-transparent shadow-[0_0_12px_#34d399] animate-scan-laser"></div>
+          </div>
         </div>
 
         {/* Viewfinder Guidance Label (Mockup Hal 7 & 13) */}
