@@ -186,7 +186,7 @@ export default function AdminDashboardPage() {
               <span className="text-sm font-semibold text-slate-500">Pegawai</span>
             </div>
             <p className="text-xs text-slate-500 mt-1 truncate">
-              Kecamatan Tanjung Bintang
+              Penugasan Lapangan & SPPD
             </p>
           </div>
         </div>
@@ -223,7 +223,7 @@ export default function AdminDashboardPage() {
                 Verifikasi Permohonan Cuti & Izin
               </h2>
               <p className="text-xs text-slate-500">
-                {pengajuanMenunggu} Permohonan Tertunda Menunggu Validasi Sekretaris Desa
+                {pengajuanMenunggu} Permohonan Tertunda Menunggu Validasi
               </p>
             </div>
           </div>

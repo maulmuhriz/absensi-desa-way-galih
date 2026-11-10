@@ -159,7 +159,7 @@ export default function AdminLaporanPage() {
             {/* Date Range Picker */}
             <div className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-700 font-semibold">
               <Calendar className="w-3.5 h-3.5 text-slate-400" />
-              <span>01 Okt 2024 - 24 Okt 2024</span>
+              <span>Bulan Ini ({new Date().toLocaleDateString('id-ID', { month: 'long', year: 'numeric' })})</span>
             </div>
 
             {/* Jabatan Filter */}
@@ -294,7 +294,7 @@ export default function AdminLaporanPage() {
                       {/* Lokasi / Geofence */}
                       <td className="py-4 px-5">
                         <div className="text-slate-700 font-medium">
-                          {row.lokasi_label || 'Balai Desa (Radius 4m)'}
+                          {row.lokasi_label || 'Kantor Desa'}
                         </div>
                       </td>
 
@@ -448,7 +448,7 @@ export default function AdminLaporanPage() {
                           {log.user?.name?.charAt(0) || 'A'}
                         </div>
                         <span className="font-semibold text-slate-800 text-xs">
-                          {log.user?.name || 'Sekretaris Desa'}
+                          {log.user?.name || 'Administrator'}
                         </span>
                       </div>
                     </td>

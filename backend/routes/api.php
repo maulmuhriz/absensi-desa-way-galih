@@ -71,7 +71,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/users', [AdminUserController::class, 'store']);
         Route::patch('/users/{id}/status', [AdminUserController::class, 'updateStatus']);
 
-        // Verifikasi Izin & Cuti Pamong
+        // Verifikasi Izin & Cuti Pegawai
         Route::get('/pengajuan', [AdminPengajuanController::class, 'index']);
         Route::patch('/pengajuan/{id}/status', [AdminPengajuanController::class, 'updateStatus']);
         Route::post('/pengajuan/bulk-approve', [AdminPengajuanController::class, 'bulkApprove']);

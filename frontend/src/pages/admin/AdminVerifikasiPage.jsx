@@ -117,7 +117,7 @@ export default function AdminVerifikasiPage() {
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
           <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest font-mono">
-            Sub-Bagian Kepegawaian & Tata Kelola • T.A. 2024 • Sistem Presensi Geofence Desa
+            Sub-Bagian Kepegawaian & Tata Kelola • T.A. {new Date().getFullYear()} • Sistem Presensi Geofence Desa
           </span>
           <h1 className="text-xl lg:text-2xl font-extrabold text-slate-900 tracking-tight mt-0.5">
             Verifikasi Izin & Cuti Pegawai
@@ -131,15 +131,15 @@ export default function AdminVerifikasiPage() {
         <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 shrink-0 text-xs font-semibold">
           <div className="px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 flex items-center gap-1.5">
             <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
-            <span>Menunggu Aksi: {summary.menunggu || 0} Berkas</span>
+            <span>Menunggu Aksi: {summary.menunggu ?? 0} Berkas</span>
           </div>
           <div className="px-3 py-1.5 rounded-full bg-emerald-100/70 border border-emerald-300 text-emerald-900 flex items-center gap-1.5">
             <span className="w-2 h-2 rounded-full bg-emerald-700"></span>
-            <span>Disetujui: {summary.disetujui || 0} Pegawai</span>
+            <span>Disetujui: {summary.disetujui ?? 0} Berkas</span>
           </div>
           <div className="px-3 py-1.5 rounded-full bg-red-50 border border-red-200 text-red-700 flex items-center gap-1.5">
             <span className="w-2 h-2 rounded-full bg-red-500"></span>
-            <span>Ditolak: {summary.ditolak || 0} Berkas</span>
+            <span>Ditolak: {summary.ditolak ?? 0} Berkas</span>
           </div>
         </div>
       </div>
@@ -170,7 +170,7 @@ export default function AdminVerifikasiPage() {
           </div>
           <div>
             <h4 className="text-xs font-bold text-emerald-950">
-              {summary.menunggu || 0} Permohonan Membutuhkan Rekomendasi
+              {summary.menunggu ?? 0} Permohonan Membutuhkan Rekomendasi
             </h4>
             <p className="text-[11px] text-emerald-800/80 mt-0.5">
               Keputusan dispensasi kehadiran berdampak langsung pada perhitungan insentif kehadiran pegawai bulan berjalan.
@@ -202,7 +202,7 @@ export default function AdminVerifikasiPage() {
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            Semua Pengajuan ({summary.total || 18})
+            Semua Pengajuan ({summary.total ?? 0})
           </button>
           <button
             type="button"
@@ -215,7 +215,7 @@ export default function AdminVerifikasiPage() {
           >
             <span>Menunggu Persetujuan</span>
             <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-emerald-500 text-white font-extrabold">
-              {summary.menunggu || 3}
+              {summary.menunggu ?? 0}
             </span>
           </button>
           <button
@@ -227,7 +227,7 @@ export default function AdminVerifikasiPage() {
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            Disetujui ({summary.disetujui || 14})
+            Disetujui ({summary.disetujui ?? 0})
           </button>
           <button
             type="button"
@@ -238,7 +238,7 @@ export default function AdminVerifikasiPage() {
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            Ditolak ({summary.ditolak || 1})
+            Ditolak ({summary.ditolak ?? 0})
           </button>
         </div>
 
@@ -261,7 +261,7 @@ export default function AdminVerifikasiPage() {
             {/* Rentang Tanggal */}
             <div className="flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-200 rounded-xl text-slate-700 font-semibold">
               <Calendar className="w-3.5 h-3.5 text-slate-400" />
-              <span>Bulan Ini (Oktober 2024)</span>
+              <span>Bulan Ini ({new Date().toLocaleDateString('id-ID', { month: 'long', year: 'numeric' })})</span>
             </div>
 
             {/* Wilayah Penugasan */}
@@ -478,7 +478,7 @@ export default function AdminVerifikasiPage() {
 
         {/* Pagination */}
         <div className="p-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-          <span>Menampilkan 1 - {displayedList.length} dari {summary.menunggu || 3} pengajuan yang menunggu persetujuan</span>
+          <span>Menampilkan {displayedList.length > 0 ? 1 : 0} - {displayedList.length} dari {displayedList.length} pengajuan</span>
           <div className="flex items-center gap-1">
             <button className="px-2.5 py-1 rounded-lg border border-slate-200 text-slate-400" disabled>
               &lt;
@@ -523,15 +523,15 @@ export default function AdminVerifikasiPage() {
             <div className="space-y-1.5 text-[11px]">
               <div className="flex justify-between">
                 <span className="text-slate-400">Otorisasi Terakhir:</span>
-                <span className="font-semibold text-slate-800">Sekdes Way Galih</span>
+                <span className="font-semibold text-slate-800">Admin Desa Way Galih</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-slate-400">Sinkronisasi Mesin Absensi:</span>
-                <span className="font-semibold text-slate-800">Tersinkron (08:30 WIB)</span>
+                <span className="font-semibold text-slate-800">Otomatis Terhubung</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-slate-400">Arsip Presensi Terkunci:</span>
-                <span className="font-semibold text-emerald-700">14 Berkas Selesai</span>
+                <span className="font-semibold text-emerald-700">{summary.disetujui ?? 0} Berkas Disetujui</span>
               </div>
             </div>
           </div>

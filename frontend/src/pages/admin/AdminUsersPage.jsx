@@ -129,7 +129,7 @@ export default function AdminUsersPage() {
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              Semua ({summary.total || displayedUsers.length})
+              Semua ({summary.total ?? displayedUsers.length})
             </button>
             <button
               type="button"
@@ -140,7 +140,7 @@ export default function AdminUsersPage() {
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              Admin ({summary.admin_count || 3})
+              Admin ({summary.admin_count ?? 0})
             </button>
             <button
               type="button"
@@ -151,7 +151,7 @@ export default function AdminUsersPage() {
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              Pegawai ({summary.pegawai_count || 21})
+              Pegawai ({summary.pegawai_count ?? 0})
             </button>
           </div>
 
@@ -298,7 +298,7 @@ export default function AdminUsersPage() {
 
         {/* Bottom Pagination */}
         <div className="p-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-          <span>Menampilkan 1 - {displayedUsers.length} dari {summary.total || displayedUsers.length} aparatur desa</span>
+          <span>Menampilkan {displayedUsers.length > 0 ? 1 : 0} - {displayedUsers.length} dari {summary.total ?? displayedUsers.length} aparatur desa</span>
           <div className="flex items-center gap-1">
             <button className="px-2.5 py-1 rounded-lg border border-slate-200 text-slate-400 hover:bg-slate-50 disabled:opacity-40" disabled>
               &lt;
