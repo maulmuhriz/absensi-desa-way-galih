@@ -48,6 +48,21 @@ class Absensi extends Model
         return $this->belongsTo(User::class, 'user_id');
     }
 
+    public function lokasiKantor(): BelongsTo
+    {
+        return $this->belongsTo(LokasiKantor::class, 'lokasi_kantor_id');
+    }
+
+    public function fotoTugasLuar(): HasMany
+    {
+        return $this->hasMany(FotoTugasLuar::class, 'absensi_id');
+    }
+
+    public function percobaanAbsensi(): HasMany
+    {
+        return $this->hasMany(PercobaanAbsensi::class, 'absensi_id');
+    }
+
     public function diinputOleh(): BelongsTo
     {
         return $this->belongsTo(User::class, 'diinput_oleh');
