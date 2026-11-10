@@ -61,6 +61,11 @@ class DatabaseSeeder extends Seeder
                 ])
             );
 
+            if (!empty($roleIds)) {
+                $user->roles()->syncWithoutDetaching($roleIds);
+            }
+        }
+
         // 3. Lokasi Kantor Balai Desa Way Galih (Sesuai Bagian 2 Dokumen Integrasi)
         \App\Models\LokasiKantor::firstOrCreate(
             ['qr_code_value' => 'WAY-GALIH-PRESENSI-2026'],
