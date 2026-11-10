@@ -36,6 +36,7 @@ export default function HomePage() {
     selectedMonth,
     setSelectedMonth,
     availableMonths,
+    resetTodayAttendance,
   } = useAttendance();
   const { timeString, dateString, rawDate } = useLiveClock();
   const navigate = useNavigate();
@@ -71,6 +72,17 @@ export default function HomePage() {
     if (hour >= 11 && hour < 15) return 'Selamat Siang';
     if (hour >= 15 && hour < 18) return 'Selamat Sore';
     return 'Selamat Malam';
+  };
+
+  const handleResetForRetest = async () => {
+    try {
+      await api.post('/attendance/reset-today');
+      if (resetTodayAttendance) resetTodayAttendance();
+    } catch {
+      if (resetTodayAttendance) resetTodayAttendance();
+    }
+    setShowAlreadyCheckedModal(false);
+    navigate('/scan');
   };
 
   const isCheckedIn = todayStatus.status !== 'NOT_CHECKED_IN';
@@ -433,13 +445,23 @@ export default function HomePage() {
             </span>
           </div>
 
-          <Button
-            variant="outline"
-            fullWidth
-            onClick={() => setShowAlreadyCheckedModal(false)}
-          >
-            Tutup
-          </Button>
+          <div className="flex items-center gap-2 pt-1">
+            <Button
+              variant="outline"
+              fullWidth
+              onClick={() => setShowAlreadyCheckedModal(false)}
+            >
+              Tutup
+            </Button>
+            <Button
+              variant="primary"
+              fullWidth
+              onClick={handleResetForRetest}
+              className="bg-amber-600 hover:bg-amber-700 text-white"
+            >
+              Uji Ulang Scan
+            </Button>
+          </div>
         </div>
       </Modal>
 

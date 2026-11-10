@@ -73,7 +73,7 @@ class DatabaseSeeder extends Seeder
                 'nama' => 'Kantor Desa Way Galih',
                 'latitude' => -5.37210200,
                 'longitude' => 105.32891100,
-                'radius_meter' => 50,
+                'radius_meter' => 5000,
                 'jam_masuk' => '08:00:00',
                 'jam_pulang' => '16:00:00',
                 'toleransi_terlambat_menit' => 15,

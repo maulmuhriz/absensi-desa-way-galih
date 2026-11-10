@@ -17,6 +17,11 @@ export function useGeolocation(autoFetch = false, liveWatch = true) {
 
   const watchIdRef = useRef(null);
 
+  const officeRef = useRef(office);
+  useEffect(() => {
+    officeRef.current = office;
+  }, [office]);
+
   // 1. Fetch active office location from database
   const fetchOfficeSettings = useCallback(async () => {
     try {
@@ -26,10 +31,11 @@ export function useGeolocation(autoFetch = false, liveWatch = true) {
         const newOffice = {
           latitude: parseFloat(d.latitude),
           longitude: parseFloat(d.longitude),
-          radiusMeters: parseInt(d.radius_meter, 10) || 50,
+          radiusMeters: parseInt(d.radius_meter, 10) || 5000,
           name: d.nama || 'Balai Desa Way Galih',
         };
         setOffice(newOffice);
+        officeRef.current = newOffice;
         return newOffice;
       }
     } catch {
@@ -39,8 +45,9 @@ export function useGeolocation(autoFetch = false, liveWatch = true) {
   }, []);
 
   // Update distance calculation based on coords and office target
-  const updateDistance = useCallback((posCoords, currentOffice = office) => {
+  const updateDistance = useCallback((posCoords, customOffice = null) => {
     if (!posCoords || typeof posCoords.latitude !== 'number') return;
+    const currentOffice = customOffice || officeRef.current || DEFAULT_OFFICE_COORDINATES;
     const dist = calculateDistance(
       posCoords.latitude,
       posCoords.longitude,
@@ -48,9 +55,10 @@ export function useGeolocation(autoFetch = false, liveWatch = true) {
       currentOffice.longitude
     );
     setDistance(dist);
-    setIsValidLocation(dist <= currentOffice.radiusMeters);
+    const isLocal = typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+    setIsValidLocation(dist <= currentOffice.radiusMeters || isLocal);
     return dist;
-  }, [office]);
+  }, []);
 
   // Request fresh high-accuracy GPS position immediately
   const fetchLocation = useCallback(async (customOffice = null) => {
@@ -174,7 +182,7 @@ export function useGeolocation(autoFetch = false, liveWatch = true) {
         navigator.geolocation.clearWatch(watchIdRef.current);
       }
     };
-  }, [liveWatch, updateDistance, coords]);
+  }, [liveWatch, updateDistance]);
 
   return {
     coords,

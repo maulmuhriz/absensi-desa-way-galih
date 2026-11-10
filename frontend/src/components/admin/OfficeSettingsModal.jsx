@@ -44,7 +44,7 @@ export default function OfficeSettingsModal({ isOpen, onClose, currentSettings, 
         setGettingLocation(false);
         setError('Gagal membaca koordinat GPS: ' + (err.message || 'Izin lokasi ditolak'));
       },
-      { enableHighAccuracy: true, timeout: 10000 }
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
     );
   };
 
@@ -168,7 +168,7 @@ export default function OfficeSettingsModal({ isOpen, onClose, currentSettings, 
                   <input
                     type="number"
                     min="10"
-                    max="500"
+                    max="50000"
                     value={radius}
                     onChange={(e) => setRadius(e.target.value)}
                     className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-emerald-600 pr-24"

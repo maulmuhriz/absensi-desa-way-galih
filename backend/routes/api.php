@@ -45,6 +45,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/tugas-luar', [AttendanceController::class, 'submitTugasLuar']);
         Route::get('/today', [AttendanceController::class, 'today']);
         Route::get('/history', [AttendanceController::class, 'history']);
+        Route::post('/reset-today', [AttendanceController::class, 'resetToday']);
     });
 
     // Lokasi Kantor Aktif (Peta & Geofencing)

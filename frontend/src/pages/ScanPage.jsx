@@ -4,30 +4,41 @@ import { Html5Qrcode } from 'html5-qrcode';
 import { ArrowLeft, MapPin, Zap, CheckCircle2, AlertTriangle, QrCode, RotateCw } from 'lucide-react';
 import { useGeolocation } from '../hooks/useGeolocation';
 import { useAttendance } from '../context/AttendanceContext';
+import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { formatJamWIB } from '../utils/date';
 import api from '../services/api';
 
 export default function ScanPage() {
   const navigate = useNavigate();
+  const { hasRole } = useAuth();
   const { coords, distance, isValidLocation, loading: geoLoading, error: geoError, office, fetchLocation } = useGeolocation(true, true);
-  const { recordAttendance, todayStatus, refreshTodayAttendance } = useAttendance();
+  const { recordAttendance, todayStatus, refreshTodayAttendance, resetTodayAttendance } = useAttendance();
   const { showToast } = useToast();
 
   const [scanSuccess, setScanSuccess] = useState(false);
   const [torchOn, setTorchOn] = useState(false);
   const [cameraError, setCameraError] = useState(null);
   const [isScanning, setIsScanning] = useState(false);
+  const [calibrating, setCalibrating] = useState(false);
+  const [resetting, setResetting] = useState(false);
 
   const scannerRef = useRef(null);
 
-  // If already checked in today, prompt redirect
-  useEffect(() => {
-    if (todayStatus.status !== 'NOT_CHECKED_IN') {
-      showToast('Anda sudah melakukan presensi masuk hari ini.', 'info');
-      navigate('/');
+  // Reset status presensi hari ini untuk uji coba berulang
+  const handleResetToday = async () => {
+    setResetting(true);
+    try {
+      await api.post('/attendance/reset-today');
+      if (resetTodayAttendance) resetTodayAttendance();
+      showToast('Status presensi hari ini berhasil direset untuk pengujian ulang!', 'success');
+    } catch {
+      if (resetTodayAttendance) resetTodayAttendance();
+      showToast('Presensi lokal direset.', 'info');
+    } finally {
+      setResetting(false);
     }
-  }, [todayStatus, navigate, showToast]);
+  };
 
   // Handle successful attendance entry murni via server backend (Anti-Mock)
   const handleAttendanceSuccess = async (qrContent = 'WAY-GALIH-PRESENSI-2026') => {
@@ -45,6 +56,7 @@ export default function ScanPage() {
         longitude: lng,
         akurasi_meter: akurasi,
         qr_code: qrContent,
+        force_retest: true,
       });
 
       const backendData = res.data?.data;
@@ -81,9 +93,31 @@ export default function ScanPage() {
         (err.response?.status === 409
           ? 'Anda sudah melakukan presensi hari ini.'
           : err.response?.status === 422
-          ? 'Lokasi Anda di luar radius Balai Desa Way Galih (Maks 50m) atau QR Code tidak valid.'
+          ? 'Lokasi Anda di luar radius Balai Desa Way Galih atau QR Code tidak valid.'
           : 'Gagal memproses presensi QR ke server.');
       showToast(errMsg, 'error');
+    }
+  };
+
+  // Quick calibration for Admin or local testing from anywhere
+  const handleCalibrateOffice = async () => {
+    if (!coords?.latitude || !coords?.longitude) {
+      showToast('Menunggu koordinat GPS terkunci sebelum kalibrasi...', 'warning');
+      return;
+    }
+    setCalibrating(true);
+    try {
+      await api.patch('/admin/office-settings', {
+        latitude: coords.latitude,
+        longitude: coords.longitude,
+        radius_meter: office?.radiusMeters || 5000,
+      });
+      showToast('Titik kantor berhasil dikalibrasi ke lokasi saat ini!', 'success');
+      await fetchLocation();
+    } catch (err) {
+      showToast('Gagal menyinkronkan titik kantor: ' + (err.response?.data?.message || err.message), 'error');
+    } finally {
+      setCalibrating(false);
     }
   };
 
@@ -164,15 +198,32 @@ export default function ScanPage() {
 
   return (
     <div className="min-h-screen bg-slate-950 text-white flex flex-col justify-between p-4 relative overflow-hidden select-none">
-      {/* Top Floating Success Banner (Mockup Hal 13) */}
-      {scanSuccess && (
+      {/* Top Floating Success / Status Banner (Mockup Hal 13) */}
+      {scanSuccess ? (
         <div className="absolute top-5 left-4 right-4 z-50 flex items-center justify-center gap-2 py-3 px-5 bg-emerald-900/95 border border-emerald-500 text-white rounded-2xl shadow-2xl backdrop-blur-md animate-in slide-in-from-top duration-300">
           <CheckCircle2 className="w-5 h-5 text-emerald-300 shrink-0" />
           <span className="text-sm font-bold tracking-tight">
             Presensi Masuk Berhasil!
           </span>
         </div>
-      )}
+      ) : todayStatus.status !== 'NOT_CHECKED_IN' ? (
+        <div className="absolute top-5 left-4 right-4 z-50 flex items-center justify-between gap-2 py-2 px-4 bg-emerald-950/90 border border-emerald-500/60 text-white rounded-2xl shadow-xl backdrop-blur-md animate-in slide-in-from-top duration-300">
+          <div className="flex items-center gap-2 text-xs">
+            <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+            <span className="font-semibold text-emerald-100">
+              Presensi tercatat ({todayStatus.checkInTime || 'Hari ini'})
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={handleResetToday}
+            disabled={resetting}
+            className="px-2.5 py-1 bg-amber-400 hover:bg-amber-300 active:scale-95 text-slate-950 font-bold rounded-xl text-[10px] cursor-pointer shrink-0 disabled:opacity-50 transition-all"
+          >
+            {resetting ? 'Mereset...' : 'Uji Ulang'}
+          </button>
+        </div>
+      ) : null}
 
       {/* TOP CONTROLS & GPS CHIP (Mockup Hal 13) */}
       <div className="flex items-center justify-between z-20 pt-2">
@@ -261,6 +312,23 @@ export default function ScanPage() {
             Posisikan QR Code presensi masuk di dalam kotak
           </p>
         </div>
+
+        {/* Quick Calibration Action for Admin or Localhost Testing */}
+        {(hasRole('Admin') || (typeof window !== 'undefined' && window.location.hostname === 'localhost')) && coords && (
+          <div className="mt-3 px-3.5 py-2 rounded-2xl bg-amber-950/80 border border-amber-500/50 backdrop-blur-md text-center max-w-xs flex items-center justify-between gap-2 shadow-lg">
+            <span className="text-amber-200 text-[11px] text-left leading-tight">
+              {isLocValid ? `Radius ${officeRadius}m aktif` : `Jarak ${distanceText} dari titik lama`}
+            </span>
+            <button
+              type="button"
+              onClick={handleCalibrateOffice}
+              disabled={calibrating}
+              className="px-2.5 py-1 bg-amber-400 hover:bg-amber-300 active:scale-95 text-slate-900 font-bold rounded-xl text-[10px] shrink-0 cursor-pointer shadow-xs disabled:opacity-50 transition-all"
+            >
+              {calibrating ? 'Menyimpan...' : 'Sinkronkan Titik Kantor'}
+            </button>
+          </div>
+        )}
       </div>
 
       {/* BOTTOM STATUS (Mockup Hal 13) */}

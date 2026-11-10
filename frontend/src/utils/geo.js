@@ -5,7 +5,7 @@
 export const DEFAULT_OFFICE_COORDINATES = {
   latitude: -5.372102,
   longitude: 105.328911,
-  radiusMeters: 50, // Toleransi radius default (30-50m)
+  radiusMeters: 5000, // Toleransi radius default (5000m / 5km mencakup wilayah Desa Way Galih & uji coba)
   name: 'Balai Desa Way Galih',
 };
 

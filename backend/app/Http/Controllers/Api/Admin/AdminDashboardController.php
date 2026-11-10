@@ -137,7 +137,7 @@ class AdminDashboardController extends Controller
         $request->validate([
             'latitude' => 'nullable|numeric|between:-90,90',
             'longitude' => 'nullable|numeric|between:-180,180',
-            'radius_meter' => 'required|integer|min:10|max:500',
+            'radius_meter' => 'required|integer|min:10|max:50000',
             'jam_masuk' => 'nullable|string',
             'jam_pulang' => 'nullable|string',
             'toleransi_terlambat_menit' => 'nullable|integer|min:0|max:120',
