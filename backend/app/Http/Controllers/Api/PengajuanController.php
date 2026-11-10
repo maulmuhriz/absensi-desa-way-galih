@@ -20,7 +20,11 @@ class PengajuanController extends Controller
         $leaves = Pengajuan::with('diprosesOleh:id,name')
             ->where('user_id', $request->user()->id)
             ->orderBy('created_at', 'desc')
-            ->get();
+            ->get()
+            ->map(function ($item) {
+                $item->url_lampiran = $item->lampiran_path ? Storage::disk('public')->url($item->lampiran_path) : null;
+                return $item;
+            });
 
         return response()->json([
             'success' => true,

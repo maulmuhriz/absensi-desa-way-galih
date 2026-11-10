@@ -8,6 +8,7 @@ use App\Models\Pengajuan;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 
 class AdminPengajuanController extends Controller
 {
@@ -64,7 +65,17 @@ class AdminPengajuanController extends Controller
         $ditolakCount = Pengajuan::where('status', 'ditolak')->count();
 
         $perPage = (int) $request->query('per_page', 10);
-        $pengajuan = $query->paginate($perPage);
+        $paginator = $query->paginate($perPage);
+
+        // Inject url_lampiran lengkap
+        $items = collect($paginator->items())->map(function ($p) {
+            $lampiranUrl = null;
+            if ($p->lampiran_path) {
+                $lampiranUrl = Storage::disk('public')->url($p->lampiran_path);
+            }
+            $p->url_lampiran = $lampiranUrl;
+            return $p;
+        });
 
         return response()->json([
             'success' => true,
@@ -74,7 +85,20 @@ class AdminPengajuanController extends Controller
                 'disetujui' => $disetujuiCount,
                 'ditolak' => $ditolakCount,
             ],
-            'data' => $pengajuan,
+            'data' => [
+                'current_page' => $paginator->currentPage(),
+                'data' => $items,
+                'first_page_url' => $paginator->url(1),
+                'from' => $paginator->firstItem(),
+                'last_page' => $paginator->lastPage(),
+                'last_page_url' => $paginator->url($paginator->lastPage()),
+                'next_page_url' => $paginator->nextPageUrl(),
+                'path' => $paginator->path(),
+                'per_page' => $paginator->perPage(),
+                'prev_page_url' => $paginator->previousPageUrl(),
+                'to' => $paginator->lastItem(),
+                'total' => $paginator->total(),
+            ],
         ]);
     }
 

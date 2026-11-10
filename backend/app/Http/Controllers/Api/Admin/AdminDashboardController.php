@@ -11,6 +11,7 @@ use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 
 class AdminDashboardController extends Controller
 {
@@ -59,8 +60,8 @@ class AdminDashboardController extends Controller
             'data' => [
                 'tanggal' => $today,
                 'total_pegawai' => $totalPegawai,
-                'total_perangkat' => $totalPerangkat > 0 ? $totalPerangkat : 16,
-                'total_kadus' => $totalKadus > 0 ? $totalKadus : 8,
+                'total_perangkat' => $totalPerangkat,
+                'total_kadus' => $totalKadus,
                 'hadir_hari_ini' => $totalHadir,
                 'hadir_tepat_waktu' => $hadirTepatWaktu,
                 'terlambat' => $terlambat,
@@ -73,21 +74,30 @@ class AdminDashboardController extends Controller
     }
 
     /**
-     * Mengambil aliran presensi masuk hari ini (Log Presensi Pagi Ini).
+     * Mengambil aliran presensi masuk hari ini (Log Presensi Pagi Ini) beserta foto tugas luar.
      * Endpoint: GET /api/admin/today-presensi
      */
     public function todayPresensi(Request $request): JsonResponse
     {
         $today = Carbon::today()->toDateString();
 
-        $absensi = Absensi::with('user:id,name,email,avatar,unit_kerja')
+        $absensi = Absensi::with(['user:id,name,email,avatar,unit_kerja', 'fotoTugasLuar'])
             ->where('tanggal', $today)
             ->orderBy('waktu_server', 'desc')
-            ->limit(20)
+            ->limit(30)
             ->get();
 
         $items = $absensi->map(function ($item) {
             $waktuWib = $item->waktu_server?->timezone('Asia/Jakarta')->format('H:i:s') ?? '-';
+            
+            $fotoList = $item->fotoTugasLuar->map(function ($f) {
+                return [
+                    'id' => $f->id,
+                    'tipe' => $f->tipe_foto,
+                    'url' => Storage::disk('public')->url($f->file_path),
+                ];
+            });
+
             return [
                 'id' => $item->id,
                 'user_id' => $item->user_id,
@@ -106,6 +116,8 @@ class AdminDashboardController extends Controller
                     'manual' => $item->alasan_manual ?? 'Input Manual Admin',
                     default => 'Presensi Mandiri'
                 },
+                'foto_tugas_luar' => $fotoList,
+                'foto_selfie_url' => $item->foto_selfie_url,
             ];
         });
 

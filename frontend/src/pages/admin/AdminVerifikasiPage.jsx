@@ -13,8 +13,11 @@ import {
   Shield,
   FileCheck,
   ExternalLink,
+  Eye,
 } from 'lucide-react';
 import adminService from '../../services/adminService';
+import FilePreviewModal from '../../components/ui/FilePreviewModal';
+import { getFullStorageUrl } from '../../utils/url';
 
 export default function AdminVerifikasiPage() {
   const [pengajuanList, setPengajuanList] = useState([]);
@@ -31,6 +34,7 @@ export default function AdminVerifikasiPage() {
   const [actionLoadingId, setActionLoadingId] = useState(null);
   const [bulkLoading, setBulkLoading] = useState(false);
   const [message, setMessage] = useState(null);
+  const [previewFile, setPreviewFile] = useState(null);
 
   const fetchPengajuan = async () => {
     setLoading(true);
@@ -380,10 +384,38 @@ export default function AdminVerifikasiPage() {
 
                       {/* Lampiran */}
                       <td className="py-4 px-5">
-                        {item.lampiran || item.lampiran_path ? (
-                          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-mono cursor-pointer transition-colors">
-                            <FileText className="w-3.5 h-3.5 text-emerald-600" />
-                            <span>{item.lampiran || 'Dokumen_Lampiran.pdf'}</span>
+                        {item.url_lampiran || item.lampiran_path || item.lampiran ? (
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const fileTarget = item.url_lampiran || item.lampiran_path || item.lampiran;
+                                setPreviewFile({
+                                  url: fileTarget,
+                                  title: `Berkas Lampiran - ${userName}`,
+                                  subtitle: `${item.jenis?.toUpperCase()} • ${item.keterangan || ''}`,
+                                });
+                              }}
+                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100/80 text-emerald-800 text-[11px] font-semibold border border-emerald-200 cursor-pointer transition-colors"
+                              title="Klik untuk membuka & melihat berkas"
+                            >
+                              <Eye className="w-3.5 h-3.5 text-emerald-700" />
+                              <span className="truncate max-w-[130px]">
+                                {item.lampiran || (item.lampiran_path ? item.lampiran_path.split('/').pop() : 'Lihat Berkas')}
+                              </span>
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const fileTarget = item.url_lampiran || item.lampiran_path || item.lampiran;
+                                window.open(getFullStorageUrl(fileTarget), '_blank');
+                              }}
+                              className="p-1 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg cursor-pointer"
+                              title="Buka berkas di tab baru"
+                            >
+                              <ExternalLink className="w-3.5 h-3.5" />
+                            </button>
                           </div>
                         ) : (
                           <span className="text-slate-400 text-[11px]">-</span>
@@ -513,6 +545,15 @@ export default function AdminVerifikasiPage() {
           </div>
         </div>
       </div>
+
+      {/* File Preview Modal */}
+      <FilePreviewModal
+        isOpen={Boolean(previewFile)}
+        onClose={() => setPreviewFile(null)}
+        fileUrl={previewFile?.url}
+        title={previewFile?.title}
+        subtitle={previewFile?.subtitle}
+      />
     </div>
   );
 }

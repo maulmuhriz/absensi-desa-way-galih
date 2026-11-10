@@ -8,6 +8,7 @@ use App\Models\AuditLog;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 
 class AdminLaporanController extends Controller
 {
@@ -17,7 +18,7 @@ class AdminLaporanController extends Controller
      */
     public function presensi(Request $request): JsonResponse
     {
-        $query = Absensi::with(['user:id,name,email,avatar,unit_kerja'])
+        $query = Absensi::with(['user:id,name,email,avatar,unit_kerja', 'fotoTugasLuar'])
             ->orderBy('tanggal', 'desc')
             ->orderBy('waktu_server', 'desc');
 
@@ -75,6 +76,14 @@ class AdminLaporanController extends Controller
                 ? ($row->user?->unit_kerja ?? 'Wilayah Luar') . ' (Tugas Lapangan)'
                 : "Balai Desa (Radius {$jarak}m)";
 
+            $fotoList = $row->fotoTugasLuar->map(function ($f) {
+                return [
+                    'id' => $f->id,
+                    'tipe' => $f->tipe_foto,
+                    'url' => Storage::disk('public')->url($f->file_path),
+                ];
+            });
+
             return [
                 'id' => $row->id,
                 'user_id' => $row->user_id,
@@ -88,6 +97,8 @@ class AdminLaporanController extends Controller
                 'status' => $row->metode === 'tugas_luar' ? 'tugas_luar' : $row->status,
                 'is_late' => $row->status === 'terlambat',
                 'foto_selfie_url' => $row->foto_selfie_url,
+                'foto_tugas_luar' => $fotoList,
+                'alasan_manual' => $row->alasan_manual,
                 'user' => [
                     'id' => $row->user?->id,
                     'name' => $row->user?->name ?? 'Aparatur Desa',

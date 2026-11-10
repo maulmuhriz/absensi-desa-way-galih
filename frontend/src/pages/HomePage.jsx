@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useAttendance } from '../context/AttendanceContext';
@@ -14,10 +14,18 @@ import {
   FileText,
   Sparkles,
   ChevronDown,
+  Calendar,
+  Eye,
+  PlusCircle,
+  ChevronRight,
+  ExternalLink,
 } from 'lucide-react';
 import Modal from '../components/ui/Modal';
 import Button from '../components/ui/Button';
 import MonthPickerModal from '../components/ui/MonthPickerModal';
+import FilePreviewModal from '../components/ui/FilePreviewModal';
+import api from '../services/api';
+import { getFullStorageUrl } from '../utils/url';
 
 export default function HomePage() {
   const { user, hasRole } = useAuth();
@@ -33,6 +41,27 @@ export default function HomePage() {
 
   const [showAlreadyCheckedModal, setShowAlreadyCheckedModal] = useState(false);
   const [showMonthPicker, setShowMonthPicker] = useState(false);
+  const [myLeaves, setMyLeaves] = useState([]);
+  const [loadingLeaves, setLoadingLeaves] = useState(true);
+  const [previewFile, setPreviewFile] = useState(null);
+
+  // Fetch riwayat pengajuan cuti/izin user
+  const fetchMyLeaves = async () => {
+    try {
+      const res = await api.get('/pengajuan/my');
+      if (res?.data?.data) {
+        setMyLeaves(res.data.data);
+      }
+    } catch (err) {
+      console.error('Error fetching my leaves:', err);
+    } finally {
+      setLoadingLeaves(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchMyLeaves();
+  }, []);
 
   // Dynamic greeting based on current local hour
   const getGreeting = () => {
@@ -240,6 +269,126 @@ export default function HomePage() {
         </div>
       </div>
 
+      {/* 4. RIWAYAT PENGAJUAN DI DASHBOARD USER */}
+      <div className="bg-white rounded-3xl p-5 border border-slate-100 shadow-xs space-y-3.5">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <div className="p-1.5 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-100">
+              <CalendarCheck className="w-4 h-4 text-[#006338]" />
+            </div>
+            <div>
+              <h4 className="text-xs sm:text-sm font-bold text-slate-900">
+                Riwayat Pengajuan Cuti & Izin
+              </h4>
+              <p className="text-[10px] text-slate-500">
+                Daftar status izin, sakit, cuti, dan SPPD diajukan
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => navigate('/pengajuan')}
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-[#006338] hover:bg-[#004d2b] text-white text-[11px] font-bold rounded-xl cursor-pointer active:scale-95 transition-all shadow-2xs"
+          >
+            <PlusCircle className="w-3.5 h-3.5" />
+            <span>Ajukan Baru</span>
+          </button>
+        </div>
+
+        {/* Content List */}
+        {loadingLeaves ? (
+          <div className="py-6 text-center text-xs text-slate-400">
+            Memuat data pengajuan...
+          </div>
+        ) : myLeaves.length === 0 ? (
+          <div className="p-5 text-center bg-slate-50/60 rounded-2xl border border-slate-100 space-y-1.5">
+            <p className="text-xs font-bold text-slate-700">Belum Ada Pengajuan</p>
+            <p className="text-[11px] text-slate-500">
+              Anda belum pernah mengajukan izin, sakit, atau cuti kerja.
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-2.5">
+            {myLeaves.slice(0, 3).map((item) => {
+              const jenisLabel = {
+                cuti: 'Cuti Tahunan',
+                izin: 'Izin Pribadi',
+                sakit: 'Surat Sakit',
+                dinas_luar: 'SPPD / Dinas Luar',
+              }[item.jenis] || item.jenis;
+
+              const isMenunggu = item.status === 'menunggu';
+              const isDisetujui = item.status === 'disetujui';
+              const isDitolak = item.status === 'ditolak';
+
+              const fileTarget = item.url_lampiran || item.lampiran_path;
+
+              return (
+                <div
+                  key={item.id}
+                  className="p-3 bg-slate-50/70 hover:bg-slate-50 rounded-2xl border border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 transition-colors"
+                >
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="font-bold text-xs text-slate-900">{jenisLabel}</span>
+                      {isMenunggu && (
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                          Menunggu Persetujuan
+                        </span>
+                      )}
+                      {isDisetujui && (
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                          Disetujui
+                        </span>
+                      )}
+                      {isDitolak && (
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-800 border border-rose-200">
+                          Ditolak
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-[11px] text-slate-600 font-medium">
+                      {item.tanggal_mulai} s/d {item.tanggal_selesai} • {item.keterangan}
+                    </p>
+                  </div>
+
+                  {fileTarget && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setPreviewFile({
+                          url: fileTarget,
+                          title: `Berkas Lampiran - ${jenisLabel}`,
+                          subtitle: `${item.tanggal_mulai} s/d ${item.tanggal_selesai}`,
+                        })
+                      }
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-white hover:bg-emerald-50 text-[#006338] border border-slate-200 hover:border-emerald-200 text-[11px] font-bold cursor-pointer transition-colors shrink-0 self-start sm:self-center shadow-2xs"
+                    >
+                      <Eye className="w-3.5 h-3.5" />
+                      <span>Lihat Lampiran</span>
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+
+            {myLeaves.length > 3 && (
+              <div className="text-center pt-1">
+                <button
+                  type="button"
+                  onClick={() => navigate('/riwayat?tab=pengajuan')}
+                  className="inline-flex items-center gap-1 text-[11px] font-bold text-[#006338] hover:underline cursor-pointer"
+                >
+                  <span>Lihat Semua ({myLeaves.length} Pengajuan)</span>
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
       {/* Modal Pilih Bulan */}
       <MonthPickerModal
         isOpen={showMonthPicker}
@@ -291,6 +440,15 @@ export default function HomePage() {
           </Button>
         </div>
       </Modal>
+
+      {/* File Preview Modal */}
+      <FilePreviewModal
+        isOpen={Boolean(previewFile)}
+        onClose={() => setPreviewFile(null)}
+        fileUrl={previewFile?.url}
+        title={previewFile?.title}
+        subtitle={previewFile?.subtitle}
+      />
     </div>
   );
 }

@@ -15,8 +15,11 @@ import {
   MapPin,
   QrCode,
   Camera,
+  Image as ImageIcon,
 } from 'lucide-react';
 import adminService from '../../services/adminService';
+import FotoTugasLuarModal from '../../components/ui/FotoTugasLuarModal';
+import { getFullStorageUrl } from '../../utils/url';
 
 export default function AdminLaporanPage() {
   const [presensiData, setPresensiData] = useState([]);
@@ -26,6 +29,7 @@ export default function AdminLaporanPage() {
   const [jabatanFilter, setJabatanFilter] = useState('semua');
   const [selectedLogDetail, setSelectedLogDetail] = useState(null);
   const [selectedPresensiDetail, setSelectedPresensiDetail] = useState(null);
+  const [selectedTugasLuarPhoto, setSelectedTugasLuarPhoto] = useState(null);
 
   const fetchReports = async () => {
     setLoading(true);
@@ -264,13 +268,26 @@ export default function AdminLaporanPage() {
 
                       {/* Metode Presensi */}
                       <td className="py-4 px-5">
-                        <div className="flex items-center gap-1.5 text-slate-700 font-medium">
-                          {isTugasLuar ? (
-                            <Camera className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-                          ) : (
-                            <QrCode className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                        <div className="flex flex-col gap-1 items-start">
+                          <div className="flex items-center gap-1.5 text-slate-700 font-medium">
+                            {isTugasLuar ? (
+                              <Camera className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                            ) : (
+                              <QrCode className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                            )}
+                            <span>{row.metode_label || (isTugasLuar ? 'Foto & GPS' : 'QR Balai Desa')}</span>
+                          </div>
+                          {row.foto_tugas_luar && row.foto_tugas_luar.length > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => setSelectedTugasLuarPhoto(row)}
+                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-50 hover:bg-amber-100 text-amber-800 text-[10px] font-bold border border-amber-200 cursor-pointer transition-colors"
+                              title="Buka bukti foto tugas luar"
+                            >
+                              <Camera className="w-3 h-3 text-amber-700" />
+                              <span>Buka Foto ({row.foto_tugas_luar.length})</span>
+                            </button>
                           )}
-                          <span>{row.metode_label || (isTugasLuar ? 'Foto & GPS' : 'QR Balai Desa')}</span>
                         </div>
                       </td>
 
@@ -569,6 +586,23 @@ export default function AdminLaporanPage() {
                 <p className="text-slate-400">Lokasi / Geofence:</p>
                 <p className="font-semibold text-slate-800 mt-0.5">{selectedPresensiDetail.lokasi_label || '-'}</p>
               </div>
+
+              {/* Outside duty photos button or indicator */}
+              {selectedPresensiDetail.foto_tugas_luar && selectedPresensiDetail.foto_tugas_luar.length > 0 && (
+                <div className="pt-2 border-t border-slate-100">
+                  <p className="text-slate-400 mb-1.5">Bukti Foto Dokumentasi Lapangan:</p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedTugasLuarPhoto(selectedPresensiDetail);
+                    }}
+                    className="w-full py-2 px-3 bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 rounded-xl font-bold flex items-center justify-center gap-2 cursor-pointer transition-colors shadow-2xs"
+                  >
+                    <Camera className="w-4 h-4 text-amber-700" />
+                    <span>Buka Bukti Foto Lapangan ({selectedPresensiDetail.foto_tugas_luar.length} Foto)</span>
+                  </button>
+                </div>
+              )}
             </div>
             <button
               onClick={() => setSelectedPresensiDetail(null)}
@@ -579,6 +613,13 @@ export default function AdminLaporanPage() {
           </div>
         </div>
       )}
+
+      {/* Outside Duty Photo Modal */}
+      <FotoTugasLuarModal
+        isOpen={Boolean(selectedTugasLuarPhoto)}
+        onClose={() => setSelectedTugasLuarPhoto(null)}
+        data={selectedTugasLuarPhoto}
+      />
     </div>
   );
 }
