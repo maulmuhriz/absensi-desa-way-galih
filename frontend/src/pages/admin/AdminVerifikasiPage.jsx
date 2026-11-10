@@ -299,16 +299,16 @@ export default function AdminVerifikasiPage() {
       {/* Table of Leave Requests */}
       <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs min-w-[700px]">
+          <table className="w-full text-left text-xs min-w-[1100px]">
             <thead className="bg-slate-50/75 border-b border-slate-100 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
               <tr>
-                <th className="py-3.5 px-5">APARATUR PEMOHON</th>
-                <th className="py-3.5 px-5">JENIS PERMOHONAN</th>
-                <th className="py-3.5 px-5">RENTANG WAKTU & DURASI</th>
-                <th className="py-3.5 px-5">ALASAN & KETERANGAN</th>
-                <th className="py-3.5 px-5">LAMPIRAN BERKAS</th>
-                <th className="py-3.5 px-5">STATUS</th>
-                <th className="py-3.5 px-5 text-center">AKSI VERIFIKASI</th>
+                <th className="py-3.5 px-5 w-[220px] whitespace-nowrap">APARATUR PEMOHON</th>
+                <th className="py-3.5 px-5 w-[170px] whitespace-nowrap">JENIS PERMOHONAN</th>
+                <th className="py-3.5 px-5 w-[180px] whitespace-nowrap">RENTANG WAKTU & DURASI</th>
+                <th className="py-3.5 px-5 min-w-[200px]">ALASAN & KETERANGAN</th>
+                <th className="py-3.5 px-5 w-[180px] whitespace-nowrap">LAMPIRAN BERKAS</th>
+                <th className="py-3.5 px-5 w-[220px] whitespace-nowrap">STATUS</th>
+                <th className="py-3.5 px-5 w-[180px] text-center whitespace-nowrap">AKSI VERIFIKASI</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -332,35 +332,39 @@ export default function AdminVerifikasiPage() {
                     const j = String(jenis || '').toUpperCase();
                     if (j.includes('IZIN') || j === 'IZIN_PRIBADI') {
                       return (
-                        <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
-                          📋 Izin Pribadi
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-900 border border-amber-200/90 whitespace-nowrap shadow-2xs">
+                          <span>📋</span>
+                          <span>Izin Pribadi</span>
                         </span>
                       );
                     }
                     if (j.includes('SAKIT')) {
                       return (
-                        <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-teal-50 text-teal-800 border border-teal-200">
-                          + Izin Sakit
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-teal-50 text-teal-900 border border-teal-200/90 whitespace-nowrap shadow-2xs">
+                          <span>🩺</span>
+                          <span>Izin Sakit</span>
                         </span>
                       );
                     }
                     if (j.includes('CUTI')) {
                       return (
-                        <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-blue-50 text-blue-800 border border-blue-200">
-                          📅 Cuti Tahunan
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-900 border border-blue-200/90 whitespace-nowrap shadow-2xs">
+                          <span>📅</span>
+                          <span>Cuti Tahunan</span>
                         </span>
                       );
                     }
                     if (j.includes('TUGAS') || j.includes('DINAS') || j.includes('SPPD')) {
                       return (
-                        <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
-                          ✈ SPPD / Dinas Luar
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-900 border border-emerald-200/90 whitespace-nowrap shadow-2xs">
+                          <span>✈️</span>
+                          <span>SPPD / Dinas Luar</span>
                         </span>
                       );
                     }
                     return (
-                      <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
-                        {jenis || 'Permohonan'}
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-800 border border-slate-200 whitespace-nowrap shadow-2xs">
+                        <span>{jenis || 'Permohonan'}</span>
                       </span>
                     );
                   };
@@ -371,9 +375,9 @@ export default function AdminVerifikasiPage() {
                   return (
                     <tr key={item.id} className="hover:bg-slate-50/50 transition-colors">
                       {/* Pemohon */}
-                      <td className="py-4 px-5">
+                      <td className="py-4 px-5 whitespace-nowrap">
                         <div className="flex items-center gap-3">
-                          <div className="w-8 h-8 rounded-full bg-[#004d2b] text-white flex items-center justify-center font-bold text-xs shrink-0">
+                          <div className="w-8 h-8 rounded-full bg-[#004d2b] text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-2xs">
                             {initials}
                           </div>
                           <div>
@@ -384,10 +388,10 @@ export default function AdminVerifikasiPage() {
                       </td>
 
                       {/* Jenis */}
-                      <td className="py-4 px-5">{getPill(item.jenis)}</td>
+                      <td className="py-4 px-5 whitespace-nowrap">{getPill(item.jenis)}</td>
 
                       {/* Rentang & Durasi */}
-                      <td className="py-4 px-5">
+                      <td className="py-4 px-5 whitespace-nowrap">
                         <div className="text-[11px] font-semibold text-slate-800">
                           {item.rentang_label || formatRentangTanggal(item.tanggal_mulai, item.tanggal_selesai)}
                         </div>
@@ -397,12 +401,14 @@ export default function AdminVerifikasiPage() {
                       </td>
 
                       {/* Alasan */}
-                      <td className="py-4 px-5 text-slate-700 font-medium max-w-xs truncate">
-                        {item.keterangan || '-'}
+                      <td className="py-4 px-5 text-slate-700 font-medium max-w-xs">
+                        <p className="line-clamp-2 leading-relaxed" title={item.keterangan || '-'}>
+                          {item.keterangan || '-'}
+                        </p>
                       </td>
 
                       {/* Lampiran */}
-                      <td className="py-4 px-5">
+                      <td className="py-4 px-5 whitespace-nowrap">
                         {item.url_lampiran || item.lampiran_path || item.lampiran ? (
                           <div className="flex items-center gap-1.5">
                             <button
@@ -416,12 +422,14 @@ export default function AdminVerifikasiPage() {
                                   subtitle: `${item.jenis?.toUpperCase()} • ${item.keterangan || ''}`,
                                 });
                               }}
-                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100/80 text-emerald-800 text-[11px] font-semibold border border-emerald-200 cursor-pointer transition-colors"
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100/90 text-emerald-900 text-xs font-semibold border border-emerald-200 cursor-pointer transition-all active:scale-95 shadow-2xs"
                               title="Klik untuk membuka & melihat berkas"
                             >
-                              <Eye className="w-3.5 h-3.5 text-emerald-700" />
-                              <span className="truncate max-w-[130px]">
-                                {item.lampiran || (item.lampiran_path ? item.lampiran_path.split('/').pop() : 'Lihat Berkas')}
+                              <Eye className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+                              <span className="max-w-[130px] truncate">
+                                {item.lampiran && !item.lampiran.includes('/')
+                                  ? item.lampiran
+                                  : (item.lampiran_path ? item.lampiran_path.split('/').pop() : 'Lihat Berkas')}
                               </span>
                             </button>
 
@@ -431,45 +439,48 @@ export default function AdminVerifikasiPage() {
                                 const fileTarget = item.download_url || item.url_lampiran || item.lampiran_path || item.lampiran;
                                 window.open(getFullStorageUrl(fileTarget), '_blank');
                               }}
-                              className="p-1 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg cursor-pointer"
+                              className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg cursor-pointer transition-colors"
                               title="Buka berkas di tab baru"
                             >
                               <ExternalLink className="w-3.5 h-3.5" />
                             </button>
                           </div>
                         ) : (
-                          <span className="text-slate-400 text-[11px]">-</span>
+                          <span className="text-slate-400 text-xs italic">Tanpa Lampiran</span>
                         )}
                       </td>
 
                       {/* Status */}
-                      <td className="py-4 px-5">
+                      <td className="py-4 px-5 whitespace-nowrap">
                         {isMenunggu && (
-                          <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
-                            ● Menunggu Verifikasi Sekdes
+                          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-900 border border-amber-200/90 whitespace-nowrap shadow-2xs">
+                            <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse shrink-0" />
+                            <span>Menunggu Verifikasi Sekdes</span>
                           </span>
                         )}
                         {isDisetujui && (
-                          <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                            ● Disetujui
+                          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-900 border border-emerald-200/90 whitespace-nowrap shadow-2xs">
+                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
+                            <span>Disetujui</span>
                           </span>
                         )}
                         {item.status === 'ditolak' && (
-                          <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-red-50 text-red-700 border border-red-200">
-                            ● Ditolak
+                          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-rose-50 text-rose-900 border border-rose-200/90 whitespace-nowrap shadow-2xs">
+                            <span className="w-1.5 h-1.5 rounded-full bg-rose-500 shrink-0" />
+                            <span>Ditolak</span>
                           </span>
                         )}
                       </td>
 
                       {/* Aksi */}
-                      <td className="py-4 px-5 text-center">
+                      <td className="py-4 px-5 text-center whitespace-nowrap">
                         {isMenunggu ? (
                           <div className="flex items-center justify-center gap-2">
                             <button
                               type="button"
                               onClick={() => handleAction(item.id, 'disetujui')}
                               disabled={actionLoadingId === item.id}
-                              className="px-3 py-1.5 bg-[#006338] hover:bg-[#004d2b] text-white rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer transition-colors disabled:opacity-50 shadow-2xs"
+                              className="px-3.5 py-1.5 bg-[#006338] hover:bg-[#004d2b] active:scale-95 text-white rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-all disabled:opacity-50 shadow-2xs"
                             >
                               <Check className="w-3.5 h-3.5" />
                               <span>Setujui</span>
@@ -478,7 +489,7 @@ export default function AdminVerifikasiPage() {
                               type="button"
                               onClick={() => handleAction(item.id, 'ditolak')}
                               disabled={actionLoadingId === item.id}
-                              className="px-3 py-1.5 border border-red-200 text-red-600 hover:bg-red-50 rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer transition-colors disabled:opacity-50"
+                              className="px-3.5 py-1.5 border border-rose-200 text-rose-700 hover:bg-rose-50 active:scale-95 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-all disabled:opacity-50"
                             >
                               <X className="w-3.5 h-3.5" />
                               <span>Tolak</span>

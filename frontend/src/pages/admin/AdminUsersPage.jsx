@@ -172,13 +172,13 @@ export default function AdminUsersPage() {
       {/* Users Table */}
       <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs min-w-[650px]">
+          <table className="w-full text-left text-xs min-w-[700px]">
             <thead className="bg-slate-50/75 border-b border-slate-100 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
               <tr>
-                <th className="py-3.5 px-6">NAMA PEGAWAI</th>
-                <th className="py-3.5 px-6">EMAIL GOOGLE SSO</th>
-                <th className="py-3.5 px-6">PERAN & HAK AKSES</th>
-                <th className="py-3.5 px-6">STATUS AKUN</th>
+                <th className="py-3.5 px-6 whitespace-nowrap">NAMA PEGAWAI</th>
+                <th className="py-3.5 px-6 whitespace-nowrap">EMAIL GOOGLE SSO</th>
+                <th className="py-3.5 px-6 whitespace-nowrap">PERAN & HAK AKSES</th>
+                <th className="py-3.5 px-6 whitespace-nowrap">STATUS AKUN</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">

@@ -201,16 +201,16 @@ export default function AdminLaporanPage() {
 
         {/* Table */}
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs min-w-[700px]">
+          <table className="w-full text-left text-xs min-w-[950px]">
             <thead className="bg-slate-50/75 border-b border-slate-100 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
               <tr>
-                <th className="py-3.5 px-5">TANGGAL</th>
-                <th className="py-3.5 px-5">NAMA PEGAWAI</th>
-                <th className="py-3.5 px-5">JAM MASUK</th>
-                <th className="py-3.5 px-5">METODE PRESENSI</th>
-                <th className="py-3.5 px-5">LOKASI / GEOFENCE</th>
-                <th className="py-3.5 px-5">STATUS</th>
-                <th className="py-3.5 px-5 text-center">AKSI</th>
+                <th className="py-3.5 px-5 whitespace-nowrap">TANGGAL</th>
+                <th className="py-3.5 px-5 whitespace-nowrap">NAMA PEGAWAI</th>
+                <th className="py-3.5 px-5 whitespace-nowrap">JAM MASUK</th>
+                <th className="py-3.5 px-5 whitespace-nowrap">METODE PRESENSI</th>
+                <th className="py-3.5 px-5 whitespace-nowrap">LOKASI / GEOFENCE</th>
+                <th className="py-3.5 px-5 whitespace-nowrap">STATUS</th>
+                <th className="py-3.5 px-5 text-center whitespace-nowrap">AKSI</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -299,20 +299,23 @@ export default function AdminLaporanPage() {
                       </td>
 
                       {/* Status */}
-                      <td className="py-4 px-5">
+                      <td className="py-4 px-5 whitespace-nowrap">
                         {isHadir && (
-                          <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                            ● Hadir
+                          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-900 border border-emerald-200/90 whitespace-nowrap shadow-2xs">
+                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
+                            <span>Hadir Tepat Waktu</span>
                           </span>
                         )}
                         {isTugasLuar && (
-                          <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
-                            ● Tugas Luar
+                          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-900 border border-blue-200/90 whitespace-nowrap shadow-2xs">
+                            <span className="w-1.5 h-1.5 rounded-full bg-blue-500 shrink-0" />
+                            <span>Tugas Luar</span>
                           </span>
                         )}
                         {isTerlambat && (
-                          <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-red-50 text-red-700 border border-red-200">
-                            ● Terlambat
+                          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-rose-50 text-rose-900 border border-rose-200/90 whitespace-nowrap shadow-2xs">
+                            <span className="w-1.5 h-1.5 rounded-full bg-rose-500 shrink-0" />
+                            <span>Terlambat</span>
                           </span>
                         )}
                       </td>
@@ -384,15 +387,15 @@ export default function AdminLaporanPage() {
 
         {/* Audit Table */}
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs min-w-[700px]">
+          <table className="w-full text-left text-xs min-w-[850px]">
             <thead className="bg-slate-50/75 border-b border-slate-100 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
               <tr>
-                <th className="py-3.5 px-5">WAKTU & TANGGAL</th>
-                <th className="py-3.5 px-5">ADMIN PELAKSANA</th>
-                <th className="py-3.5 px-5">JENIS AKTIVITAS</th>
-                <th className="py-3.5 px-5">TARGET / ENTITAS</th>
-                <th className="py-3.5 px-5">STATUS</th>
-                <th className="py-3.5 px-5 text-right">RINCIAN</th>
+                <th className="py-3.5 px-5 whitespace-nowrap">WAKTU & TANGGAL</th>
+                <th className="py-3.5 px-5 whitespace-nowrap">ADMIN PELAKSANA</th>
+                <th className="py-3.5 px-5 whitespace-nowrap">JENIS AKTIVITAS</th>
+                <th className="py-3.5 px-5 whitespace-nowrap">TARGET / ENTITAS</th>
+                <th className="py-3.5 px-5 whitespace-nowrap">STATUS</th>
+                <th className="py-3.5 px-5 text-right whitespace-nowrap">RINCIAN</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -407,27 +410,27 @@ export default function AdminLaporanPage() {
                 const getAktivitasBadge = (jenis) => {
                   if (jenis.includes('Whitelist')) {
                     return (
-                      <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-900 border border-emerald-200/90 whitespace-nowrap shadow-2xs">
                         + Tambah Whitelist
                       </span>
                     );
                   }
                   if (jenis.includes('Cuti')) {
                     return (
-                      <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-teal-50 text-teal-700 border border-teal-200">
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-teal-50 text-teal-900 border border-teal-200/90 whitespace-nowrap shadow-2xs">
                         ✓ Persetujuan Cuti
                       </span>
                     );
                   }
                   if (jenis.includes('Role')) {
                     return (
-                      <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-purple-50 text-purple-700 border border-purple-200">
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-purple-50 text-purple-900 border border-purple-200/90 whitespace-nowrap shadow-2xs">
                         ⇄ Ubah Role Pegawai
                       </span>
                     );
                   }
                   return (
-                    <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-900 border border-blue-200/90 whitespace-nowrap shadow-2xs">
                       ⚙ Kalibrasi Geofence
                     </span>
                   );
