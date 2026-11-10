@@ -178,7 +178,7 @@ class AttendanceController extends Controller
                     'id' => $absensi->id,
                     'tanggal' => $absensi->tanggal->format('Y-m-d'),
                     'status' => $absensi->status,
-                    'waktu' => $absensi->waktu_server->format('H:i:s'),
+                    'waktu' => $absensi->waktu_server->timezone('Asia/Jakarta')->format('H:i:s'),
                     'metode' => $absensi->metode,
                     'jarak_ke_kantor_m' => $absensi->jarak_ke_kantor_m,
                     'kantor' => $office->nama,
@@ -274,7 +274,7 @@ class AttendanceController extends Controller
                     'tanggal' => $absensi->tanggal->format('Y-m-d'),
                     'status' => $absensi->status,
                     'metode' => $absensi->metode,
-                    'waktu' => $absensi->waktu_server->format('H:i:s'),
+                    'waktu' => $absensi->waktu_server->timezone('Asia/Jakarta')->format('H:i:s'),
                     'deskripsi' => $absensi->deskripsi,
                     'foto' => $savedPhotos,
                 ],
@@ -307,14 +307,14 @@ class AttendanceController extends Controller
                 'scan_qr' => $scanQr ? [
                     'id' => $scanQr->id,
                     'status' => $scanQr->status,
-                    'waktu' => $scanQr->waktu_server?->format('H:i:s'),
+                    'waktu' => $scanQr->waktu_server?->timezone('Asia/Jakarta')->format('H:i:s'),
                     'jarak_ke_kantor_m' => $scanQr->jarak_ke_kantor_m,
                     'kantor' => $scanQr->lokasiKantor?->nama,
                 ] : null,
                 'tugas_luar' => $tugasLuar ? [
                     'id' => $tugasLuar->id,
                     'status' => $tugasLuar->status,
-                    'waktu' => $tugasLuar->waktu_server?->format('H:i:s'),
+                    'waktu' => $tugasLuar->waktu_server?->timezone('Asia/Jakarta')->format('H:i:s'),
                     'deskripsi' => $tugasLuar->deskripsi,
                     'foto' => $tugasLuar->fotoTugasLuar->map(fn($f) => [
                         'id' => $f->id,
@@ -358,7 +358,7 @@ class AttendanceController extends Controller
             return [
                 'id' => $item->id,
                 'tanggal' => $item->tanggal?->format('Y-m-d'),
-                'jam' => $item->waktu_server?->format('H:i') . ' WIB',
+                'jam' => $item->waktu_server?->timezone('Asia/Jakarta')->format('H:i') . ' WIB',
                 'status' => strtoupper($item->status),
                 'metode' => match ($item->metode) {
                     'qr' => 'QR Code Kantor',

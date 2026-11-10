@@ -33,6 +33,27 @@ export default function TugasLuarPage() {
   const [fotoBelakang, setFotoBelakang] = useState(null);
   const [keterangan, setKeterangan] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [districtName, setDistrictName] = useState('LOKASI PENUGASAN TUGAS LUAR');
+
+  // Deteksi nama wilayah / kecamatan secara dinamis sesuai titik GPS terkini
+  useEffect(() => {
+    if (!coords?.latitude || !coords?.longitude) return;
+    const fetchArea = async () => {
+      try {
+        const res = await fetch(
+          `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${coords.latitude}&longitude=${coords.longitude}&localityLanguage=id`
+        );
+        const data = await res.json();
+        const area = data.locality || data.city || data.principalSubdivision;
+        if (area) {
+          setDistrictName(`LOKASI PENUGASAN - ${area.toUpperCase()}`);
+        }
+      } catch {
+        setDistrictName('LOKASI PENUGASAN TUGAS LUAR');
+      }
+    };
+    fetchArea();
+  }, [coords?.latitude, coords?.longitude]);
 
   // Active camera modal state: 'depan' | 'belakang' | null
   const [activeCamera, setActiveCamera] = useState(null);
@@ -50,6 +71,9 @@ export default function TugasLuarPage() {
   // Start live camera stream
   const openCamera = async (type) => {
     setActiveCamera(type);
+    if (!coords?.latitude) {
+      fetchLocation();
+    }
     try {
       const facing = type === 'depan' ? 'user' : 'environment';
       const stream = await navigator.mediaDevices.getUserMedia({
@@ -98,15 +122,14 @@ export default function TugasLuarPage() {
     // Stamp Watermark text
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 16px sans-serif';
-    const tag = activeCamera === 'depan' ? 'WAY GALIH - PRESENSI TUGAS LUAR' : 'LOKASI PENUGASAN - KEC. TANJUNG BINTANG';
+    const tag = activeCamera === 'depan' ? 'WAY GALIH - PRESENSI TUGAS LUAR' : districtName;
     ctx.fillText(tag, 16, canvas.height - 40);
 
     ctx.font = '12px monospace';
-    const lat = coords?.latitude?.toFixed(6) || '-5.372102';
-    const lon = coords?.longitude?.toFixed(6) || '105.328911';
-    const info = activeCamera === 'depan'
-      ? `${dateString} ${timeString} • ${lat}, ${lon}`
-      : `${dateString} ${timeString} • Arah 142° SE • Akurasi 4.8m`;
+    const lat = coords?.latitude ? coords.latitude.toFixed(6) : '-5.372102';
+    const lon = coords?.longitude ? coords.longitude.toFixed(6) : '105.328911';
+    const akurasiM = coords?.accuracy ? `(±${coords.accuracy.toFixed(1)}m)` : '';
+    const info = `${dateString} ${timeString} • ${lat}, ${lon} ${akurasiM}`;
     ctx.fillText(info, 16, canvas.height - 18);
 
     const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
@@ -135,7 +158,7 @@ export default function TugasLuarPage() {
     } else {
       setFotoBelakang({
         url: 'https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?w=600&auto=format&fit=crop&q=80',
-        title: 'LOKASI PENUGASAN - KEC. TANJUNG BINTANG',
+        title: districtName,
         meta: `24/10/2026 ${timeString} • Arah 142° SE • Akurasi 4.8m`,
       });
     }
@@ -258,6 +281,24 @@ export default function TugasLuarPage() {
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
           <span>{dateString} • {timeString}</span>
         </p>
+
+        {/* Real-time GPS location chip */}
+        <div
+          onClick={fetchLocation}
+          className={`mt-2.5 flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-semibold border cursor-pointer transition-all ${
+            coords?.latitude
+              ? 'bg-emerald-100/70 border-emerald-300 text-emerald-900'
+              : 'bg-amber-100/70 border-amber-300 text-amber-900 animate-pulse'
+          }`}
+          title="Klik untuk menyegarkan koordinat GPS"
+        >
+          <MapPin className="w-3.5 h-3.5 shrink-0 text-[#006338]" />
+          <span>
+            {coords?.latitude
+              ? `GPS Aktif: ${coords.latitude.toFixed(6)}, ${coords.longitude.toFixed(6)} (Akurasi: ±${coords.accuracy ? coords.accuracy.toFixed(1) + 'm' : '10m'})`
+              : 'Mendeteksi titik koordinat GPS... (Klik jika belum aktif)'}
+          </span>
+        </div>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-5">
@@ -285,7 +326,7 @@ export default function TugasLuarPage() {
                 </p>
                 <p className="text-[10px] font-mono opacity-90">
                   {typeof fotoDepan === 'string'
-                    ? `${dateString} • ${coords?.latitude ? `${coords.latitude.toFixed(6)}, ${coords.longitude.toFixed(6)}` : '-5.372102, 105.328911'}`
+                    ? `${dateString} • ${coords?.latitude ? `${coords.latitude.toFixed(6)}, ${coords.longitude.toFixed(6)} (±${coords?.accuracy ? coords.accuracy.toFixed(1) + 'm' : '10m'})` : '-5.372102, 105.328911'}`
                     : fotoDepan.meta}
                 </p>
               </div>
@@ -336,11 +377,11 @@ export default function TugasLuarPage() {
               {/* Geotag Watermark Overlay (Mockup Hal 16) */}
               <div className="absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-black/90 via-black/60 to-transparent text-white">
                 <p className="text-xs font-bold tracking-tight text-emerald-300">
-                  {typeof fotoBelakang === 'string' ? 'LOKASI PENUGASAN - KEC. TANJUNG BINTANG' : fotoBelakang.title}
+                  {typeof fotoBelakang === 'string' ? districtName : fotoBelakang.title}
                 </p>
                 <p className="text-[10px] font-mono opacity-90">
                   {typeof fotoBelakang === 'string'
-                    ? `${dateString} • ${coords?.latitude ? `${coords.latitude.toFixed(6)}, ${coords.longitude.toFixed(6)}` : '-5.372102, 105.328911'}`
+                    ? `${dateString} • ${coords?.latitude ? `${coords.latitude.toFixed(6)}, ${coords.longitude.toFixed(6)} (±${coords?.accuracy ? coords.accuracy.toFixed(1) + 'm' : '10m'})` : '-5.372102, 105.328911'}`
                     : fotoBelakang.meta}
                 </p>
               </div>
