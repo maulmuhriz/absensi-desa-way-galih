@@ -1,0 +1,393 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Attendance\ScanQrRequest;
+use App\Http\Requests\Attendance\TugasLuarRequest;
+use App\Models\Absensi;
+use App\Models\FotoTugasLuar;
+use App\Services\AttendanceService;
+use App\Services\GeofencingService;
+use Carbon\Carbon;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+
+class AttendanceController extends Controller
+{
+    public function __construct(
+        protected AttendanceService $attendanceService,
+        protected GeofencingService $geofencingService
+    ) {}
+
+    /**
+     * Presensi scan QR Code kantor.
+     * Endpoint: POST /api/attendance/scan-qr
+     */
+    public function scanQr(ScanQrRequest $request): JsonResponse
+    {
+        $user = $request->user();
+        $now = Carbon::now();
+        $today = $now->toDateString();
+
+        $lat = (float) $request->input('latitude');
+        $lng = (float) $request->input('longitude');
+        $akurasi = $request->filled('akurasi_meter') ? (float) $request->input('akurasi_meter') : null;
+        $qrCode = (string) $request->input('qr_code');
+
+        // 1. Ambil lokasi kantor aktif
+        $office = $this->attendanceService->getActiveOffice();
+        if (!$office) {
+            $this->attendanceService->logAttempt(
+                userId: $user->id,
+                lokasiKantorId: null,
+                metode: 'qr',
+                hasil: 'gagal',
+                alasanGagal: 'Konfigurasi kantor aktif belum tersedia di sistem.',
+                lat: $lat,
+                lng: $lng,
+                akurasi: $akurasi,
+                jarakM: null,
+                waktuServer: $now
+            );
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Konfigurasi lokasi kantor aktif belum disetup oleh admin.',
+            ], 422);
+        }
+
+        // 2. Cek apakah sudah pernah presensi QR hari ini
+        if ($this->attendanceService->hasAttendedToday($user->id, 'qr', $today)) {
+            $this->attendanceService->logAttempt(
+                userId: $user->id,
+                lokasiKantorId: $office->id,
+                metode: 'qr',
+                hasil: 'gagal',
+                alasanGagal: 'Sudah melakukan presensi QR hari ini.',
+                lat: $lat,
+                lng: $lng,
+                akurasi: $akurasi,
+                jarakM: null,
+                waktuServer: $now
+            );
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Anda sudah melakukan presensi QR hari ini.',
+            ], 409);
+        }
+
+        // 3. Validasi QR Code kantor
+        if (!$this->attendanceService->validateQrCode($qrCode, $office)) {
+            $this->attendanceService->logAttempt(
+                userId: $user->id,
+                lokasiKantorId: $office->id,
+                metode: 'qr',
+                hasil: 'gagal',
+                alasanGagal: 'QR Code kantor tidak valid atau tidak cocok.',
+                lat: $lat,
+                lng: $lng,
+                akurasi: $akurasi,
+                jarakM: null,
+                waktuServer: $now
+            );
+
+            return response()->json([
+                'success' => false,
+                'message' => 'QR Code tidak valid atau bukan milik Kantor Desa Way Galih.',
+            ], 422);
+        }
+
+        // 4. Kalkulasi Geofencing GPS (Formula Haversine)
+        $geoCheck = $this->geofencingService->checkInsideRadius(
+            $lat,
+            $lng,
+            (float) $office->latitude,
+            (float) $office->longitude,
+            (int) $office->radius_meter
+        );
+
+        $jarakM = $geoCheck['distance'];
+
+        if (!$geoCheck['is_inside']) {
+            $this->attendanceService->logAttempt(
+                userId: $user->id,
+                lokasiKantorId: $office->id,
+                metode: 'qr',
+                hasil: 'gagal',
+                alasanGagal: "Di luar radius kantor: {$jarakM} meter (Maks: {$office->radius_meter}m)",
+                lat: $lat,
+                lng: $lng,
+                akurasi: $akurasi,
+                jarakM: $jarakM,
+                waktuServer: $now
+            );
+
+            return response()->json([
+                'success' => false,
+                'message' => "Posisi Anda berada di luar radius kantor ({$jarakM} meter dari kantor, batas maksimal {$office->radius_meter} meter).",
+                'data' => [
+                    'jarak_m' => $jarakM,
+                    'radius_maks_m' => $office->radius_meter,
+                ],
+            ], 422);
+        }
+
+        // 5. Tentukan status kehadiran (hadir vs terlambat)
+        $status = $this->attendanceService->determineAttendanceStatus($now, $office);
+
+        // 6. Simpan transaksi absensi & percobaan berhasil
+        return DB::transaction(function () use ($user, $office, $today, $status, $now, $lat, $lng, $akurasi, $jarakM) {
+            $absensi = Absensi::create([
+                'user_id' => $user->id,
+                'lokasi_kantor_id' => $office->id,
+                'tanggal' => $today,
+                'metode' => 'qr',
+                'status' => $status,
+                'waktu_server' => $now,
+                'latitude' => $lat,
+                'longitude' => $lng,
+                'akurasi_meter' => $akurasi,
+                'jarak_ke_kantor_m' => $jarakM,
+                'deskripsi' => $status === 'terlambat' ? 'Presensi terlambat' : 'Presensi tepat waktu',
+                'is_manual' => false,
+            ]);
+
+            $this->attendanceService->logAttempt(
+                userId: $user->id,
+                lokasiKantorId: $office->id,
+                metode: 'qr',
+                hasil: 'berhasil',
+                alasanGagal: null,
+                lat: $lat,
+                lng: $lng,
+                akurasi: $akurasi,
+                jarakM: $jarakM,
+                waktuServer: $now,
+                absensiId: $absensi->id
+            );
+
+            return response()->json([
+                'success' => true,
+                'message' => $status === 'terlambat'
+                    ? 'Presensi berhasil dicatat (Status: Terlambat).'
+                    : 'Presensi berhasil dicatat (Tepat Waktu).',
+                'data' => [
+                    'id' => $absensi->id,
+                    'tanggal' => $absensi->tanggal->format('Y-m-d'),
+                    'status' => $absensi->status,
+                    'waktu' => $absensi->waktu_server->format('H:i:s'),
+                    'metode' => $absensi->metode,
+                    'jarak_ke_kantor_m' => $absensi->jarak_ke_kantor_m,
+                    'kantor' => $office->nama,
+                ],
+            ], 201);
+        });
+    }
+
+    /**
+     * Presensi Tugas Luar kantor dengan lampiran foto/surat tugas.
+     * Sesuai PRD (FR-ATT-05 & FR-ATT-06): Waktu server Laravel, langsung Hadir tanpa perlu approval admin.
+     * Endpoint: POST /api/attendance/tugas-luar
+     */
+    public function submitTugasLuar(TugasLuarRequest $request): JsonResponse
+    {
+        $user = $request->user();
+        $now = Carbon::now();
+        $today = $now->toDateString();
+
+        // 1. Cek apakah sudah pernah mengajukan Tugas Luar hari ini
+        if ($this->attendanceService->hasAttendedToday($user->id, 'tugas_luar', $today)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Anda sudah melakukan presensi Tugas Luar hari ini.',
+            ], 409);
+        }
+
+        // Minimal salah satu bukti lampiran foto harus ada
+        if (
+            !$request->hasFile('foto_kegiatan') &&
+            !$request->hasFile('surat_tugas') &&
+            !$request->hasFile('foto_depan') &&
+            !$request->hasFile('foto_belakang')
+        ) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Wajib melampirkan minimal satu foto bukti kegiatan tugas luar atau surat tugas.',
+            ], 422);
+        }
+
+        $lat = $request->filled('latitude') ? (float) $request->input('latitude') : null;
+        $lng = $request->filled('longitude') ? (float) $request->input('longitude') : null;
+        $akurasi = $request->filled('akurasi_meter') ? (float) $request->input('akurasi_meter') : null;
+
+        return DB::transaction(function () use ($request, $user, $today, $now, $lat, $lng, $akurasi) {
+            // 2. Buat record presensi (metode: tugas_luar, status: hadir)
+            $absensi = Absensi::create([
+                'user_id' => $user->id,
+                'lokasi_kantor_id' => null,
+                'tanggal' => $today,
+                'metode' => 'tugas_luar',
+                'status' => 'hadir',
+                'waktu_server' => $now,
+                'latitude' => $lat,
+                'longitude' => $lng,
+                'akurasi_meter' => $akurasi,
+                'deskripsi' => $request->input('deskripsi'),
+                'is_manual' => false,
+            ]);
+
+            $savedPhotos = [];
+            $photoFields = [
+                'foto_kegiatan' => 'kegiatan',
+                'surat_tugas' => 'surat_tugas',
+                'foto_depan' => 'selfie',
+                'foto_belakang' => 'aktivitas',
+            ];
+
+            foreach ($photoFields as $field => $tipe) {
+                if ($request->hasFile($field)) {
+                    $file = $request->file($field);
+                    $path = $file->store('tugas_luar/' . $today, 'public');
+
+                    $foto = FotoTugasLuar::create([
+                        'absensi_id' => $absensi->id,
+                        'tipe_foto' => $tipe,
+                        'file_path' => $path,
+                    ]);
+
+                    $savedPhotos[] = [
+                        'id' => $foto->id,
+                        'tipe' => $tipe,
+                        'url' => Storage::disk('public')->url($path),
+                    ];
+                }
+            }
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Presensi Tugas Luar berhasil disimpan (Status: Hadir).',
+                'data' => [
+                    'id' => $absensi->id,
+                    'tanggal' => $absensi->tanggal->format('Y-m-d'),
+                    'status' => $absensi->status,
+                    'metode' => $absensi->metode,
+                    'waktu' => $absensi->waktu_server->format('H:i:s'),
+                    'deskripsi' => $absensi->deskripsi,
+                    'foto' => $savedPhotos,
+                ],
+            ], 201);
+        });
+    }
+
+    /**
+     * Cek status absensi user login hari ini (apakah sudah scan QR atau tugas luar).
+     * Endpoint: GET /api/attendance/today
+     */
+    public function today(\Illuminate\Http\Request $request): JsonResponse
+    {
+        $user = $request->user();
+        $today = Carbon::today()->toDateString();
+
+        $absensiList = Absensi::with(['lokasiKantor', 'fotoTugasLuar'])
+            ->where('user_id', $user->id)
+            ->where('tanggal', $today)
+            ->get();
+
+        $scanQr = $absensiList->firstWhere('metode', 'qr');
+        $tugasLuar = $absensiList->firstWhere('metode', 'tugas_luar');
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'tanggal' => $today,
+                'has_attended' => $absensiList->isNotEmpty(),
+                'scan_qr' => $scanQr ? [
+                    'id' => $scanQr->id,
+                    'status' => $scanQr->status,
+                    'waktu' => $scanQr->waktu_server?->format('H:i:s'),
+                    'jarak_ke_kantor_m' => $scanQr->jarak_ke_kantor_m,
+                    'kantor' => $scanQr->lokasiKantor?->nama,
+                ] : null,
+                'tugas_luar' => $tugasLuar ? [
+                    'id' => $tugasLuar->id,
+                    'status' => $tugasLuar->status,
+                    'waktu' => $tugasLuar->waktu_server?->format('H:i:s'),
+                    'deskripsi' => $tugasLuar->deskripsi,
+                    'foto' => $tugasLuar->fotoTugasLuar->map(fn($f) => [
+                        'id' => $f->id,
+                        'tipe' => $f->tipe_foto,
+                        'url' => Storage::disk('public')->url($f->file_path),
+                    ]),
+                ] : null,
+            ],
+        ]);
+    }
+
+    /**
+     * Ambil daftar presensi bulanan dengan filter bulan dan tahun untuk kalender riwayat.
+     * Endpoint: GET /api/attendance/history?bulan=11&tahun=2026
+     */
+    public function history(\Illuminate\Http\Request $request): JsonResponse
+    {
+        $user = $request->user();
+        $now = Carbon::now();
+
+        $bulan = (int) $request->query('bulan', $now->month);
+        $tahun = (int) $request->query('tahun', $now->year);
+
+        $absensi = Absensi::with(['lokasiKantor', 'fotoTugasLuar'])
+            ->where('user_id', $user->id)
+            ->whereYear('tanggal', $tahun)
+            ->whereMonth('tanggal', $bulan)
+            ->orderBy('tanggal', 'desc')
+            ->orderBy('waktu_server', 'desc')
+            ->get();
+
+        // Rekapitulasi ringkasan kehadiran bulanan
+        $rekap = [
+            'totalHadir' => $absensi->where('status', 'hadir')->where('metode', 'qr')->count(),
+            'totalTerlambat' => $absensi->where('status', 'terlambat')->count(),
+            'totalTugasLuar' => $absensi->where('metode', 'tugas_luar')->count(),
+            'totalSemua' => $absensi->count(),
+        ];
+
+        $items = $absensi->map(function ($item) {
+            return [
+                'id' => $item->id,
+                'tanggal' => $item->tanggal?->format('Y-m-d'),
+                'jam' => $item->waktu_server?->format('H:i') . ' WIB',
+                'status' => strtoupper($item->status),
+                'metode' => match ($item->metode) {
+                    'qr' => 'QR Code Kantor',
+                    'tugas_luar' => 'Tugas Luar',
+                    'manual' => 'Presensi Manual',
+                    default => $item->metode,
+                },
+                'keterangan' => match ($item->metode) {
+                    'tugas_luar' => 'Tugas Luar Kantor',
+                    'manual' => $item->alasan_manual ?? 'Input Manual Admin',
+                    default => $item->status === 'terlambat' ? 'Terlambat' : 'Tepat Waktu',
+                },
+                'lokasi' => $item->metode === 'tugas_luar'
+                    ? ($item->deskripsi ?? 'Tugas Luar')
+                    : ($item->lokasiKantor?->nama ?? 'Balai Desa Way Galih') . ($item->jarak_ke_kantor_m ? " (Radius {$item->jarak_ke_kantor_m}m)" : ''),
+                'detailTugas' => $item->deskripsi,
+                'foto' => $item->fotoTugasLuar->map(fn($f) => [
+                    'id' => $f->id,
+                    'tipe' => $f->tipe_foto,
+                    'url' => Storage::disk('public')->url($f->file_path),
+                ]),
+            ];
+        });
+
+        return response()->json([
+            'success' => true,
+            'periode' => sprintf('%04d-%02d', $tahun, $bulan),
+            'rekap' => $rekap,
+            'data' => $items,
+        ]);
+    }
+}

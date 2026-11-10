@@ -9,33 +9,33 @@ Dokumen ini berisi pembagian tugas pokok dan fungsi (tupoksi) serta daftar perik
 > **Model Terkait:** `LokasiKantor`, `Absensi`, `FotoTugasLuar`, `PercobaanAbsensi`
 
 ### 1. Setup Models & Relasi Eloquent
-- [ ] Buat Model `LokasiKantor`
-- [ ] Buat Model `Absensi` (relasi ke `User`, `LokasiKantor`, `FotoTugasLuar`)
-- [ ] Buat Model `FotoTugasLuar` (relasi ke `Absensi`)
-- [ ] Buat Model `PercobaanAbsensi` (relasi ke `User`, `LokasiKantor`)
+- [x] Buat Model `LokasiKantor`
+- [x] Buat Model `Absensi` (relasi ke `User`, `LokasiKantor`, `FotoTugasLuar`)
+- [x] Buat Model `FotoTugasLuar` (relasi ke `Absensi`)
+- [x] Buat Model `PercobaanAbsensi` (relasi ke `User`, `LokasiKantor`)
 
 ### 2. Service & Logika Bisnis
-- [ ] Buat Service Geofencing (Formula Haversine untuk kalkulasi jarak GPS meter dari koordinat kantor)
-- [ ] Validasi nilai QR Code kantor aktif
-- [ ] Logika penentuan status kehadiran (`hadir` vs `terlambat` berdasarkan `jam_masuk` + `toleransi_terlambat_menit`)
-- [ ] Pencegahan absensi ganda (maksimal 1 presensi QR dan 1 Tugas Luar per user per hari)
+- [x] Buat Service Geofencing (Formula Haversine untuk kalkulasi jarak GPS meter dari koordinat kantor)
+- [x] Validasi nilai QR Code kantor aktif
+- [x] Logika penentuan status kehadiran (`hadir` vs `terlambat` berdasarkan `jam_masuk` + `toleransi_terlambat_menit`)
+- [x] Pencegahan absensi ganda (maksimal 1 presensi QR dan 1 Tugas Luar per user per hari)
 
 ### 3. Endpoint Presensi QR Kantor
-- [ ] `POST /api/attendance/scan-qr`
-  - [ ] Validasi payload: `qr_code`, `latitude`, `longitude`, `akurasi_meter`
-  - [ ] Catat log ke tabel `percobaan_absensi` (status `berhasil` / `gagal` + alasan kegagalan)
-  - [ ] Catat data kehadiran berhasil ke tabel `absensi`
+- [x] `POST /api/attendance/scan-qr`
+  - [x] Validasi payload: `qr_code`, `latitude`, `longitude`, `akurasi_meter`
+  - [x] Catat log ke tabel `percobaan_absensi` (status `berhasil` / `gagal` + alasan kegagalan)
+  - [x] Catat data kehadiran berhasil ke tabel `absensi`
 
 ### 4. Endpoint Tugas Luar
-- [ ] `POST /api/attendance/tugas-luar`
-  - [ ] Validasi payload: `deskripsi`, file foto lampiran (`foto_kegiatan` / `surat_tugas`)
-  - [ ] Simpan file foto ke Laravel Storage (`storage/app/public/...`)
-  - [ ] Catat ke tabel `absensi` (metode `tugas_luar`, status `hadir`) dan `foto_tugas_luar`
+- [x] `POST /api/attendance/tugas-luar`
+  - [x] Validasi payload: `deskripsi`, file foto lampiran (`foto_kegiatan` / `surat_tugas`)
+  - [x] Simpan file foto ke Laravel Storage (`storage/app/public/...`)
+  - [x] Catat ke tabel `absensi` (metode `tugas_luar`, status `hadir`) dan `foto_tugas_luar`
 
 ### 5. Endpoint Status Hari Ini & Riwayat
-- [ ] `GET /api/attendance/today` (Cek status absensi user login hari ini: apakah sudah scan atau tugas luar)
-- [ ] `GET /api/attendance/history` (Ambil daftar presensi bulanan dengan filter `bulan` dan `tahun` untuk kalender riwayat)
-- [ ] `GET /api/office/active` (Data koordinat & radius kantor aktif untuk panduan peta di frontend)
+- [x] `GET /api/attendance/today` (Cek status absensi user login hari ini: apakah sudah scan atau tugas luar)
+- [x] `GET /api/attendance/history` (Ambil daftar presensi bulanan dengan filter `bulan` dan `tahun` untuk kalender riwayat)
+- [x] `GET /api/office/active` (Data koordinat & radius kantor aktif untuk panduan peta di frontend)
 
 ---
 

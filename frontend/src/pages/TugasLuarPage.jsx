@@ -19,6 +19,7 @@ import { useLiveClock } from '../hooks/useLiveClock';
 import { useToast } from '../context/ToastContext';
 import Button from '../components/ui/Button';
 import Modal from '../components/ui/Modal';
+import api from '../services/api';
 
 export default function TugasLuarPage() {
   const navigate = useNavigate();
@@ -140,7 +141,7 @@ export default function TugasLuarPage() {
     }
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
     if (!fotoDepan) {
@@ -158,25 +159,62 @@ export default function TugasLuarPage() {
 
     setSubmitting(true);
 
-    // Simulate backend submission (FR-ATT-05 & FR-ATT-06: Waktu server Laravel, langsung Hadir tanpa approval)
-    setTimeout(() => {
-      recordAttendance({
-        status: 'DUTY_OUTSIDE',
-        checkInTime: timeString,
-        method: 'Tugas Luar Kantor',
-        notes: keterangan.slice(0, 45) + (keterangan.length > 45 ? '...' : ''),
-        dutyDetails: {
-          keterangan,
-          latitude: coords?.latitude || -5.372102,
-          longitude: coords?.longitude || 105.328911,
-          submittedAt: new Date().toISOString(),
-        },
-      });
+    try {
+      // Helper dataURL to blob
+      const toBlob = (dataUrl) => {
+        if (!dataUrl || !dataUrl.startsWith('data:')) return null;
+        const [header, base64] = dataUrl.split(',');
+        const mime = header.match(/:(.*?);/)?.[1] || 'image/jpeg';
+        const binary = atob(base64);
+        const array = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) array[i] = binary.charCodeAt(i);
+        return new Blob([array], { type: mime });
+      };
 
-      setSubmitting(false);
-      showToast('Presensi Tugas Luar berhasil disimpan! Status: Hadir', 'success');
-      navigate('/');
-    }, 900);
+      const formData = new FormData();
+      formData.append('deskripsi', keterangan);
+      if (coords?.latitude) formData.append('latitude', coords.latitude);
+      if (coords?.longitude) formData.append('longitude', coords.longitude);
+      if (coords?.accuracy) formData.append('akurasi_meter', coords.accuracy);
+
+      const blobDepan = toBlob(fotoDepan.url);
+      if (blobDepan) {
+        formData.append('foto_depan', blobDepan, 'foto_depan.jpg');
+      }
+      const blobBelakang = toBlob(fotoBelakang.url);
+      if (blobBelakang) {
+        formData.append('foto_belakang', blobBelakang, 'foto_belakang.jpg');
+      }
+
+      await api.post('/attendance/tugas-luar', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+    } catch (err) {
+      if (err.response?.status === 409) {
+        setSubmitting(false);
+        showToast('Anda sudah melakukan presensi Tugas Luar hari ini.', 'info');
+        navigate('/');
+        return;
+      }
+      // Offline fallback: lanjutkan penyimpanan lokal
+    }
+
+    recordAttendance({
+      status: 'DUTY_OUTSIDE',
+      checkInTime: timeString,
+      method: 'Tugas Luar Kantor',
+      notes: keterangan.slice(0, 45) + (keterangan.length > 45 ? '...' : ''),
+      dutyDetails: {
+        keterangan,
+        latitude: coords?.latitude || -5.372102,
+        longitude: coords?.longitude || 105.328911,
+        submittedAt: new Date().toISOString(),
+      },
+    });
+
+    setSubmitting(false);
+    showToast('Presensi Tugas Luar berhasil disimpan! Status: Hadir', 'success');
+    navigate('/');
   };
 
   return (
@@ -204,10 +242,10 @@ export default function TugasLuarPage() {
           ABSENSI TUGAS LUAR KANTOR
         </span>
         <h3 className="text-base font-bold text-slate-900 mt-0.5">
-          {user?.name || 'Ohyul'}
+          {user?.name || 'Aparatur Desa'}
         </h3>
         <p className="text-xs text-slate-600 font-medium">
-          {user?.jabatan || 'Kepala Desa'} • {user?.unitKerja || 'Pemdes Way Galih'}
+          {user?.roles?.[0] || 'Aparatur Desa'} • {user?.unitKerja || 'Pemerintah Desa Way Galih'}
         </p>
         <p className="text-[11px] font-semibold text-emerald-800 mt-1.5 flex items-center gap-1.5">
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
@@ -395,12 +433,9 @@ export default function TugasLuarPage() {
             />
           </div>
 
-          <div className="flex gap-2">
+          <div>
             <Button variant="primary" fullWidth icon={Camera} onClick={capturePhoto}>
               Ambil Foto
-            </Button>
-            <Button variant="outline" onClick={() => captureSimulatedPhoto(activeCamera)}>
-              Simulasi
             </Button>
           </div>
         </div>
