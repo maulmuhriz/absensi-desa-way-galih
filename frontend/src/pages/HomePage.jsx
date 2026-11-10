@@ -12,7 +12,6 @@ import {
   CheckCircle2,
   AlertCircle,
   FileText,
-  RotateCcw,
   Sparkles,
   ChevronDown,
 } from 'lucide-react';
@@ -28,7 +27,6 @@ export default function HomePage() {
     selectedMonth,
     setSelectedMonth,
     availableMonths,
-    resetTodayAttendance,
   } = useAttendance();
   const { timeString, dateString, rawDate } = useLiveClock();
   const navigate = useNavigate();
@@ -71,15 +69,15 @@ export default function HomePage() {
         </div>
 
         <div className="flex justify-between items-start relative z-10">
-          {/* User Sapaan & Jabatan */}
+          {/* User Sapaan & Jabatan/Role */}
           <div className="space-y-1.5 pr-2">
             <h2 className="text-xl font-black text-slate-900 tracking-tight leading-tight">
-              {getGreeting()}, {user?.name || 'Ohyul'}!
+              {getGreeting()}, {user?.name || 'Aparatur'}!
             </h2>
             <div className="flex items-center gap-1.5 text-xs text-slate-600 font-medium">
               <Building2 className="w-3.5 h-3.5 text-[#006338] shrink-0" />
               <span>
-                {user?.jabatan || 'Kepala Desa'} • {user?.unitKerja || 'Kantor Desa Way Galih'}
+                {user?.roles?.[0] || 'Aparatur Desa'} • {user?.unitKerja || 'Pemerintah Desa Way Galih'}
               </span>
             </div>
           </div>
@@ -242,13 +240,13 @@ export default function HomePage() {
         </div>
       </div>
 
-      {/* 4. PRIVILEGE NOTICE FOR KADES & SEKDES (FR-AUTH-10) */}
+      {/* 4. PRIVILEGE NOTICE FOR KADES & SEKDES */}
       {hasRole('Admin') && (
         <div className="p-3.5 bg-gradient-to-r from-emerald-900 to-[#006338] text-white rounded-2xl shadow-xs flex items-center justify-between text-xs">
           <div className="flex items-center gap-2">
             <Sparkles className="w-4 h-4 text-emerald-300" />
             <span className="font-medium text-emerald-100">
-              Hak Akses Administratif ({user?.jabatan}) Aktif
+              Hak Akses Administratif Aktif
             </span>
           </div>
           <button
@@ -260,18 +258,6 @@ export default function HomePage() {
         </div>
       )}
 
-      {/* Testing tool for evaluators to test status toggle */}
-      <div className="text-center pt-1">
-        <button
-          type="button"
-          onClick={resetTodayAttendance}
-          className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-400 hover:text-slate-600 cursor-pointer"
-        >
-          <RotateCcw className="w-3 h-3" />
-          <span>Reset Status Presensi Hari Ini (Uji Coba)</span>
-        </button>
-      </div>
-
       {/* Modal Pilih Bulan */}
       <MonthPickerModal
         isOpen={showMonthPicker}
@@ -281,7 +267,7 @@ export default function HomePage() {
         onSelectMonth={setSelectedMonth}
       />
 
-      {/* Modal Already Checked-In Notification (PRD BR-01) */}
+      {/* Modal Already Checked-In Notification */}
       <Modal
         isOpen={showAlreadyCheckedModal}
         onClose={() => setShowAlreadyCheckedModal(false)}
@@ -310,7 +296,7 @@ export default function HomePage() {
           <div className="p-3 bg-slate-50 border border-slate-100 rounded-xl text-[11px] text-slate-600 leading-relaxed flex items-start gap-2">
             <AlertCircle className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
             <span>
-              Sesuai aturan operasional kantor desa (PRD Bagian 5.5), sistem mencegah pencatatan absensi masuk berulang pada hari yang sama.
+              Sesuai tata tertib kehadiran aparatur Pemerintah Desa Way Galih, pencatatan presensi masuk hanya dapat dilakukan 1 (satu) kali per hari kerja.
             </span>
           </div>
 

@@ -32,11 +32,11 @@ export default function WhitelistRejectionModal({ error, onClose, onContactSekde
           )}
         </div>
 
-        {/* PRD Rule Information */}
+        {/* Ketentuan Keamanan Akses */}
         <div className="p-3 bg-slate-50 border border-slate-100 rounded-xl text-[11px] text-slate-600 leading-relaxed space-y-1">
           <p className="font-bold text-slate-800">Mengapa hal ini terjadi?</p>
           <p>
-            Sesuai aturan keamanan Sistem Presensi Kantor Desa Way Galih (PRD Aturan Bisnis BR-01 s/d BR-04), hanya akun aparatur yang email Google-nya telah dimasukkan ke dalam daftar whitelist oleh Admin/Sekdes yang diizinkan masuk.
+            Sesuai ketentuan keamanan Sistem Presensi Digital Pemerintah Desa Way Galih, akses aplikasi dibatasi khusus bagi aparatur desa yang alamat pos-el (email) resminya telah terdaftar dan diverifikasi oleh Administrator/Sekretaris Desa.
           </p>
         </div>
 

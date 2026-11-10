@@ -6,6 +6,7 @@ import { useGeolocation } from '../hooks/useGeolocation';
 import { useAttendance } from '../context/AttendanceContext';
 import { useToast } from '../context/ToastContext';
 import { formatJamWIB } from '../utils/date';
+import api from '../services/api';
 
 export default function ScanPage() {
   const navigate = useNavigate();
@@ -29,7 +30,8 @@ export default function ScanPage() {
   }, [todayStatus, navigate, showToast]);
 
   // Handle successful attendance entry
-  const handleAttendanceSuccess = (qrContent = 'DESA_WAY_GALIH_PRESENSI_KANTOR') => {
+  const handleAttendanceSuccess = async (qrContent = 'DESA_WAY_GALIH_PRESENSI_KANTOR') => {
+    if (scanSuccess) return;
     setScanSuccess(true);
     if (navigator.vibrate) navigator.vibrate([100, 50, 100]);
 
@@ -38,9 +40,29 @@ export default function ScanPage() {
     const hour = now.getHours();
     const minute = now.getMinutes();
 
-    // Sesuai aturan PRD: Jam Masuk 07.30 - 08.00 WIB
+    // Sesuai aturan: Jam Masuk 07.30 - 08.00 WIB
     const isLate = hour > 8 || (hour === 8 && minute > 0);
-    const status = isLate ? 'PRESENT_LATE' : 'PRESENT_ON_TIME';
+    let status = isLate ? 'PRESENT_LATE' : 'PRESENT_ON_TIME';
+
+    // Kirim ke backend jika terhubung
+    try {
+      const res = await api.post('/attendance/scan-qr', {
+        latitude: coords?.latitude || -5.372102,
+        longitude: coords?.longitude || 105.328911,
+        akurasi_meter: coords?.accuracy || 10,
+        qr_code: qrContent,
+      });
+      if (res.data?.data?.status) {
+        status = res.data.data.status === 'terlambat' ? 'PRESENT_LATE' : 'PRESENT_ON_TIME';
+      }
+    } catch (err) {
+      if (err.response?.status === 409) {
+        showToast('Anda sudah melakukan presensi hari ini.', 'info');
+        navigate('/');
+        return;
+      }
+      // Offline fallback: tetap catat secara lokal
+    }
 
     recordAttendance({
       status,
@@ -231,26 +253,13 @@ export default function ScanPage() {
         </div>
       </div>
 
-      {/* BOTTOM STATUS & SIMULATION (Mockup Hal 13) */}
+      {/* BOTTOM STATUS (Mockup Hal 13) */}
       <div className="space-y-4 pb-6 z-20 text-center">
         {/* Status text */}
         <div className="flex items-center justify-center gap-2 text-xs font-medium text-slate-300">
           <QrCode className="w-4 h-4 text-emerald-400" />
           <span>Mencari QR Code Presensi...</span>
           <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
-        </div>
-
-        {/* Simulation button for offline / demo environments without printed QR */}
-        <div className="pt-1">
-          <button
-            type="button"
-            onClick={() => handleAttendanceSuccess('MOCK_QR_BALAI_DESA_WAY_GALIH')}
-            disabled={scanSuccess}
-            className="inline-flex items-center gap-2 px-4 py-2 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 rounded-xl text-xs font-bold transition-all active:scale-95 cursor-pointer"
-          >
-            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-            <span>Simulasi Pindai QR Sukses (Uji Coba)</span>
-          </button>
         </div>
       </div>
     </div>
