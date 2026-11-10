@@ -126,7 +126,7 @@ export default function LoginPage() {
           )}
         </div>
 
-        {/* Support & Secretary Assistance (Mockup Hal 11) */}
+        {/* Support & Operator Assistance */}
         <div className="mt-8 pt-4 border-t border-slate-100 text-center">
           <button
             type="button"
@@ -134,7 +134,7 @@ export default function LoginPage() {
             className="inline-flex items-center gap-1.5 text-xs text-emerald-800 font-bold bg-emerald-50/90 hover:bg-emerald-100/90 px-3.5 py-2 rounded-full transition-colors cursor-pointer"
           >
             <Headphones className="w-3.5 h-3.5 text-[#006338]" />
-            <span>Mengalami kendala? Hubungi Operator / Sekdes</span>
+            <span>Mengalami kendala? Hubungi Operator</span>
           </button>
           <p className="text-[11px] text-slate-500 mt-2 font-medium">
             Jam Layanan Kantor: 08.00 - 15.30 WIB

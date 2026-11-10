@@ -11,29 +11,29 @@ export default function ContactSekdesModal({ isOpen, onClose }) {
       subtitle="Pemerintah Desa Way Galih, Kab. Lampung Selatan"
     >
       <div className="space-y-4">
-        {/* Important notice from PRD */}
+        {/* Important notice */}
         <div className="p-3.5 bg-amber-50/80 border border-amber-200/80 rounded-2xl flex items-start gap-3">
           <ShieldAlert className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
           <div className="text-xs text-amber-900 leading-relaxed">
-            <span className="font-bold">Ketentuan Whitelist:</span> Akun tidak dapat didaftarkan mandiri. Pendaftaran email Google hanya dilakukan oleh Operator Desa atau Sekdes berdasarkan Surat Keputusan (SK) resmi aparatur desa.
+            <span className="font-bold">Ketentuan Whitelist:</span> Akun tidak dapat didaftarkan mandiri. Pendaftaran email Google hanya dilakukan oleh Operator Desa berdasarkan Surat Keputusan (SK) resmi aparatur desa.
           </div>
         </div>
 
         {/* Contact list */}
         <div className="space-y-2.5 text-xs">
-          {/* Sekdes / Operator */}
+          {/* Operator Desa */}
           <div className="p-3 bg-slate-50 border border-slate-100 rounded-xl flex items-center justify-between">
             <div className="flex items-center gap-2.5">
               <div className="w-8 h-8 rounded-full bg-emerald-100 text-[#006338] flex items-center justify-center font-bold">
                 <Phone className="w-4 h-4" />
               </div>
               <div>
-                <p className="font-bold text-slate-800">Operator / Sekdes Way Galih</p>
-                <p className="text-[11px] text-slate-500">+62 812-7890-XXXX (WhatsApp)</p>
+                <p className="font-bold text-slate-800">Operator Desa Way Galih</p>
+                <p className="text-[11px] text-slate-500 font-mono">+62 852-7988-0071 (WhatsApp)</p>
               </div>
             </div>
             <a
-              href="https://wa.me/6281278900000?text=Halo%20Sekdes%2C%20saya%20aparatur%20Desa%20Way%20Galih%20ingin%20mendaftarkan%20email%20ke%20whitelist%20presensi."
+              href="https://wa.me/6285279880071?text=Halo%20Operator%20Desa%20Way%20Galih%2C%20saya%20aparatur%20desa%20ingin%20mendaftarkan%20email%20ke%20whitelist%20presensi."
               target="_blank"
               rel="noreferrer"
               className="px-3 py-1.5 bg-[#006338] text-white font-bold rounded-lg hover:bg-[#004d2b] transition-colors"
@@ -43,14 +43,22 @@ export default function ContactSekdesModal({ isOpen, onClose }) {
           </div>
 
           {/* Email Kantor */}
-          <div className="p-3 bg-slate-50 border border-slate-100 rounded-xl flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center font-bold shrink-0">
-              <Mail className="w-4 h-4" />
+          <div className="p-3 bg-slate-50 border border-slate-100 rounded-xl flex items-center justify-between">
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center font-bold shrink-0">
+                <Mail className="w-4 h-4" />
+              </div>
+              <div>
+                <p className="font-bold text-slate-800">Email Administrasi Desa</p>
+                <p className="text-[11px] text-slate-500 font-mono">admindesawaygalih@gmail.com</p>
+              </div>
             </div>
-            <div>
-              <p className="font-bold text-slate-800">Email Administrasi Desa</p>
-              <p className="text-[11px] text-slate-500">pemdes@waygalih.desa.id</p>
-            </div>
+            <a
+              href="mailto:admindesawaygalih@gmail.com?subject=Permohonan%20Whitelist%20Presensi%20Desa%20Way%20Galih"
+              className="px-3 py-1.5 bg-blue-50 text-blue-700 hover:bg-blue-100 font-bold rounded-lg transition-colors"
+            >
+              Email
+            </a>
           </div>
 
           {/* Office hours */}
