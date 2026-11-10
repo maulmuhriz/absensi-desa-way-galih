@@ -39,6 +39,7 @@ Route::middleware('auth:sanctum')->group(function () {
     // Modul Presensi & Kehadiran (Core Attendance)
     Route::prefix('attendance')->group(function () {
         Route::post('/scan-qr', [AttendanceController::class, 'scanQr']);
+        Route::post('/tugas-luar', [AttendanceController::class, 'submitTugasLuar']);
     });
 
     // Modul Pengajuan (Izin / Sakit / Cuti / Dinas Luar) - Pegawai

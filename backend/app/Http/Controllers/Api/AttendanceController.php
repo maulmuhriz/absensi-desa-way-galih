@@ -4,12 +4,15 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Attendance\ScanQrRequest;
+use App\Http\Requests\Attendance\TugasLuarRequest;
 use App\Models\Absensi;
+use App\Models\FotoTugasLuar;
 use App\Services\AttendanceService;
 use App\Services\GeofencingService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 class AttendanceController extends Controller
 {
@@ -179,6 +182,101 @@ class AttendanceController extends Controller
                     'metode' => $absensi->metode,
                     'jarak_ke_kantor_m' => $absensi->jarak_ke_kantor_m,
                     'kantor' => $office->nama,
+                ],
+            ], 201);
+        });
+    }
+
+    /**
+     * Presensi Tugas Luar kantor dengan lampiran foto/surat tugas.
+     * Sesuai PRD (FR-ATT-05 & FR-ATT-06): Waktu server Laravel, langsung Hadir tanpa perlu approval admin.
+     * Endpoint: POST /api/attendance/tugas-luar
+     */
+    public function submitTugasLuar(TugasLuarRequest $request): JsonResponse
+    {
+        $user = $request->user();
+        $now = Carbon::now();
+        $today = $now->toDateString();
+
+        // 1. Cek apakah sudah pernah mengajukan Tugas Luar hari ini
+        if ($this->attendanceService->hasAttendedToday($user->id, 'tugas_luar', $today)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Anda sudah melakukan presensi Tugas Luar hari ini.',
+            ], 409);
+        }
+
+        // Minimal salah satu bukti lampiran foto harus ada
+        if (
+            !$request->hasFile('foto_kegiatan') &&
+            !$request->hasFile('surat_tugas') &&
+            !$request->hasFile('foto_depan') &&
+            !$request->hasFile('foto_belakang')
+        ) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Wajib melampirkan minimal satu foto bukti kegiatan tugas luar atau surat tugas.',
+            ], 422);
+        }
+
+        $lat = $request->filled('latitude') ? (float) $request->input('latitude') : null;
+        $lng = $request->filled('longitude') ? (float) $request->input('longitude') : null;
+        $akurasi = $request->filled('akurasi_meter') ? (float) $request->input('akurasi_meter') : null;
+
+        return DB::transaction(function () use ($request, $user, $today, $now, $lat, $lng, $akurasi) {
+            // 2. Buat record presensi (metode: tugas_luar, status: hadir)
+            $absensi = Absensi::create([
+                'user_id' => $user->id,
+                'lokasi_kantor_id' => null,
+                'tanggal' => $today,
+                'metode' => 'tugas_luar',
+                'status' => 'hadir',
+                'waktu_server' => $now,
+                'latitude' => $lat,
+                'longitude' => $lng,
+                'akurasi_meter' => $akurasi,
+                'deskripsi' => $request->input('deskripsi'),
+                'is_manual' => false,
+            ]);
+
+            $savedPhotos = [];
+            $photoFields = [
+                'foto_kegiatan' => 'kegiatan',
+                'surat_tugas' => 'surat_tugas',
+                'foto_depan' => 'selfie',
+                'foto_belakang' => 'aktivitas',
+            ];
+
+            foreach ($photoFields as $field => $tipe) {
+                if ($request->hasFile($field)) {
+                    $file = $request->file($field);
+                    $path = $file->store('tugas_luar/' . $today, 'public');
+
+                    $foto = FotoTugasLuar::create([
+                        'absensi_id' => $absensi->id,
+                        'tipe_foto' => $tipe,
+                        'file_path' => $path,
+                    ]);
+
+                    $savedPhotos[] = [
+                        'id' => $foto->id,
+                        'tipe' => $tipe,
+                        'url' => Storage::disk('public')->url($path),
+                    ];
+                }
+            }
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Presensi Tugas Luar berhasil disimpan (Status: Hadir).',
+                'data' => [
+                    'id' => $absensi->id,
+                    'tanggal' => $absensi->tanggal->format('Y-m-d'),
+                    'status' => $absensi->status,
+                    'metode' => $absensi->metode,
+                    'waktu' => $absensi->waktu_server->format('H:i:s'),
+                    'deskripsi' => $absensi->deskripsi,
+                    'foto' => $savedPhotos,
                 ],
             ], 201);
         });

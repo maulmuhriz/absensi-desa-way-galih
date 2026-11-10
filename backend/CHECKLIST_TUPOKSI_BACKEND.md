@@ -27,10 +27,10 @@ Dokumen ini berisi pembagian tugas pokok dan fungsi (tupoksi) serta daftar perik
   - [x] Catat data kehadiran berhasil ke tabel `absensi`
 
 ### 4. Endpoint Tugas Luar
-- [ ] `POST /api/attendance/tugas-luar`
-  - [ ] Validasi payload: `deskripsi`, file foto lampiran (`foto_kegiatan` / `surat_tugas`)
-  - [ ] Simpan file foto ke Laravel Storage (`storage/app/public/...`)
-  - [ ] Catat ke tabel `absensi` (metode `tugas_luar`, status `hadir`) dan `foto_tugas_luar`
+- [x] `POST /api/attendance/tugas-luar`
+  - [x] Validasi payload: `deskripsi`, file foto lampiran (`foto_kegiatan` / `surat_tugas`)
+  - [x] Simpan file foto ke Laravel Storage (`storage/app/public/...`)
+  - [x] Catat ke tabel `absensi` (metode `tugas_luar`, status `hadir`) dan `foto_tugas_luar`
 
 ### 5. Endpoint Status Hari Ini & Riwayat
 - [ ] `GET /api/attendance/today` (Cek status absensi user login hari ini: apakah sudah scan atau tugas luar)
