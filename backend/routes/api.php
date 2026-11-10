@@ -2,7 +2,9 @@
 
 use App\Http\Controllers\Api\Admin\AdminDashboardController;
 use App\Http\Controllers\Api\Admin\AdminPengajuanController;
+use App\Http\Controllers\Api\AttendanceController;
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\OfficeController;
 use App\Http\Controllers\Api\PengajuanController;
 use Illuminate\Support\Facades\Route;
 
@@ -34,6 +36,17 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/user', [AuthController::class, 'me']);
     Route::get('/auth/me', [AuthController::class, 'me']);
     Route::post('/auth/logout', [AuthController::class, 'logout']);
+
+    // Modul Presensi & Kehadiran (Core Attendance)
+    Route::prefix('attendance')->group(function () {
+        Route::post('/scan-qr', [AttendanceController::class, 'scanQr']);
+        Route::post('/tugas-luar', [AttendanceController::class, 'submitTugasLuar']);
+        Route::get('/today', [AttendanceController::class, 'today']);
+        Route::get('/history', [AttendanceController::class, 'history']);
+    });
+
+    // Lokasi Kantor Aktif (Peta & Geofencing)
+    Route::get('/office/active', [OfficeController::class, 'active']);
 
     // Modul Pengajuan (Izin / Sakit / Cuti / Dinas Luar) - Pegawai
     Route::get('/pengajuan/my', [PengajuanController::class, 'myLeaves']);
