@@ -114,7 +114,9 @@ export default function Header() {
             />
             <div>
               <h4 className="text-base font-bold text-slate-900">{user?.name || 'Aparatur Desa'}</h4>
-              <p className="text-xs text-slate-500 font-medium">{user?.jabatan || 'Aparatur Desa'}</p>
+              <p className="text-xs text-slate-500 font-medium">
+                {user?.roles?.[0] || 'Aparatur Desa'} • {user?.unitKerja || 'Pemerintah Desa Way Galih'}
+              </p>
               <div className="flex items-center gap-1.5 mt-1.5">
                 {(user?.roles || ['Pegawai']).map((role) => (
                   <span

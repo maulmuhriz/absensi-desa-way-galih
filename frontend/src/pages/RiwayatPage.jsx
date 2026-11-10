@@ -10,7 +10,7 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { useAttendance, MOCK_HISTORY_BY_MONTH } from '../context/AttendanceContext';
+import { useAttendance } from '../context/AttendanceContext';
 import Modal from '../components/ui/Modal';
 import Button from '../components/ui/Button';
 import MonthPickerModal from '../components/ui/MonthPickerModal';
@@ -23,13 +23,14 @@ export default function RiwayatPage() {
     setSelectedMonth,
     availableMonths,
     currentPeriodText,
+    historyByMonth,
   } = useAttendance();
 
   const [selectedRecord, setSelectedRecord] = useState(null);
   const [showMonthPicker, setShowMonthPicker] = useState(false);
 
-  // Ambil data riwayat sesuai bulan yang dipilih
-  const baseHistory = MOCK_HISTORY_BY_MONTH[selectedMonth?.key] || [];
+  // Ambil data riwayat sesuai bulan yang dipilih (dari API backend / state history)
+  const baseHistory = historyByMonth?.[selectedMonth?.key] || [];
   const historyList = [...baseHistory];
 
   // Jika bulan yang dipilih adalah bulan berjalan dan sudah presensi hari ini, tambahkan ke paling atas
@@ -63,7 +64,7 @@ export default function RiwayatPage() {
             Riwayat Presensi Masuk
           </h2>
           <p className="text-xs text-slate-500 font-medium">
-            {user?.jabatan || 'Kepala Desa'}
+            {user?.roles?.[0] || 'Aparatur Desa'} • {user?.unitKerja || 'Pemerintah Desa Way Galih'}
           </p>
         </div>
 

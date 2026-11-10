@@ -150,6 +150,7 @@ export function AttendanceProvider({ children }) {
   const [selectedMonth, setSelectedMonth] = useState(CURRENT_MONTH_DEFAULT);
 
   const [monthlyRecaps, setMonthlyRecaps] = useState(MOCK_MONTHLY_RECAPS);
+  const [historyByMonth, setHistoryByMonth] = useState(MOCK_HISTORY_BY_MONTH);
   const [loading, setLoading] = useState(false);
 
   // Ambil rekap untuk bulan yang dipilih
@@ -170,9 +171,28 @@ export function AttendanceProvider({ children }) {
     setLoading(true);
     try {
       const res = await api.get('/attendance/today');
-      if (res.data) {
-        setTodayStatus(res.data);
-        localStorage.setItem('today_attendance', JSON.stringify(res.data));
+      const data = res.data?.data;
+      if (data && data.has_attended) {
+        let status = 'NOT_CHECKED_IN';
+        let checkInTime = null;
+        let method = null;
+        let notes = null;
+
+        if (data.scan_qr) {
+          status = data.scan_qr.status === 'terlambat' ? 'PRESENT_LATE' : 'PRESENT_ON_TIME';
+          checkInTime = data.scan_qr.waktu ? data.scan_qr.waktu.slice(0, 5) + ' WIB' : null;
+          method = 'QR Code Kantor';
+          notes = data.scan_qr.status === 'terlambat' ? 'Terlambat' : 'Tepat Waktu';
+        } else if (data.tugas_luar) {
+          status = 'DUTY_OUTSIDE';
+          checkInTime = data.tugas_luar.waktu ? data.tugas_luar.waktu.slice(0, 5) + ' WIB' : null;
+          method = 'Tugas Luar Kantor';
+          notes = 'Tugas Luar';
+        }
+
+        const formatted = { status, checkInTime, method, notes };
+        setTodayStatus(formatted);
+        localStorage.setItem('today_attendance', JSON.stringify(formatted));
       }
     } catch {
       // Offline fallback: keep current local state
@@ -181,9 +201,52 @@ export function AttendanceProvider({ children }) {
     }
   }, [user]);
 
+  // Fetch riwayat dan rekap presensi bulanan dari endpoint resmi backend
+  const fetchMonthlyHistory = useCallback(async (monthObj) => {
+    if (!user || !monthObj?.key) return;
+    try {
+      const [yearStr, monthStr] = monthObj.key.split('-');
+      const res = await api.get('/attendance/history', {
+        params: {
+          bulan: parseInt(monthStr, 10),
+          tahun: parseInt(yearStr, 10),
+        },
+      });
+
+      if (res.data?.success) {
+        const { rekap, data } = res.data;
+        if (rekap) {
+          setMonthlyRecaps((prev) => ({
+            ...prev,
+            [monthObj.key]: {
+              totalHadir: rekap.totalHadir ?? prev[monthObj.key]?.totalHadir ?? 0,
+              totalTerlambat: rekap.totalTerlambat ?? prev[monthObj.key]?.totalTerlambat ?? 0,
+              totalTugasLuar: rekap.totalTugasLuar ?? prev[monthObj.key]?.totalTugasLuar ?? 0,
+              totalIzinCuti: prev[monthObj.key]?.totalIzinCuti ?? 0,
+            },
+          }));
+        }
+        if (Array.isArray(data)) {
+          setHistoryByMonth((prev) => ({
+            ...prev,
+            [monthObj.key]: data,
+          }));
+        }
+      }
+    } catch {
+      // Offline fallback: gunakan data mock default
+    }
+  }, [user]);
+
   useEffect(() => {
     refreshTodayAttendance();
   }, [refreshTodayAttendance]);
+
+  useEffect(() => {
+    if (selectedMonth) {
+      fetchMonthlyHistory(selectedMonth);
+    }
+  }, [selectedMonth, fetchMonthlyHistory]);
 
   // Simpan / update status presensi lokal
   const recordAttendance = (recordData) => {
@@ -234,6 +297,8 @@ export function AttendanceProvider({ children }) {
         availableMonths: AVAILABLE_MONTHS,
         monthlySummary: currentSummary,
         currentPeriodText,
+        historyByMonth,
+        fetchMonthlyHistory,
         loading,
         recordAttendance,
         resetTodayAttendance,
