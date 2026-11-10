@@ -51,23 +51,23 @@ Dokumen ini berisi pembagian tugas pokok dan fungsi (tupoksi) serta daftar perik
 - [x] Buat Database Seeder (Roles: `Admin`, `Pegawai` + akun default kantor desa untuk testing lokal)
 
 ### 2. Autentikasi Google & RBAC
-- [ ] `POST /api/auth/google-login`
-  - [ ] Verifikasi token Google credential dari frontend
-  - [ ] Cek whitelist email (hanya email terdaftar di database yang diizinkan masuk)
-  - [ ] Generate token Laravel Sanctum
-- [ ] `GET /api/auth/me` (Ambil data user aktif + list roles + jabatan)
-- [ ] `POST /api/auth/logout` (Hapus/revoke token Sanctum)
-- [ ] Buat Middleware Role (proteksi route khusus `Admin` dan `Pegawai`)
+- [x] `POST /api/auth/google-login`
+  - [x] Verifikasi token Google credential dari frontend
+  - [x] Cek whitelist email (hanya email terdaftar di database yang diizinkan masuk)
+  - [x] Generate token Laravel Sanctum
+- [x] `GET /api/auth/me` (Ambil data user aktif + list roles)
+- [x] `POST /api/auth/logout` (Hapus/revoke token Sanctum)
+- [x] Buat Middleware Role (proteksi route khusus `Admin` dan `Pegawai`)
 
 ### 3. Modul Pengajuan Pegawai (Izin / Sakit / Cuti)
-- [ ] `POST /api/pengajuan`
-  - [ ] Validasi form: `jenis` (izin/sakit/cuti), `tanggal_mulai`, `tanggal_selesai`, `keterangan`, file `lampiran`
-  - [ ] Simpan ke tabel `pengajuan` dengan status awal `menunggu`
-- [ ] `GET /api/pengajuan/my` (Daftar riwayat pengajuan milik user yang sedang login)
+- [x] `POST /api/pengajuan`
+  - [x] Validasi form: `jenis` (izin/sakit/cuti), `tanggal_mulai`, `tanggal_selesai`, `keterangan`, file `lampiran`
+  - [x] Simpan ke tabel `pengajuan` dengan status awal `menunggu`
+- [x] `GET /api/pengajuan/my` (Daftar riwayat pengajuan milik user yang sedang login)
 
 ### 4. API Khusus Admin (Persiapan Dashboard Admin)
-- [ ] `GET /api/admin/pengajuan` (Daftar semua pengajuan pegawai dengan filter status)
-- [ ] `PATCH /api/admin/pengajuan/{id}/status` (Aksi admin: Setujui / Tolak + catatan keputusan)
-- [ ] `POST /api/admin/absensi/manual` (Input presensi manual jika pegawai mengalami kendala teknis)
-- [ ] `GET /api/admin/dashboard-stats` (Statistik hari ini: total hadir, terlambat, izin, tugas luar)
-- [ ] Helper / Listener pencatatan `audit_logs` untuk aksi penting admin
+- [x] `GET /api/admin/pengajuan` (Daftar semua pengajuan pegawai dengan filter status)
+- [x] `PATCH /api/admin/pengajuan/{id}/status` (Aksi admin: Setujui / Tolak + catatan keputusan)
+- [x] `POST /api/admin/absensi/manual` (Input presensi manual jika pegawai mengalami kendala teknis)
+- [x] `GET /api/admin/dashboard-stats` (Statistik hari ini: total hadir, terlambat, izin, tugas luar)
+- [x] Helper / Listener pencatatan `audit_logs` untuk aksi penting admin

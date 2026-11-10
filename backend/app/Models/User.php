@@ -18,7 +18,6 @@ class User extends Authenticatable
         'name',
         'email',
         'google_id',
-        'jabatan',
         'unit_kerja',
         'no_hp',
         'avatar',

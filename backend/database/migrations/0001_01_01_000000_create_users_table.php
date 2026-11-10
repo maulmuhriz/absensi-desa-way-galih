@@ -16,7 +16,6 @@ return new class extends Migration
             $table->string('name');
             $table->string('email')->unique();
             $table->string('google_id')->nullable()->unique();
-            $table->string('jabatan')->nullable(); // Misal: Kepala Desa, Sekdes, Kaur, Staf
             $table->string('unit_kerja')->default('Kantor Desa Way Galih');
             $table->string('no_hp')->nullable();
             $table->string('avatar')->nullable();

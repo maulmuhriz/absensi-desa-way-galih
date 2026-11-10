@@ -76,7 +76,6 @@ class AuthTest extends TestCase
         $user = User::factory()->create([
             'email' => 'budi.santoso@desawaygalih.id',
             'status_akun' => 'Aktif',
-            'jabatan' => 'Kaur Perencanaan',
         ]);
         $user->roles()->attach($rolePegawai->id);
 
@@ -95,7 +94,7 @@ class AuthTest extends TestCase
         $response->assertStatus(200)
             ->assertJsonStructure([
                 'token',
-                'user' => ['id', 'name', 'email', 'jabatan', 'roles', 'status'],
+                'user' => ['id', 'name', 'email', 'roles', 'status'],
             ]);
 
         $this->assertDatabaseHas('users', [
@@ -110,7 +109,6 @@ class AuthTest extends TestCase
         $user = User::factory()->create([
             'email' => 'budi.santoso@desawaygalih.id',
             'status_akun' => 'Aktif',
-            'jabatan' => 'Kaur Perencanaan',
         ]);
         $user->roles()->attach($rolePegawai->id);
 
@@ -120,7 +118,6 @@ class AuthTest extends TestCase
             ->assertJson([
                 'data' => [
                     'email' => $user->email,
-                    'jabatan' => 'Kaur Perencanaan',
                     'roles' => ['Pegawai'],
                 ],
             ]);
