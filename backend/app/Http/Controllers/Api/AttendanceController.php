@@ -112,8 +112,8 @@ class AttendanceController extends Controller
             ], 422);
         }
 
-        // 4. Kalkulasi Geofencing GPS (Formula Haversine + toleransi buffer akurasi perangkat)
-        $bufferAkurasi = $akurasi ? min((float) $akurasi, 150.0) : 30.0;
+        // 4. Kalkulasi Geofencing GPS Murni (Formula Haversine + toleransi buffer akurasi perangkat)
+        $bufferAkurasi = $akurasi ? min((float) $akurasi, 50.0) : 15.0;
         $toleransiRadius = (int) $office->radius_meter + (int) $bufferAkurasi;
 
         $geoCheck = $this->geofencingService->checkInsideRadius(
@@ -125,10 +125,8 @@ class AttendanceController extends Controller
         );
 
         $jarakM = $geoCheck['distance'];
-        $isAdmin = $user->hasRole('Admin') || $user->roles()->where('nama', 'Admin')->exists();
 
-        // Dalam lingkungan pengujian / evaluasi Admin, scan barcode tetap diterima dengan mencatat koordinat riil
-        if (!$geoCheck['is_inside'] && !$isAdmin && !$isLocalDev) {
+        if (!$geoCheck['is_inside']) {
             $this->attendanceService->logAttempt(
                 userId: $user->id,
                 lokasiKantorId: $office->id,

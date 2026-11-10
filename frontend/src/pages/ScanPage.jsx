@@ -24,6 +24,17 @@ export default function ScanPage() {
   const [resetting, setResetting] = useState(false);
 
   const scannerRef = useRef(null);
+  const coordsRef = useRef(coords);
+  const officeRef = useRef(office);
+  const handleScanRef = useRef(null);
+
+  useEffect(() => {
+    coordsRef.current = coords;
+  }, [coords]);
+
+  useEffect(() => {
+    officeRef.current = office;
+  }, [office]);
 
   // Reset status presensi hari ini untuk uji coba berulang
   const handleResetToday = async () => {
@@ -31,7 +42,7 @@ export default function ScanPage() {
     try {
       await api.post('/attendance/reset-today');
       if (resetTodayAttendance) resetTodayAttendance();
-      showToast('Status presensi hari ini berhasil direset untuk pengujian ulang!', 'success');
+      showToast('Status presensi hari ini berhasil direset!', 'success');
     } catch {
       if (resetTodayAttendance) resetTodayAttendance();
       showToast('Presensi lokal direset.', 'info');
@@ -40,15 +51,44 @@ export default function ScanPage() {
     }
   };
 
-  // Handle successful attendance entry murni via server backend (Anti-Mock)
+  // Handle successful attendance entry murni via server backend (Tanpa mock / fallback seed)
   const handleAttendanceSuccess = async (qrContent = 'WAY-GALIH-PRESENSI-2026') => {
     if (scanSuccess) return;
+
+    // Ambil koordinat GPS riil perangkat terkini (anti stale-closure & anti-fallback seed)
+    let activeCoords = coordsRef.current;
+    if (!activeCoords?.latitude || !activeCoords?.longitude) {
+      try {
+        const freshPos = await new Promise((resolve, reject) => {
+          if (!navigator.geolocation) return reject(new Error('GPS tidak didukung'));
+          navigator.geolocation.getCurrentPosition(
+            (pos) => resolve(pos.coords),
+            (err) => reject(err),
+            { enableHighAccuracy: true, timeout: 5000, maximumAge: 0 }
+          );
+        });
+        activeCoords = {
+          latitude: freshPos.latitude,
+          longitude: freshPos.longitude,
+          accuracy: freshPos.accuracy,
+        };
+      } catch {
+        showToast('Menunggu sinyal GPS perangkat Anda. Pastikan izin lokasi browser aktif.', 'error');
+        return;
+      }
+    }
+
+    if (!activeCoords?.latitude || !activeCoords?.longitude) {
+      showToast('Posisi GPS belum terdeteksi. Izinkan akses GPS untuk mencatat presensi.', 'error');
+      return;
+    }
+
     setScanSuccess(true);
     if (navigator.vibrate) navigator.vibrate([100, 50, 100]);
 
-    const lat = coords?.latitude || office?.latitude || -5.372102;
-    const lng = coords?.longitude || office?.longitude || 105.328911;
-    const akurasi = coords?.accuracy || 12.5;
+    const lat = activeCoords.latitude;
+    const lng = activeCoords.longitude;
+    const akurasi = activeCoords.accuracy || null;
 
     try {
       const res = await api.post('/attendance/scan-qr', {
@@ -56,7 +96,6 @@ export default function ScanPage() {
         longitude: lng,
         akurasi_meter: akurasi,
         qr_code: qrContent,
-        force_retest: true,
       });
 
       const backendData = res.data?.data;
@@ -72,7 +111,7 @@ export default function ScanPage() {
         location: {
           latitude: lat,
           longitude: lng,
-          distance: distance || 12,
+          distance: distance || 0,
         },
         qrPayload: qrContent,
       });
@@ -93,11 +132,13 @@ export default function ScanPage() {
         (err.response?.status === 409
           ? 'Anda sudah melakukan presensi hari ini.'
           : err.response?.status === 422
-          ? 'Lokasi Anda di luar radius Balai Desa Way Galih atau QR Code tidak valid.'
+          ? 'Lokasi Anda di luar radius kantor atau QR Code tidak valid.'
           : 'Gagal memproses presensi QR ke server.');
       showToast(errMsg, 'error');
     }
   };
+
+  handleScanRef.current = handleAttendanceSuccess;
 
   // Quick calibration for Admin or local testing from anywhere
   const handleCalibrateOffice = async () => {
@@ -140,11 +181,11 @@ export default function ScanPage() {
           { facingMode: 'environment' },
           config,
           (decodedText) => {
-            // Stop scanning on detection
+            // Stop scanning on detection & trigger latest scan handler via ref
             html5QrCode.stop().then(() => {
-              handleAttendanceSuccess(decodedText);
+              if (handleScanRef.current) handleScanRef.current(decodedText);
             }).catch(() => {
-              handleAttendanceSuccess(decodedText);
+              if (handleScanRef.current) handleScanRef.current(decodedText);
             });
           },
           () => {

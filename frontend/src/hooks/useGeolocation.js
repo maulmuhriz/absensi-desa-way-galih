@@ -31,7 +31,7 @@ export function useGeolocation(autoFetch = false, liveWatch = true) {
         const newOffice = {
           latitude: parseFloat(d.latitude),
           longitude: parseFloat(d.longitude),
-          radiusMeters: parseInt(d.radius_meter, 10) || 5000,
+          radiusMeters: parseInt(d.radius_meter, 10) || 50,
           name: d.nama || 'Balai Desa Way Galih',
         };
         setOffice(newOffice);
@@ -55,8 +55,7 @@ export function useGeolocation(autoFetch = false, liveWatch = true) {
       currentOffice.longitude
     );
     setDistance(dist);
-    const isLocal = typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
-    setIsValidLocation(dist <= currentOffice.radiusMeters || isLocal);
+    setIsValidLocation(dist <= currentOffice.radiusMeters);
     return dist;
   }, []);
 
