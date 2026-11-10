@@ -1,14 +1,19 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import LogoDesa from '../ui/LogoDesa';
-import { Bell, LogOut, ShieldCheck, Mail, Briefcase, CheckCircle2 } from 'lucide-react';
+import { Bell, LogOut, ShieldCheck, Mail, Briefcase, CheckCircle2, LayoutDashboard } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import Modal from '../ui/Modal';
 import Button from '../ui/Button';
 
 export default function Header() {
-  const { user, logout } = useAuth();
+  const { user, logout, hasRole } = useAuth();
   const [showNotifications, setShowNotifications] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
+
+  const isAdmin =
+    hasRole('Admin') ||
+    (user?.roles && user.roles.some((r) => (typeof r === 'string' ? r : r.nama) === 'Admin'));
 
   return (
     <>
@@ -27,7 +32,19 @@ export default function Header() {
         </div>
 
         {/* Action Icons */}
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2">
+          {/* Quick link to Admin Portal for Admins */}
+          {isAdmin && (
+            <Link
+              to="/admin"
+              className="px-2.5 py-1.5 rounded-xl bg-emerald-50 text-[#004d2b] border border-emerald-200 text-xs font-bold flex items-center gap-1.5 hover:bg-emerald-100 transition-colors"
+              title="Masuk ke Dasbor Admin Presensi"
+            >
+              <LayoutDashboard className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Dasbor Admin</span>
+            </Link>
+          )}
+
           {/* Notification Bell */}
           <button
             type="button"

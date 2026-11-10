@@ -12,6 +12,13 @@ import TugasLuarPage from './pages/TugasLuarPage';
 import PengajuanPage from './pages/PengajuanPage';
 import RiwayatPage from './pages/RiwayatPage';
 
+// Admin Pages & Layout
+import AdminLayout from './components/admin/AdminLayout';
+import AdminDashboardPage from './pages/admin/AdminDashboardPage';
+import AdminUsersPage from './pages/admin/AdminUsersPage';
+import AdminVerifikasiPage from './pages/admin/AdminVerifikasiPage';
+import AdminLaporanPage from './pages/admin/AdminLaporanPage';
+
 export default function App() {
   return (
     <AuthProvider>
@@ -22,7 +29,7 @@ export default function App() {
               {/* Public Login Route */}
               <Route path="/login" element={<LoginPage />} />
 
-              {/* Protected Routes inside App Shell */}
+              {/* Protected Routes inside Mobile App Shell */}
               <Route
                 element={
                   <ProtectedRoute>
@@ -35,6 +42,21 @@ export default function App() {
                 <Route path="/tugas-luar" element={<TugasLuarPage />} />
                 <Route path="/pengajuan" element={<PengajuanPage />} />
                 <Route path="/riwayat" element={<RiwayatPage />} />
+              </Route>
+
+              {/* Admin Portal Routes (Desktop Admin Shell) */}
+              <Route
+                path="/admin"
+                element={
+                  <ProtectedRoute>
+                    <AdminLayout />
+                  </ProtectedRoute>
+                }
+              >
+                <Route index element={<AdminDashboardPage />} />
+                <Route path="pegawai" element={<AdminUsersPage />} />
+                <Route path="verifikasi" element={<AdminVerifikasiPage />} />
+                <Route path="laporan" element={<AdminLaporanPage />} />
               </Route>
 
               {/* Fallback */}

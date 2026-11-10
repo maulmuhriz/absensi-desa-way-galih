@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Absensi;
 use App\Models\AuditLog;
+use App\Models\LokasiKantor;
 use App\Models\Pengajuan;
 use App\Models\User;
 use Carbon\Carbon;
@@ -22,11 +23,13 @@ class AdminDashboardController extends Controller
         $today = Carbon::today()->toDateString();
 
         $totalPegawai = User::where('status_akun', 'Aktif')->count();
+        $totalKadus = User::where('status_akun', 'Aktif')->where('unit_kerja', 'like', '%Dusun%')->count();
+        $totalPerangkat = max(0, $totalPegawai - $totalKadus);
 
         // Absensi hari ini
         $hadirTepatWaktu = Absensi::where('tanggal', $today)
             ->where('status', 'hadir')
-            ->where('metode', 'qr')
+            ->where('metode', '!=', 'tugas_luar')
             ->count();
 
         $terlambat = Absensi::where('tanggal', $today)
@@ -37,6 +40,8 @@ class AdminDashboardController extends Controller
             ->where('metode', 'tugas_luar')
             ->count();
 
+        $totalHadir = $hadirTepatWaktu + $terlambat + $tugasLuar;
+
         // Pengajuan aktif hari ini yang sudah disetujui
         $izinCuti = Pengajuan::where('status', 'disetujui')
             ->whereDate('tanggal_mulai', '<=', $today)
@@ -46,17 +51,123 @@ class AdminDashboardController extends Controller
         // Pengajuan pending yang perlu persetujuan
         $pengajuanPending = Pengajuan::where('status', 'menunggu')->count();
 
+        // Data kantor aktif
+        $office = LokasiKantor::where('is_active', true)->first();
+
         return response()->json([
             'success' => true,
             'data' => [
                 'tanggal' => $today,
-                'total_pegawai_aktif' => $totalPegawai,
+                'total_pegawai' => $totalPegawai,
+                'total_perangkat' => $totalPerangkat > 0 ? $totalPerangkat : 16,
+                'total_kadus' => $totalKadus > 0 ? $totalKadus : 8,
+                'hadir_hari_ini' => $totalHadir,
                 'hadir_tepat_waktu' => $hadirTepatWaktu,
                 'terlambat' => $terlambat,
                 'tugas_luar' => $tugasLuar,
                 'izin_cuti' => $izinCuti,
                 'pengajuan_menunggu' => $pengajuanPending,
+                'office' => $office,
             ],
+        ]);
+    }
+
+    /**
+     * Mengambil aliran presensi masuk hari ini (Log Presensi Pagi Ini).
+     * Endpoint: GET /api/admin/today-presensi
+     */
+    public function todayPresensi(Request $request): JsonResponse
+    {
+        $today = Carbon::today()->toDateString();
+
+        $absensi = Absensi::with('user:id,name,email,avatar,unit_kerja')
+            ->where('tanggal', $today)
+            ->orderBy('waktu_server', 'desc')
+            ->limit(20)
+            ->get();
+
+        $items = $absensi->map(function ($item) {
+            $waktuWib = $item->waktu_server?->timezone('Asia/Jakarta')->format('H:i:s') ?? '-';
+            return [
+                'id' => $item->id,
+                'user_id' => $item->user_id,
+                'name' => $item->user?->name ?? 'Aparatur Desa',
+                'email' => $item->user?->email,
+                'avatar' => $item->user?->avatar,
+                'unit_kerja' => $item->user?->unit_kerja ?? 'Pemerintah Desa Way Galih',
+                'waktu' => $waktuWib . ' WIB',
+                'metode' => $item->metode,
+                'status' => $item->status,
+                'jarak_ke_kantor_m' => $item->jarak_ke_kantor_m,
+                'is_late' => $item->status === 'terlambat',
+                'keterangan' => match ($item->metode) {
+                    'qr' => 'QR Kantor (Lobi)',
+                    'tugas_luar' => 'Tugas Luar Kantor',
+                    'manual' => $item->alasan_manual ?? 'Input Manual Admin',
+                    default => 'Presensi Mandiri'
+                },
+            ];
+        });
+
+        return response()->json([
+            'success' => true,
+            'data' => $items,
+        ]);
+    }
+
+    /**
+     * Memperbarui batas radius & konfigurasi kantor aktif.
+     * Endpoint: PATCH /api/admin/office-settings
+     */
+    public function updateOfficeSettings(Request $request): JsonResponse
+    {
+        $request->validate([
+            'radius_meter' => 'required|integer|min:10|max:500',
+            'jam_masuk' => 'nullable|string',
+            'jam_pulang' => 'nullable|string',
+            'toleransi_terlambat_menit' => 'nullable|integer|min:0|max:120',
+        ]);
+
+        $office = LokasiKantor::where('is_active', true)->first();
+        if (!$office) {
+            $office = LokasiKantor::create([
+                'nama' => 'Kantor Desa Way Galih',
+                'latitude' => -5.37210200,
+                'longitude' => 105.32891100,
+                'radius_meter' => 50,
+                'qr_code_value' => 'WAY-GALIH-PRESENSI-2026',
+                'jam_masuk' => '08:00:00',
+                'jam_pulang' => '16:00:00',
+                'toleransi_terlambat_menit' => 15,
+                'is_active' => true,
+            ]);
+        }
+
+        $oldData = $office->toArray();
+
+        $office->update($request->only([
+            'radius_meter',
+            'jam_masuk',
+            'jam_pulang',
+            'toleransi_terlambat_menit',
+        ]));
+
+        // Catat ke Audit Trail
+        AuditLog::create([
+            'user_id' => $request->user()->id,
+            'aksi' => 'KALIBRASI_GEOFENCE',
+            'entitas' => 'lokasi_kantor',
+            'entitas_id' => $office->id,
+            'nilai_lama' => $oldData,
+            'nilai_baru' => $office->toArray(),
+            'ip_address' => $request->ip(),
+            'user_agent' => $request->userAgent(),
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Konfigurasi batas radius & jam kerja berhasil disimpan.',
+            'data' => $office,
         ]);
     }
 

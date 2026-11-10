@@ -5,42 +5,81 @@ namespace App\Http\Controllers\Api\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\Pengajuan;
-use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class AdminPengajuanController extends Controller
 {
     /**
-     * Dapatkan daftar semua pengajuan pegawai dengan filter status & search.
+     * Dapatkan daftar semua pengajuan pegawai dengan filter status, kategori, tanggal & search.
      * Endpoint: GET /api/admin/pengajuan
      */
     public function index(Request $request): JsonResponse
     {
-        $status = $request->query('status'); // menunggu, disetujui, ditolak
-        $jenis = $request->query('jenis');
-
-        $query = Pengajuan::with(['user:id,name,email,avatar', 'diprosesOleh:id,name'])
+        $query = Pengajuan::with(['user:id,name,email,avatar,unit_kerja', 'diprosesOleh:id,name'])
             ->orderBy('created_at', 'desc');
 
-        if ($status) {
-            $query->where('status', $status);
+        if ($request->filled('status') && $request->query('status') !== 'semua') {
+            $query->where('status', $request->query('status'));
         }
 
-        if ($jenis) {
-            $query->where('jenis', $jenis);
+        if ($request->filled('jenis') && $request->query('jenis') !== 'semua') {
+            $query->where('jenis', $request->query('jenis'));
         }
 
-        $pengajuan = $query->paginate($request->query('per_page', 15));
+        if ($request->filled('search')) {
+            $search = $request->query('search');
+            $query->where(function ($q) use ($search) {
+                $q->where('keterangan', 'like', "%{$search}%")
+                  ->orWhereHas('user', function ($uq) use ($search) {
+                      $uq->where('name', 'like', "%{$search}%")
+                         ->orWhere('email', 'like', "%{$search}%")
+                         ->orWhere('unit_kerja', 'like', "%{$search}%");
+                  });
+            });
+        }
+
+        if ($request->filled('wilayah') && $request->query('wilayah') !== 'semua') {
+            $wilayah = $request->query('wilayah');
+            $query->whereHas('user', function ($uq) use ($wilayah) {
+                $uq->where('unit_kerja', 'like', "%{$wilayah}%");
+            });
+        }
+
+        if ($request->filled('bulan')) {
+            try {
+                $date = Carbon::parse($request->query('bulan'));
+                $query->whereMonth('tanggal_mulai', $date->month)
+                      ->whereYear('tanggal_mulai', $date->year);
+            } catch (\Exception $e) {
+                // Ignore parse error
+            }
+        }
+
+        // Summary counts
+        $totalCount = Pengajuan::count();
+        $menungguCount = Pengajuan::where('status', 'menunggu')->count();
+        $disetujuiCount = Pengajuan::where('status', 'disetujui')->count();
+        $ditolakCount = Pengajuan::where('status', 'ditolak')->count();
+
+        $perPage = (int) $request->query('per_page', 10);
+        $pengajuan = $query->paginate($perPage);
 
         return response()->json([
             'success' => true,
+            'summary' => [
+                'total' => $totalCount,
+                'menunggu' => $menungguCount,
+                'disetujui' => $disetujuiCount,
+                'ditolak' => $ditolakCount,
+            ],
             'data' => $pengajuan,
         ]);
     }
 
     /**
-     * Aksi Persetujuan / Penolakan Pengajuan oleh Admin.
+     * Aksi Persetujuan / Penolakan Pengajuan tunggal oleh Admin.
      * Endpoint: PATCH /api/admin/pengajuan/{id}/status
      */
     public function updateStatus(Request $request, int $id): JsonResponse
@@ -63,7 +102,7 @@ class AdminPengajuanController extends Controller
         // Audit Log
         AuditLog::create([
             'user_id' => $request->user()->id,
-            'aksi' => strtoupper($request->input('status')) . '_PENGAJUAN',
+            'aksi' => $request->input('status') === 'disetujui' ? 'PERSETUJUAN_CUTI' : 'PENOLAKAN_CUTI',
             'entitas' => 'pengajuan',
             'entitas_id' => $pengajuan->id,
             'nilai_lama' => $oldData,
@@ -75,7 +114,58 @@ class AdminPengajuanController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Status pengajuan berhasil diperbarui.',
-            'data' => $pengajuan->load(['user:id,name', 'diprosesOleh:id,name']),
+            'data' => $pengajuan->load(['user:id,name,unit_kerja', 'diprosesOleh:id,name']),
+        ]);
+    }
+
+    /**
+     * Setujui semua pengajuan yang sedang menunggu persetujuan (Bulk Approve).
+     * Endpoint: POST /api/admin/pengajuan/bulk-approve
+     */
+    public function bulkApprove(Request $request): JsonResponse
+    {
+        $query = Pengajuan::where('status', 'menunggu');
+
+        if ($request->filled('ids') && is_array($request->input('ids'))) {
+            $query->whereIn('id', $request->input('ids'));
+        }
+
+        $items = $query->get();
+        $count = $items->count();
+
+        if ($count === 0) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Tidak ada pengajuan berstatus menunggu untuk disetujui.',
+                'approved_count' => 0,
+            ]);
+        }
+
+        foreach ($items as $item) {
+            $oldData = $item->toArray();
+            $item->update([
+                'status' => 'disetujui',
+                'diproses_oleh' => $request->user()->id,
+                'waktu_keputusan' => now(),
+                'catatan_keputusan' => 'Disetujui otomatis secara serentak oleh Admin Presensi.',
+            ]);
+
+            AuditLog::create([
+                'user_id' => $request->user()->id,
+                'aksi' => 'PERSETUJUAN_CUTI_MASSAL',
+                'entitas' => 'pengajuan',
+                'entitas_id' => $item->id,
+                'nilai_lama' => $oldData,
+                'nilai_baru' => $item->toArray(),
+                'ip_address' => $request->ip(),
+                'user_agent' => $request->userAgent(),
+            ]);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => "{$count} pengajuan berhasil diverifikasi dan disetujui sekaligus.",
+            'approved_count' => $count,
         ]);
     }
 }
