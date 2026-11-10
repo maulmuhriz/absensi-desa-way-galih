@@ -135,10 +135,13 @@ class AdminDashboardController extends Controller
     public function updateOfficeSettings(Request $request): JsonResponse
     {
         $request->validate([
+            'latitude' => 'nullable|numeric|between:-90,90',
+            'longitude' => 'nullable|numeric|between:-180,180',
             'radius_meter' => 'required|integer|min:10|max:500',
             'jam_masuk' => 'nullable|string',
             'jam_pulang' => 'nullable|string',
             'toleransi_terlambat_menit' => 'nullable|integer|min:0|max:120',
+            'qr_code_value' => 'nullable|string|max:255',
         ]);
 
         $office = LokasiKantor::where('is_active', true)->first();
@@ -159,10 +162,13 @@ class AdminDashboardController extends Controller
         $oldData = $office->toArray();
 
         $office->update($request->only([
+            'latitude',
+            'longitude',
             'radius_meter',
             'jam_masuk',
             'jam_pulang',
             'toleransi_terlambat_menit',
+            'qr_code_value',
         ]));
 
         // Catat ke Audit Trail

@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import adminService from '../../services/adminService';
 import OfficeSettingsModal from '../../components/admin/OfficeSettingsModal';
+import OfficeQrCodeModal from '../../components/admin/OfficeQrCodeModal';
 import FilePreviewModal from '../../components/ui/FilePreviewModal';
 import FotoTugasLuarModal from '../../components/ui/FotoTugasLuarModal';
 import { getFullStorageUrl } from '../../utils/url';
@@ -29,6 +30,7 @@ export default function AdminDashboardPage() {
   const [todayLog, setTodayLog] = useState([]);
   const [pendingLeaves, setPendingLeaves] = useState([]);
   const [showSettingsModal, setShowSettingsModal] = useState(false);
+  const [showQrModal, setShowQrModal] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [previewFile, setPreviewFile] = useState(null);
   const [selectedTugasLuarPhoto, setSelectedTugasLuarPhoto] = useState(null);
@@ -107,6 +109,16 @@ export default function AdminDashboardPage() {
             <span className="text-emerald-400">•</span>
             <span className="text-emerald-700">Terkoneksi GPS</span>
           </div>
+
+          <button
+            type="button"
+            onClick={() => setShowQrModal(true)}
+            className="px-3.5 sm:px-4 py-2 bg-emerald-50 hover:bg-emerald-100/80 text-emerald-800 border border-emerald-200/90 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer shadow-2xs transition-all"
+            title="Tampilkan QR Code untuk dipajang atau dipindai pegawai"
+          >
+            <QrCode className="w-3.5 h-3.5 text-emerald-700" />
+            <span>Tampilkan QR Kantor</span>
+          </button>
 
           <button
             type="button"
@@ -475,17 +487,35 @@ export default function AdminDashboardPage() {
             </div>
           </div>
 
-          {/* Action Button */}
-          <button
-            type="button"
-            onClick={() => setShowSettingsModal(true)}
-            className="w-full py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold flex items-center justify-center gap-2 cursor-pointer transition-colors"
-          >
-            <Sliders className="w-4 h-4 text-slate-500" />
-            <span>Atur Batas Radius & Jam Kerja</span>
-          </button>
+          {/* Action Buttons */}
+          <div className="space-y-2">
+            <button
+              type="button"
+              onClick={() => setShowQrModal(true)}
+              className="w-full py-2.5 bg-[#006338] hover:bg-[#004d2b] text-white rounded-xl text-xs font-bold flex items-center justify-center gap-2 cursor-pointer transition-colors shadow-2xs"
+            >
+              <QrCode className="w-4 h-4 text-emerald-200" />
+              <span>Tampilkan & Cetak QR Code Kantor</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setShowSettingsModal(true)}
+              className="w-full py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold flex items-center justify-center gap-2 cursor-pointer transition-colors"
+            >
+              <Sliders className="w-4 h-4 text-slate-500" />
+              <span>Atur Batas Radius & Koordinat</span>
+            </button>
+          </div>
         </div>
       </div>
+
+      {/* Office QR Code Modal */}
+      <OfficeQrCodeModal
+        isOpen={showQrModal}
+        onClose={() => setShowQrModal(false)}
+        office={stats?.office}
+      />
 
       {/* Settings Modal */}
       <OfficeSettingsModal
