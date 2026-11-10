@@ -23,9 +23,19 @@ class PengajuanController extends Controller
             ->orderBy('created_at', 'desc')
             ->get()
             ->map(function ($item) {
-                $item->url_lampiran = $item->lampiran_path
-                    ? (str_starts_with($item->lampiran_path, 'http') ? $item->lampiran_path : Storage::disk('public')->url($item->lampiran_path))
-                    : null;
+                $lampiranUrl = null;
+                $downloadUrl = null;
+                if ($item->lampiran_path) {
+                    if (str_starts_with($item->lampiran_path, 'http')) {
+                        $lampiranUrl = \App\Services\CloudinaryService::getPreviewUrl($item->lampiran_path);
+                        $downloadUrl = \App\Services\CloudinaryService::getSignedDownloadUrl($item->lampiran_path, true);
+                    } else {
+                        $lampiranUrl = Storage::disk('public')->url($item->lampiran_path);
+                        $downloadUrl = $lampiranUrl;
+                    }
+                }
+                $item->url_lampiran = $lampiranUrl;
+                $item->download_url = $downloadUrl;
 
                 try {
                     $start = \Carbon\Carbon::parse($item->tanggal_mulai);

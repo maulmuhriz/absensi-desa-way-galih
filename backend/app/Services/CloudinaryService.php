@@ -50,6 +50,14 @@ class CloudinaryService
      */
     public static function upload(UploadedFile $file, string $folder = 'absensi_desa'): array
     {
+        // Simpan salinan lokal disk public sebagai backup reliabel
+        $localPath = null;
+        try {
+            $localPath = $file->store($folder, 'public');
+        } catch (\Throwable $e) {
+            Log::warning('Gagal menyimpan salinan lokal: ' . $e->getMessage());
+        }
+
         if (self::isConfigured()) {
             try {
                 $client = self::getClient();
@@ -63,6 +71,7 @@ class CloudinaryService
                 return [
                     'path' => $secureUrl,
                     'url'  => $secureUrl,
+                    'local_path' => $localPath,
                     'is_cloudinary' => true,
                 ];
             } catch (\Throwable $e) {
@@ -71,13 +80,79 @@ class CloudinaryService
         }
 
         // Fallback ke penyimpanan lokal disk public
-        $localPath = $file->store($folder, 'public');
-        $url = Storage::disk('public')->url($localPath);
+        $url = $localPath ? Storage::disk('public')->url($localPath) : '';
 
         return [
-            'path' => $localPath,
+            'path' => $localPath ?? '',
             'url'  => $url,
+            'local_path' => $localPath,
             'is_cloudinary' => false,
         ];
+    }
+
+    /**
+     * Ekstrak public_id dan format dari URL Cloudinary
+     */
+    public static function extractPublicIdAndFormat(string $url): ?array
+    {
+        if (preg_match('#/upload/(?:v\d+/)?(.+?)\.([a-zA-Z0-9]+)(?:\?.*)?$#', $url, $matches)) {
+            return [
+                'public_id' => $matches[1],
+                'format'    => strtolower($matches[2]),
+            ];
+        }
+        return null;
+    }
+
+    /**
+     * Dapatkan URL unduh/akses terautentikasi (signed) untuk melewati proteksi ACL PDF Cloudinary
+     */
+    public static function getSignedDownloadUrl(string $url, bool $attachment = false): string
+    {
+        if (!self::isConfigured() || !str_contains($url, 'res.cloudinary.com')) {
+            return $url;
+        }
+
+        $parsed = self::extractPublicIdAndFormat($url);
+        if (!$parsed) {
+            return $url;
+        }
+
+        try {
+            $client = self::getClient();
+            $options = [
+                'type' => 'upload',
+            ];
+            if ($attachment) {
+                $options['attachment'] = true;
+            }
+
+            return $client->uploadApi()->privateDownloadUrl(
+                $parsed['public_id'],
+                $parsed['format'],
+                $options
+            );
+        } catch (\Throwable $e) {
+            Log::error('Failed to generate Cloudinary signed download url: ' . $e->getMessage());
+            return $url;
+        }
+    }
+
+    /**
+     * Dapatkan URL pratinjau. Untuk berkas PDF Cloudinary, kembalikan versi render gambar .jpg jika dibutuhkan
+     */
+    public static function getPreviewUrl(string $url): string
+    {
+        if (!self::isConfigured() || !str_contains($url, 'res.cloudinary.com')) {
+            return $url;
+        }
+
+        $parsed = self::extractPublicIdAndFormat($url);
+        if ($parsed && $parsed['format'] === 'pdf') {
+            // Hasilkan signed view url
+            return self::getSignedDownloadUrl($url, false);
+        }
+
+        return $url;
     }
 }

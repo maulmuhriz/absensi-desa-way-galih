@@ -312,6 +312,7 @@ export default function RiwayatPage() {
                           onClick={() =>
                             setPreviewFile({
                               url: fileTarget,
+                              downloadUrl: item.download_url || fileTarget,
                               title: `Berkas Lampiran - ${jenisLabel}`,
                               subtitle: item.rentang_label || formatRentangTanggal(item.tanggal_mulai, item.tanggal_selesai),
                             })
@@ -407,6 +408,7 @@ export default function RiwayatPage() {
         isOpen={Boolean(previewFile)}
         onClose={() => setPreviewFile(null)}
         fileUrl={previewFile?.url}
+        downloadUrl={previewFile?.downloadUrl}
         title={previewFile?.title}
         subtitle={previewFile?.subtitle}
       />

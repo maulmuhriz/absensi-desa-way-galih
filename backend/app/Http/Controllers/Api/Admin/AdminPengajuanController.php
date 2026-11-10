@@ -70,12 +70,18 @@ class AdminPengajuanController extends Controller
         // Inject url_lampiran lengkap & format rentang tanggal
         $items = collect($paginator->items())->map(function ($p) {
             $lampiranUrl = null;
+            $downloadUrl = null;
             if ($p->lampiran_path) {
-                $lampiranUrl = str_starts_with($p->lampiran_path, 'http')
-                    ? $p->lampiran_path
-                    : Storage::disk('public')->url($p->lampiran_path);
+                if (str_starts_with($p->lampiran_path, 'http')) {
+                    $lampiranUrl = \App\Services\CloudinaryService::getPreviewUrl($p->lampiran_path);
+                    $downloadUrl = \App\Services\CloudinaryService::getSignedDownloadUrl($p->lampiran_path, true);
+                } else {
+                    $lampiranUrl = Storage::disk('public')->url($p->lampiran_path);
+                    $downloadUrl = $lampiranUrl;
+                }
             }
             $p->url_lampiran = $lampiranUrl;
+            $p->download_url = $downloadUrl;
 
             try {
                 $start = Carbon::parse($p->tanggal_mulai);

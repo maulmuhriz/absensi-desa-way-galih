@@ -396,6 +396,7 @@ export default function AdminVerifikasiPage() {
                                 const fileTarget = item.url_lampiran || item.lampiran_path || item.lampiran;
                                 setPreviewFile({
                                   url: fileTarget,
+                                  downloadUrl: item.download_url || fileTarget,
                                   title: `Berkas Lampiran - ${userName}`,
                                   subtitle: `${item.jenis?.toUpperCase()} • ${item.keterangan || ''}`,
                                 });
@@ -412,7 +413,7 @@ export default function AdminVerifikasiPage() {
                             <button
                               type="button"
                               onClick={() => {
-                                const fileTarget = item.url_lampiran || item.lampiran_path || item.lampiran;
+                                const fileTarget = item.download_url || item.url_lampiran || item.lampiran_path || item.lampiran;
                                 window.open(getFullStorageUrl(fileTarget), '_blank');
                               }}
                               className="p-1 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg cursor-pointer"
@@ -555,6 +556,7 @@ export default function AdminVerifikasiPage() {
         isOpen={Boolean(previewFile)}
         onClose={() => setPreviewFile(null)}
         fileUrl={previewFile?.url}
+        downloadUrl={previewFile?.downloadUrl}
         title={previewFile?.title}
         subtitle={previewFile?.subtitle}
       />

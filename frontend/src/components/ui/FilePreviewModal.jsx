@@ -1,22 +1,54 @@
 import { useState } from 'react';
-import { X, ExternalLink, Download, FileText, ZoomIn, ZoomOut } from 'lucide-react';
+import { X, ExternalLink, Download, FileText, ZoomIn, ZoomOut, Image as ImageIcon } from 'lucide-react';
 import { getFullStorageUrl } from '../../utils/url';
 
-export default function FilePreviewModal({ isOpen, onClose, fileUrl, title = 'Pratinjau Berkas', subtitle = '' }) {
+export default function FilePreviewModal({
+  isOpen,
+  onClose,
+  fileUrl,
+  downloadUrl: explicitDownloadUrl,
+  title = 'Pratinjau Berkas',
+  subtitle = '',
+}) {
   const [zoom, setZoom] = useState(1);
+  const [loadError, setLoadError] = useState(false);
 
   if (!isOpen || !fileUrl) return null;
 
-  const fullUrl = getFullStorageUrl(fileUrl);
-  const isImage = /\.(jpe?g|png|webp|gif|bmp|svg)(\?.*)?$/i.test(fullUrl);
-  const isPdf = /\.pdf(\?.*)?$/i.test(fullUrl);
+  // Resolve url & downloadUrl
+  const rawUrl = typeof fileUrl === 'object' ? fileUrl.url : fileUrl;
+  const rawDownload = typeof fileUrl === 'object' ? (fileUrl.downloadUrl || fileUrl.url) : (explicitDownloadUrl || rawUrl);
+
+  const fullUrl = getFullStorageUrl(rawUrl);
+  const fullDownloadUrl = getFullStorageUrl(rawDownload);
+
+  const isPdf = /\.pdf(\?.*)?$/i.test(fullUrl) || /format=pdf/i.test(fullUrl);
+  const isImage = !isPdf && /\.(jpe?g|png|webp|gif|bmp|svg)(\?.*)?$/i.test(fullUrl);
+
+  // Cloudinary CDN URLs block raw PDF delivery (401 ACL failure) by default.
+  // Converting .pdf to .jpg lets Cloudinary render the document pages as high-resolution images cleanly.
+  const isCloudinaryCdn = fullUrl.includes('res.cloudinary.com');
+  const cloudinaryDocImage = isCloudinaryCdn && isPdf
+    ? fullUrl.replace(/\.pdf(\?.*)?$/i, '.jpg$1')
+    : null;
 
   const handleDownload = () => {
+    let target = fullDownloadUrl || fullUrl;
+    if (target.includes('api.cloudinary.com') && !target.includes('attachment=1')) {
+      target += '&attachment=1';
+    }
     const link = document.createElement('a');
-    link.href = fullUrl;
+    link.href = target;
     link.target = '_blank';
-    link.download = fullUrl.split('/').pop() || 'berkas';
+    link.download = title ? `${title.replace(/[^a-zA-Z0-9_-]/g, '_')}.pdf` : 'dokumen_lampiran.pdf';
+    document.body.appendChild(link);
     link.click();
+    document.body.removeChild(link);
+  };
+
+  const handleOpenNewTab = () => {
+    let target = fullDownloadUrl || fullUrl;
+    window.open(target, '_blank');
   };
 
   return (
@@ -35,12 +67,12 @@ export default function FilePreviewModal({ isOpen, onClose, fileUrl, title = 'Pr
           </div>
 
           <div className="flex items-center gap-2">
-            {isImage && (
+            {(isImage || cloudinaryDocImage) && (
               <div className="hidden sm:flex items-center gap-1 bg-white border border-slate-200 rounded-lg p-0.5 mr-2">
                 <button
                   type="button"
                   onClick={() => setZoom((z) => Math.max(0.5, z - 0.25))}
-                  className="p-1 hover:bg-slate-100 rounded text-slate-600"
+                  className="p-1 hover:bg-slate-100 rounded text-slate-600 cursor-pointer"
                   title="Perkecil"
                 >
                   <ZoomOut className="w-3.5 h-3.5" />
@@ -51,7 +83,7 @@ export default function FilePreviewModal({ isOpen, onClose, fileUrl, title = 'Pr
                 <button
                   type="button"
                   onClick={() => setZoom((z) => Math.min(2.5, z + 0.25))}
-                  className="p-1 hover:bg-slate-100 rounded text-slate-600"
+                  className="p-1 hover:bg-slate-100 rounded text-slate-600 cursor-pointer"
                   title="Perbesar"
                 >
                   <ZoomIn className="w-3.5 h-3.5" />
@@ -61,8 +93,8 @@ export default function FilePreviewModal({ isOpen, onClose, fileUrl, title = 'Pr
 
             <button
               type="button"
-              onClick={() => window.open(fullUrl, '_blank')}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-slate-100 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 transition-colors shadow-2xs"
+              onClick={handleOpenNewTab}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-slate-100 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 transition-colors shadow-2xs cursor-pointer"
             >
               <ExternalLink className="w-3.5 h-3.5 text-emerald-700" />
               <span className="hidden sm:inline">Buka Tab Baru</span>
@@ -71,7 +103,7 @@ export default function FilePreviewModal({ isOpen, onClose, fileUrl, title = 'Pr
             <button
               type="button"
               onClick={handleDownload}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#006338] hover:bg-[#004d2b] text-white rounded-xl text-xs font-semibold transition-colors shadow-2xs"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#006338] hover:bg-[#004d2b] text-white rounded-xl text-xs font-semibold transition-colors shadow-2xs cursor-pointer"
             >
               <Download className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Unduh</span>
@@ -80,7 +112,7 @@ export default function FilePreviewModal({ isOpen, onClose, fileUrl, title = 'Pr
             <button
               type="button"
               onClick={onClose}
-              className="p-1.5 rounded-xl hover:bg-slate-200/70 text-slate-400 hover:text-slate-700 transition-colors ml-1"
+              className="p-1.5 rounded-xl hover:bg-slate-200/70 text-slate-400 hover:text-slate-700 transition-colors ml-1 cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
@@ -89,25 +121,40 @@ export default function FilePreviewModal({ isOpen, onClose, fileUrl, title = 'Pr
 
         {/* Content Viewer */}
         <div className="flex-1 overflow-auto p-4 sm:p-6 bg-slate-100/50 flex items-center justify-center min-h-[350px]">
-          {isImage ? (
+          {cloudinaryDocImage ? (
+            /* Render Cloudinary PDF as high-resolution visual document image to avoid 401 ACL deny */
+            <div className="overflow-auto max-h-[70vh] flex flex-col items-center justify-center gap-2">
+              <img
+                src={cloudinaryDocImage}
+                alt="Pratinjau Dokumen PDF"
+                style={{ transform: `scale(${zoom})`, transformOrigin: 'center center' }}
+                className="max-h-[65vh] object-contain rounded-xl shadow-md border border-slate-200 transition-transform duration-150 bg-white"
+                onError={() => setLoadError(true)}
+              />
+              <span className="text-[10px] text-slate-400 font-medium">
+                Pratinjau dokumen terotentikasi • Klik Unduh untuk menyimpan berkas asli
+              </span>
+            </div>
+          ) : isImage ? (
             <div className="overflow-auto max-h-[70vh] flex items-center justify-center">
               <img
                 src={fullUrl}
                 alt="Pratinjau Berkas"
                 style={{ transform: `scale(${zoom})`, transformOrigin: 'center center' }}
-                className="max-h-[65vh] object-contain rounded-xl shadow-md border border-slate-200 transition-transform duration-150"
+                className="max-h-[65vh] object-contain rounded-xl shadow-md border border-slate-200 transition-transform duration-150 bg-white"
                 onError={(e) => {
                   e.target.onerror = null;
-                  e.target.parentElement.innerHTML = `<div class="p-6 text-center text-xs text-rose-600 font-semibold bg-rose-50 border border-rose-200 rounded-xl">Gagal memuat gambar. Pastikan file tersimpan pada storage server.</div>`;
+                  setLoadError(true);
                 }}
               />
             </div>
-          ) : isPdf ? (
+          ) : isPdf && !loadError ? (
             <div className="w-full h-[65vh] rounded-xl overflow-hidden shadow-md border border-slate-200 bg-white">
               <iframe
                 src={`${fullUrl}#toolbar=1`}
                 title="Pratinjau PDF"
                 className="w-full h-full border-0"
+                onError={() => setLoadError(true)}
               />
             </div>
           ) : (
@@ -115,17 +162,28 @@ export default function FilePreviewModal({ isOpen, onClose, fileUrl, title = 'Pr
               <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-800 flex items-center justify-center mx-auto">
                 <FileText className="w-6 h-6" />
               </div>
-              <h4 className="font-bold text-slate-800 text-sm">Format Dokumen</h4>
+              <h4 className="font-bold text-slate-800 text-sm">Dokumen Terproteksi</h4>
               <p className="text-xs text-slate-500">
-                Berkas tidak dapat dipratinjau langsung di dalam peramban web. Silakan buka di tab baru atau unduh dokumen.
+                Dokumen siap diunduh atau dibuka langsung melalui tautan aman terautentikasi server desa.
               </p>
-              <button
-                type="button"
-                onClick={() => window.open(fullUrl, '_blank')}
-                className="w-full py-2.5 px-4 bg-[#006338] hover:bg-[#004d2b] text-white text-xs font-bold rounded-xl"
-              >
-                Buka Berkas Sekarang
-              </button>
+              <div className="flex items-center gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={handleDownload}
+                  className="w-full py-2.5 px-4 bg-[#006338] hover:bg-[#004d2b] text-white text-xs font-bold rounded-xl cursor-pointer shadow-xs flex items-center justify-center gap-1.5"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Unduh Berkas</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleOpenNewTab}
+                  className="w-full py-2.5 px-4 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold rounded-xl cursor-pointer flex items-center justify-center gap-1.5"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                  <span>Buka Tab Baru</span>
+                </button>
+              </div>
             </div>
           )}
         </div>

@@ -309,6 +309,7 @@ export default function AdminDashboardPage() {
                             onClick={() =>
                               setPreviewFile({
                                 url: fileTarget,
+                                downloadUrl: item.download_url || fileTarget,
                                 title: `Berkas Pengajuan - ${userName}`,
                                 subtitle: `${item.jenis?.toUpperCase()} • ${item.keterangan || ''}`,
                               })
@@ -535,6 +536,7 @@ export default function AdminDashboardPage() {
         isOpen={Boolean(previewFile)}
         onClose={() => setPreviewFile(null)}
         fileUrl={previewFile?.url}
+        downloadUrl={previewFile?.downloadUrl}
         title={previewFile?.title}
         subtitle={previewFile?.subtitle}
       />
