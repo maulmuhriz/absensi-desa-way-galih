@@ -281,4 +281,113 @@ class AttendanceController extends Controller
             ], 201);
         });
     }
+
+    /**
+     * Cek status absensi user login hari ini (apakah sudah scan QR atau tugas luar).
+     * Endpoint: GET /api/attendance/today
+     */
+    public function today(\Illuminate\Http\Request $request): JsonResponse
+    {
+        $user = $request->user();
+        $today = Carbon::today()->toDateString();
+
+        $absensiList = Absensi::with(['lokasiKantor', 'fotoTugasLuar'])
+            ->where('user_id', $user->id)
+            ->where('tanggal', $today)
+            ->get();
+
+        $scanQr = $absensiList->firstWhere('metode', 'qr');
+        $tugasLuar = $absensiList->firstWhere('metode', 'tugas_luar');
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'tanggal' => $today,
+                'has_attended' => $absensiList->isNotEmpty(),
+                'scan_qr' => $scanQr ? [
+                    'id' => $scanQr->id,
+                    'status' => $scanQr->status,
+                    'waktu' => $scanQr->waktu_server?->format('H:i:s'),
+                    'jarak_ke_kantor_m' => $scanQr->jarak_ke_kantor_m,
+                    'kantor' => $scanQr->lokasiKantor?->nama,
+                ] : null,
+                'tugas_luar' => $tugasLuar ? [
+                    'id' => $tugasLuar->id,
+                    'status' => $tugasLuar->status,
+                    'waktu' => $tugasLuar->waktu_server?->format('H:i:s'),
+                    'deskripsi' => $tugasLuar->deskripsi,
+                    'foto' => $tugasLuar->fotoTugasLuar->map(fn($f) => [
+                        'id' => $f->id,
+                        'tipe' => $f->tipe_foto,
+                        'url' => Storage::disk('public')->url($f->file_path),
+                    ]),
+                ] : null,
+            ],
+        ]);
+    }
+
+    /**
+     * Ambil daftar presensi bulanan dengan filter bulan dan tahun untuk kalender riwayat.
+     * Endpoint: GET /api/attendance/history?bulan=11&tahun=2026
+     */
+    public function history(\Illuminate\Http\Request $request): JsonResponse
+    {
+        $user = $request->user();
+        $now = Carbon::now();
+
+        $bulan = (int) $request->query('bulan', $now->month);
+        $tahun = (int) $request->query('tahun', $now->year);
+
+        $absensi = Absensi::with(['lokasiKantor', 'fotoTugasLuar'])
+            ->where('user_id', $user->id)
+            ->whereYear('tanggal', $tahun)
+            ->whereMonth('tanggal', $bulan)
+            ->orderBy('tanggal', 'desc')
+            ->orderBy('waktu_server', 'desc')
+            ->get();
+
+        // Rekapitulasi ringkasan kehadiran bulanan
+        $rekap = [
+            'totalHadir' => $absensi->where('status', 'hadir')->where('metode', 'qr')->count(),
+            'totalTerlambat' => $absensi->where('status', 'terlambat')->count(),
+            'totalTugasLuar' => $absensi->where('metode', 'tugas_luar')->count(),
+            'totalSemua' => $absensi->count(),
+        ];
+
+        $items = $absensi->map(function ($item) {
+            return [
+                'id' => $item->id,
+                'tanggal' => $item->tanggal?->format('Y-m-d'),
+                'jam' => $item->waktu_server?->format('H:i') . ' WIB',
+                'status' => strtoupper($item->status),
+                'metode' => match ($item->metode) {
+                    'qr' => 'QR Code Kantor',
+                    'tugas_luar' => 'Tugas Luar',
+                    'manual' => 'Presensi Manual',
+                    default => $item->metode,
+                },
+                'keterangan' => match ($item->metode) {
+                    'tugas_luar' => 'Tugas Luar Kantor',
+                    'manual' => $item->alasan_manual ?? 'Input Manual Admin',
+                    default => $item->status === 'terlambat' ? 'Terlambat' : 'Tepat Waktu',
+                },
+                'lokasi' => $item->metode === 'tugas_luar'
+                    ? ($item->deskripsi ?? 'Tugas Luar')
+                    : ($item->lokasiKantor?->nama ?? 'Balai Desa Way Galih') . ($item->jarak_ke_kantor_m ? " (Radius {$item->jarak_ke_kantor_m}m)" : ''),
+                'detailTugas' => $item->deskripsi,
+                'foto' => $item->fotoTugasLuar->map(fn($f) => [
+                    'id' => $f->id,
+                    'tipe' => $f->tipe_foto,
+                    'url' => Storage::disk('public')->url($f->file_path),
+                ]),
+            ];
+        });
+
+        return response()->json([
+            'success' => true,
+            'periode' => sprintf('%04d-%02d', $tahun, $bulan),
+            'rekap' => $rekap,
+            'data' => $items,
+        ]);
+    }
 }

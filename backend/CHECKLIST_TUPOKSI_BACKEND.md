@@ -33,9 +33,9 @@ Dokumen ini berisi pembagian tugas pokok dan fungsi (tupoksi) serta daftar perik
   - [x] Catat ke tabel `absensi` (metode `tugas_luar`, status `hadir`) dan `foto_tugas_luar`
 
 ### 5. Endpoint Status Hari Ini & Riwayat
-- [ ] `GET /api/attendance/today` (Cek status absensi user login hari ini: apakah sudah scan atau tugas luar)
-- [ ] `GET /api/attendance/history` (Ambil daftar presensi bulanan dengan filter `bulan` dan `tahun` untuk kalender riwayat)
-- [ ] `GET /api/office/active` (Data koordinat & radius kantor aktif untuk panduan peta di frontend)
+- [x] `GET /api/attendance/today` (Cek status absensi user login hari ini: apakah sudah scan atau tugas luar)
+- [x] `GET /api/attendance/history` (Ambil daftar presensi bulanan dengan filter `bulan` dan `tahun` untuk kalender riwayat)
+- [x] `GET /api/office/active` (Data koordinat & radius kantor aktif untuk panduan peta di frontend)
 
 ---
 
