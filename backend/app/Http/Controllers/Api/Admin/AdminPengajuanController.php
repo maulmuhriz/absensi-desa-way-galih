@@ -20,7 +20,7 @@ class AdminPengajuanController extends Controller
         $status = $request->query('status'); // menunggu, disetujui, ditolak
         $jenis = $request->query('jenis');
 
-        $query = Pengajuan::with(['user:id,name,email,jabatan,avatar', 'diprosesOleh:id,name'])
+        $query = Pengajuan::with(['user:id,name,email,avatar', 'diprosesOleh:id,name'])
             ->orderBy('created_at', 'desc');
 
         if ($status) {
@@ -75,7 +75,7 @@ class AdminPengajuanController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Status pengajuan berhasil diperbarui.',
-            'data' => $pengajuan->load(['user:id,name,jabatan', 'diprosesOleh:id,name']),
+            'data' => $pengajuan->load(['user:id,name', 'diprosesOleh:id,name']),
         ]);
     }
 }
