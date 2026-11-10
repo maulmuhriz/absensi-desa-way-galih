@@ -26,7 +26,18 @@ class AdminPengajuanController extends Controller
         }
 
         if ($request->filled('jenis') && $request->query('jenis') !== 'semua') {
-            $query->where('jenis', $request->query('jenis'));
+            $jenisVal = $request->query('jenis');
+            if ($jenisVal === 'izin' || $jenisVal === 'IZIN_PRIBADI') {
+                $query->whereIn('jenis', ['izin', 'IZIN_PRIBADI']);
+            } elseif ($jenisVal === 'sakit' || $jenisVal === 'SAKIT') {
+                $query->whereIn('jenis', ['sakit', 'SAKIT']);
+            } elseif ($jenisVal === 'cuti' || $jenisVal === 'CUTI_TAHUNAN') {
+                $query->whereIn('jenis', ['cuti', 'CUTI_TAHUNAN']);
+            } elseif (in_array($jenisVal, ['tugas_luar', 'dinas_luar', 'DINAS_LUAR', 'sppd'])) {
+                $query->whereIn('jenis', ['tugas_luar', 'dinas_luar', 'DINAS_LUAR', 'sppd']);
+            } else {
+                $query->where('jenis', $jenisVal);
+            }
         }
 
         if ($request->filled('search')) {

@@ -264,23 +264,38 @@ export default function AdminDashboardPage() {
                     .join('');
 
                   const getBadge = (jenis) => {
-                    if (jenis === 'tugas_luar' || jenis === 'sppd') {
+                    const j = String(jenis || '').toUpperCase();
+                    if (j.includes('IZIN') || j === 'IZIN_PRIBADI') {
                       return (
-                        <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                          ✈ SPPD / Dinas Luar
+                        <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                          📋 Izin Pribadi
                         </span>
                       );
                     }
-                    if (jenis === 'sakit') {
+                    if (j.includes('SAKIT')) {
                       return (
-                        <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-teal-50 text-teal-700 border border-teal-200">
+                        <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-teal-50 text-teal-800 border border-teal-200">
                           + Izin Sakit
                         </span>
                       );
                     }
+                    if (j.includes('CUTI')) {
+                      return (
+                        <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-blue-50 text-blue-800 border border-blue-200">
+                          📅 Cuti Tahunan
+                        </span>
+                      );
+                    }
+                    if (j.includes('TUGAS') || j.includes('DINAS') || j.includes('SPPD')) {
+                      return (
+                        <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                          ✈ SPPD / Dinas Luar
+                        </span>
+                      );
+                    }
                     return (
-                      <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
-                        📅 Cuti Tahunan
+                      <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
+                        {jenis || 'Permohonan'}
                       </span>
                     );
                   };
