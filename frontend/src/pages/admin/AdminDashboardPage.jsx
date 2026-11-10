@@ -107,7 +107,7 @@ export default function AdminDashboardPage() {
             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
             <span>Radius Balai Desa Aktif ({radiusKantor}m)</span>
             <span className="text-emerald-400">•</span>
-            <span className="text-emerald-700">Terkoneksi GPS</span>
+            <span className="text-emerald-700">Jam Kerja: {stats?.office?.jam_masuk ? stats.office.jam_masuk.substring(0, 5) : '08:00'} - {stats?.office?.jam_pulang ? stats.office.jam_pulang.substring(0, 5) : '16:00'} WIB</span>
           </div>
 
           <button

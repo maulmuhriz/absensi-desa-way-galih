@@ -31,18 +31,60 @@ class AttendanceService
     }
 
     /**
-     * Menentukan status kehadiran (hadir / terlambat) berdasarkan jam_masuk & toleransi.
+     * Memeriksa jendela waktu presensi dan menentukan status kehadiran.
+     *
+     * Aturan Jam Kerja Kantor Desa Way Galih:
+     * - Jam Masuk Resmi: 08:00:00 WIB (dapat disetel admin)
+     * - Batas Toleransi Masuk: Jam Masuk + toleransi_terlambat_menit (default: 08:15:00 WIB)
+     * - Jam Pulang Kantor: 16:00:00 WIB (dapat disetel admin)
+     * - Sesi Presensi Masuk Pagi Dibuka: 90 menit sebelum jam masuk (default: 06:30:00 WIB)
      */
-    public function determineAttendanceStatus(Carbon $time, LokasiKantor $office): string
+    public function determineAttendanceStatus(Carbon $time, LokasiKantor $office): array
     {
         $jamMasuk = Carbon::parse($time->format('Y-m-d') . ' ' . $office->jam_masuk);
         $batasToleransi = (clone $jamMasuk)->addMinutes($office->toleransi_terlambat_menit);
+        $jamPulang = Carbon::parse($time->format('Y-m-d') . ' ' . ($office->jam_pulang ?: '16:00:00'));
 
-        if ($time->greaterThan($batasToleransi)) {
-            return 'terlambat';
+        // Sesi presensi masuk dibuka 90 menit sebelum jam masuk (misal 06:30 WIB jika masuk 08:00)
+        $jamBuka = (clone $jamMasuk)->subMinutes(90);
+
+        // 1. Jika scan sebelum jam buka presensi pagi (misal tengah malam 00:00 s.d. 06:30 WIB)
+        if ($time->lessThan($jamBuka)) {
+            return [
+                'is_allowed' => false,
+                'status' => 'belum_buka',
+                'deskripsi' => 'Presensi belum dibuka',
+                'message' => "Presensi masuk belum dibuka. Jam kerja Kantor Desa Way Galih adalah pukul {$office->jam_masuk} s/d {$office->jam_pulang} WIB (Presensi masuk dibuka mulai pukul {$jamBuka->format('H:i')} WIB).",
+            ];
         }
 
-        return 'hadir';
+        // 2. Jika scan setelah jam kerja kantor selesai (setelah 16:00 WIB)
+        if ($time->greaterThan($jamPulang)) {
+            return [
+                'is_allowed' => false,
+                'status' => 'sudah_tutup',
+                'deskripsi' => 'Jam kerja telah selesai',
+                'message' => "Layanan presensi masuk hari ini sudah ditutup. Jam kerja Kantor Desa Way Galih telah selesai pada pukul {$office->jam_pulang} WIB.",
+            ];
+        }
+
+        // 3. Jika scan setelah batas toleransi jam masuk (08:15:01 s.d. 16:00 WIB)
+        if ($time->greaterThan($batasToleransi)) {
+            return [
+                'is_allowed' => true,
+                'status' => 'terlambat',
+                'deskripsi' => 'Presensi terlambat',
+                'message' => 'Presensi berhasil dicatat (Status: Terlambat).',
+            ];
+        }
+
+        // 4. Jika scan tepat waktu (antara 06:30 s.d. 08:15 WIB)
+        return [
+            'is_allowed' => true,
+            'status' => 'hadir',
+            'deskripsi' => 'Presensi tepat waktu',
+            'message' => 'Presensi berhasil dicatat (Tepat Waktu).',
+        ];
     }
 
     /**

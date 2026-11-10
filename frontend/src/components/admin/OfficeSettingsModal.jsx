@@ -8,8 +8,8 @@ export default function OfficeSettingsModal({ isOpen, onClose, currentSettings, 
   const [qrCodeValue, setQrCodeValue] = useState(currentSettings?.qr_code_value || 'WAY-GALIH-PRESENSI-2026');
   const [radius, setRadius] = useState(currentSettings?.radius_meter || 50);
   const [gpsTolerance, setGpsTolerance] = useState(currentSettings?.toleransi_terlambat_menit || 15);
-  const [jamMulai, setJamMulai] = useState('07:00');
   const [jamMasuk, setJamMasuk] = useState(currentSettings?.jam_masuk?.substring(0, 5) || '08:00');
+  const [jamPulang, setJamPulang] = useState(currentSettings?.jam_pulang?.substring(0, 5) || '16:00');
   const [autoLock, setAutoLock] = useState(true);
   const [gettingLocation, setGettingLocation] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -23,6 +23,7 @@ export default function OfficeSettingsModal({ isOpen, onClose, currentSettings, 
       if (currentSettings.radius_meter) setRadius(currentSettings.radius_meter);
       if (currentSettings.toleransi_terlambat_menit) setGpsTolerance(currentSettings.toleransi_terlambat_menit);
       if (currentSettings.jam_masuk) setJamMasuk(currentSettings.jam_masuk.substring(0, 5));
+      if (currentSettings.jam_pulang) setJamPulang(currentSettings.jam_pulang.substring(0, 5));
     }
   }, [currentSettings]);
 
@@ -59,6 +60,7 @@ export default function OfficeSettingsModal({ isOpen, onClose, currentSettings, 
         qr_code_value: qrCodeValue.trim(),
         radius_meter: parseInt(radius, 10),
         jam_masuk: jamMasuk + ':00',
+        jam_pulang: jamPulang + ':00',
         toleransi_terlambat_menit: parseInt(gpsTolerance, 10),
       });
       if (onSaved) onSaved(res.data);
@@ -222,35 +224,68 @@ export default function OfficeSettingsModal({ isOpen, onClose, currentSettings, 
               <span className="w-4 h-4 rounded-full bg-slate-100 text-slate-700 text-[10px] flex items-center justify-center font-bold">
                 2
               </span>
-              Pengaturan Jam Presensi Masuk
+              Pengaturan Jam Kerja Kantor & Sesi Presensi
             </h3>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="space-y-1">
                 <label className="text-[11px] font-semibold text-slate-600 block">
-                  Jam Mulai Presensi
+                  Jam Masuk Kantor *
                 </label>
                 <input
-                  type="text"
-                  value={`${jamMulai} WIB`}
-                  onChange={(e) => setJamMulai(e.target.value.replace(' WIB', ''))}
-                  className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-800"
+                  type="time"
+                  required
+                  value={jamMasuk}
+                  onChange={(e) => setJamMasuk(e.target.value)}
+                  className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:outline-emerald-600"
                 />
-                <p className="text-[10px] text-slate-400">Awal sesi presensi pagi</p>
+                <p className="text-[10px] text-slate-400">Target jam masuk kerja aparatur</p>
               </div>
 
               <div className="space-y-1">
                 <label className="text-[11px] font-semibold text-slate-600 block">
-                  Batas Masuk Normal
+                  Toleransi Terlambat
+                </label>
+                <div className="relative flex items-center">
+                  <input
+                    type="number"
+                    min="0"
+                    max="120"
+                    value={gpsTolerance}
+                    onChange={(e) => setGpsTolerance(e.target.value)}
+                    className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:outline-emerald-600 pr-14"
+                  />
+                  <span className="absolute right-3 text-[11px] font-bold text-slate-500">Menit</span>
+                </div>
+                <p className="text-[10px] text-slate-400">Batas tepat waktu (s/d {jamMasuk ? `${parseInt(jamMasuk.split(':')[0]) + Math.floor((parseInt(jamMasuk.split(':')[1]) + parseInt(gpsTolerance || 0)) / 60)}:${String((parseInt(jamMasuk.split(':')[1]) + parseInt(gpsTolerance || 0)) % 60).padStart(2, '0')}` : '08:15'} WIB)</p>
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-[11px] font-semibold text-slate-600 block">
+                  Jam Pulang Kantor *
                 </label>
                 <input
-                  type="text"
-                  value={`${jamMasuk} WIB`}
-                  onChange={(e) => setJamMasuk(e.target.value.replace(' WIB', ''))}
-                  className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-800"
+                  type="time"
+                  required
+                  value={jamPulang}
+                  onChange={(e) => setJamPulang(e.target.value)}
+                  className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:outline-emerald-600"
                 />
-                <p className="text-[10px] text-slate-400">Target jam masuk tepat waktu</p>
+                <p className="text-[10px] text-slate-400">Akhir jam kerja kantor hari berjalan</p>
               </div>
+            </div>
+
+            <div className="mt-3 p-3 bg-slate-50 border border-slate-200/80 rounded-xl text-[11px] text-slate-600 leading-relaxed space-y-1">
+              <p className="font-bold text-slate-800 flex items-center gap-1.5">
+                <Info className="w-3.5 h-3.5 text-emerald-700" />
+                Ketentuan Validasi Jam Presensi Kantor Desa Way Galih:
+              </p>
+              <ul className="list-disc list-inside space-y-0.5 text-[10.5px] text-slate-600 pl-1">
+                <li><strong>Sesi Presensi Masuk Pagi:</strong> Dibuka 90 menit sebelum jam masuk kerja (mulai 06:30 WIB).</li>
+                <li><strong>Hadir Tepat Waktu:</strong> Scan dilakukan antara jam 06:30 s/d jam masuk + toleransi keterlambatan ({gpsTolerance} menit).</li>
+                <li><strong>Terlambat:</strong> Scan dilakukan melewati batas toleransi masuk hingga jam pulang kantor ({jamPulang} WIB).</li>
+                <li><strong>Di Luar Jam Operasional:</strong> Scan sebelum jam buka presensi (tengah malam / subuh) atau setelah jam pulang kantor ditolak otomatis oleh sistem.</li>
+              </ul>
             </div>
           </div>
 

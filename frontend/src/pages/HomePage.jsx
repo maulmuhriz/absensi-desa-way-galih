@@ -146,7 +146,7 @@ export default function HomePage() {
               Presensi Hari Ini
             </h3>
             <p className="text-xs text-slate-500 font-medium mt-0.5">
-              Jam Masuk: 07.30 - 08.00 WIB
+              Jam Kerja: 08.00 - 16.00 WIB (Masuk: 06.30 - 08.15 WIB)
             </p>
           </div>
 

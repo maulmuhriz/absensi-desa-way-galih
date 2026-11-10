@@ -150,11 +150,40 @@ class AttendanceController extends Controller
             ], 422);
         }
 
-        // 5. Tentukan status kehadiran (hadir vs terlambat)
-        $status = $this->attendanceService->determineAttendanceStatus($now, $office);
+        // 5. Validasi Jendela Jam Kerja Kantor & Tentukan status kehadiran
+        $statusCheck = $this->attendanceService->determineAttendanceStatus($now, $office);
+
+        if (!$statusCheck['is_allowed']) {
+            $this->attendanceService->logAttempt(
+                userId: $user->id,
+                lokasiKantorId: $office->id,
+                metode: 'qr',
+                hasil: 'gagal',
+                alasanGagal: $statusCheck['message'],
+                lat: $lat,
+                lng: $lng,
+                akurasi: $akurasi,
+                jarakM: $jarakM,
+                waktuServer: $now
+            );
+
+            return response()->json([
+                'success' => false,
+                'message' => $statusCheck['message'],
+                'data' => [
+                    'jam_masuk' => $office->jam_masuk,
+                    'jam_pulang' => $office->jam_pulang,
+                    'toleransi_terlambat_menit' => $office->toleransi_terlambat_menit,
+                    'waktu_saat_ini' => $now->timezone('Asia/Jakarta')->format('H:i:s') . ' WIB',
+                ],
+            ], 422);
+        }
+
+        $status = $statusCheck['status'];
+        $deskripsi = $statusCheck['deskripsi'];
 
         // 6. Simpan transaksi absensi & percobaan berhasil
-        return DB::transaction(function () use ($user, $office, $today, $status, $now, $lat, $lng, $akurasi, $jarakM) {
+        return DB::transaction(function () use ($user, $office, $today, $status, $deskripsi, $statusCheck, $now, $lat, $lng, $akurasi, $jarakM) {
             $absensi = Absensi::create([
                 'user_id' => $user->id,
                 'lokasi_kantor_id' => $office->id,
@@ -166,7 +195,7 @@ class AttendanceController extends Controller
                 'longitude' => $lng,
                 'akurasi_meter' => $akurasi,
                 'jarak_ke_kantor_m' => $jarakM,
-                'deskripsi' => $status === 'terlambat' ? 'Presensi terlambat' : 'Presensi tepat waktu',
+                'deskripsi' => $deskripsi,
                 'is_manual' => false,
             ]);
 
