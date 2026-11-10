@@ -33,6 +33,27 @@ export default function TugasLuarPage() {
   const [fotoBelakang, setFotoBelakang] = useState(null);
   const [keterangan, setKeterangan] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [districtName, setDistrictName] = useState('LOKASI PENUGASAN TUGAS LUAR');
+
+  // Deteksi nama wilayah / kecamatan secara dinamis sesuai titik GPS terkini
+  useEffect(() => {
+    if (!coords?.latitude || !coords?.longitude) return;
+    const fetchArea = async () => {
+      try {
+        const res = await fetch(
+          `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${coords.latitude}&longitude=${coords.longitude}&localityLanguage=id`
+        );
+        const data = await res.json();
+        const area = data.locality || data.city || data.principalSubdivision;
+        if (area) {
+          setDistrictName(`LOKASI PENUGASAN - ${area.toUpperCase()}`);
+        }
+      } catch {
+        setDistrictName('LOKASI PENUGASAN TUGAS LUAR');
+      }
+    };
+    fetchArea();
+  }, [coords?.latitude, coords?.longitude]);
 
   // Active camera modal state: 'depan' | 'belakang' | null
   const [activeCamera, setActiveCamera] = useState(null);
@@ -101,7 +122,7 @@ export default function TugasLuarPage() {
     // Stamp Watermark text
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 16px sans-serif';
-    const tag = activeCamera === 'depan' ? 'WAY GALIH - PRESENSI TUGAS LUAR' : 'LOKASI PENUGASAN - KEC. TANJUNG BINTANG';
+    const tag = activeCamera === 'depan' ? 'WAY GALIH - PRESENSI TUGAS LUAR' : districtName;
     ctx.fillText(tag, 16, canvas.height - 40);
 
     ctx.font = '12px monospace';
@@ -137,7 +158,7 @@ export default function TugasLuarPage() {
     } else {
       setFotoBelakang({
         url: 'https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?w=600&auto=format&fit=crop&q=80',
-        title: 'LOKASI PENUGASAN - KEC. TANJUNG BINTANG',
+        title: districtName,
         meta: `24/10/2026 ${timeString} • Arah 142° SE • Akurasi 4.8m`,
       });
     }
@@ -356,7 +377,7 @@ export default function TugasLuarPage() {
               {/* Geotag Watermark Overlay (Mockup Hal 16) */}
               <div className="absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-black/90 via-black/60 to-transparent text-white">
                 <p className="text-xs font-bold tracking-tight text-emerald-300">
-                  {typeof fotoBelakang === 'string' ? 'LOKASI PENUGASAN - KEC. TANJUNG BINTANG' : fotoBelakang.title}
+                  {typeof fotoBelakang === 'string' ? districtName : fotoBelakang.title}
                 </p>
                 <p className="text-[10px] font-mono opacity-90">
                   {typeof fotoBelakang === 'string'
