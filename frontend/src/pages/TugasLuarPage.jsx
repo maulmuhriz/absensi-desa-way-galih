@@ -50,6 +50,9 @@ export default function TugasLuarPage() {
   // Start live camera stream
   const openCamera = async (type) => {
     setActiveCamera(type);
+    if (!coords?.latitude) {
+      fetchLocation();
+    }
     try {
       const facing = type === 'depan' ? 'user' : 'environment';
       const stream = await navigator.mediaDevices.getUserMedia({
@@ -102,11 +105,10 @@ export default function TugasLuarPage() {
     ctx.fillText(tag, 16, canvas.height - 40);
 
     ctx.font = '12px monospace';
-    const lat = coords?.latitude?.toFixed(6) || '-5.372102';
-    const lon = coords?.longitude?.toFixed(6) || '105.328911';
-    const info = activeCamera === 'depan'
-      ? `${dateString} ${timeString} • ${lat}, ${lon}`
-      : `${dateString} ${timeString} • Arah 142° SE • Akurasi 4.8m`;
+    const lat = coords?.latitude ? coords.latitude.toFixed(6) : '-5.372102';
+    const lon = coords?.longitude ? coords.longitude.toFixed(6) : '105.328911';
+    const akurasiM = coords?.accuracy ? `(±${coords.accuracy.toFixed(1)}m)` : '';
+    const info = `${dateString} ${timeString} • ${lat}, ${lon} ${akurasiM}`;
     ctx.fillText(info, 16, canvas.height - 18);
 
     const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
@@ -258,6 +260,24 @@ export default function TugasLuarPage() {
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
           <span>{dateString} • {timeString}</span>
         </p>
+
+        {/* Real-time GPS location chip */}
+        <div
+          onClick={fetchLocation}
+          className={`mt-2.5 flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-semibold border cursor-pointer transition-all ${
+            coords?.latitude
+              ? 'bg-emerald-100/70 border-emerald-300 text-emerald-900'
+              : 'bg-amber-100/70 border-amber-300 text-amber-900 animate-pulse'
+          }`}
+          title="Klik untuk menyegarkan koordinat GPS"
+        >
+          <MapPin className="w-3.5 h-3.5 shrink-0 text-[#006338]" />
+          <span>
+            {coords?.latitude
+              ? `GPS Aktif: ${coords.latitude.toFixed(6)}, ${coords.longitude.toFixed(6)} (Akurasi: ±${coords.accuracy ? coords.accuracy.toFixed(1) + 'm' : '10m'})`
+              : 'Mendeteksi titik koordinat GPS... (Klik jika belum aktif)'}
+          </span>
+        </div>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-5">
@@ -285,7 +305,7 @@ export default function TugasLuarPage() {
                 </p>
                 <p className="text-[10px] font-mono opacity-90">
                   {typeof fotoDepan === 'string'
-                    ? `${dateString} • ${coords?.latitude ? `${coords.latitude.toFixed(6)}, ${coords.longitude.toFixed(6)}` : '-5.372102, 105.328911'}`
+                    ? `${dateString} • ${coords?.latitude ? `${coords.latitude.toFixed(6)}, ${coords.longitude.toFixed(6)} (±${coords?.accuracy ? coords.accuracy.toFixed(1) + 'm' : '10m'})` : '-5.372102, 105.328911'}`
                     : fotoDepan.meta}
                 </p>
               </div>
@@ -340,7 +360,7 @@ export default function TugasLuarPage() {
                 </p>
                 <p className="text-[10px] font-mono opacity-90">
                   {typeof fotoBelakang === 'string'
-                    ? `${dateString} • ${coords?.latitude ? `${coords.latitude.toFixed(6)}, ${coords.longitude.toFixed(6)}` : '-5.372102, 105.328911'}`
+                    ? `${dateString} • ${coords?.latitude ? `${coords.latitude.toFixed(6)}, ${coords.longitude.toFixed(6)} (±${coords?.accuracy ? coords.accuracy.toFixed(1) + 'm' : '10m'})` : '-5.372102, 105.328911'}`
                     : fotoBelakang.meta}
                 </p>
               </div>
