@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Html5Qrcode } from 'html5-qrcode';
-import { ArrowLeft, MapPin, Zap, CheckCircle2, AlertTriangle, QrCode } from 'lucide-react';
+import { ArrowLeft, MapPin, Zap, CheckCircle2, AlertTriangle, QrCode, RotateCw } from 'lucide-react';
 import { useGeolocation } from '../hooks/useGeolocation';
 import { useAttendance } from '../context/AttendanceContext';
 import { useToast } from '../context/ToastContext';
@@ -10,7 +10,7 @@ import api from '../services/api';
 
 export default function ScanPage() {
   const navigate = useNavigate();
-  const { coords, distance, isValidLocation, error: geoError, fetchLocation } = useGeolocation(true);
+  const { coords, distance, isValidLocation, loading: geoLoading, error: geoError, office, fetchLocation } = useGeolocation(true, true);
   const { recordAttendance, todayStatus, refreshTodayAttendance } = useAttendance();
   const { showToast } = useToast();
 
@@ -35,8 +35,8 @@ export default function ScanPage() {
     setScanSuccess(true);
     if (navigator.vibrate) navigator.vibrate([100, 50, 100]);
 
-    const lat = coords?.latitude || -5.372102;
-    const lng = coords?.longitude || 105.328911;
+    const lat = coords?.latitude || office?.latitude || -5.372102;
+    const lng = coords?.longitude || office?.longitude || 105.328911;
     const akurasi = coords?.accuracy || 12.5;
 
     try {
@@ -157,8 +157,10 @@ export default function ScanPage() {
     }
   };
 
-  const distanceText = distance !== null ? `${distance}m` : '12m';
-  const isLocValid = isValidLocation || distance === null || distance <= 50;
+  const distanceText = distance !== null ? `${distance}m` : (geoLoading ? 'Mencari...' : '-');
+  const officeName = office?.name || 'Balai Desa Way Galih';
+  const officeRadius = office?.radiusMeters || 50;
+  const isLocValid = isValidLocation;
 
   return (
     <div className="min-h-screen bg-slate-950 text-white flex flex-col justify-between p-4 relative overflow-hidden select-none">
@@ -185,21 +187,29 @@ export default function ScanPage() {
         </button>
 
         {/* GPS Location Validation Chip */}
-        <div
-          onClick={fetchLocation}
-          className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold backdrop-blur-md border transition-all cursor-pointer ${
-            isLocValid
-              ? 'bg-emerald-950/80 text-emerald-300 border-emerald-500/50'
-              : 'bg-red-950/80 text-red-300 border-red-500/50'
+        <button
+          type="button"
+          onClick={() => fetchLocation()}
+          disabled={geoLoading}
+          className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold backdrop-blur-md border transition-all cursor-pointer active:scale-95 ${
+            geoLoading
+              ? 'bg-amber-950/80 text-amber-300 border-amber-500/50'
+              : isLocValid
+              ? 'bg-emerald-950/80 text-emerald-300 border-emerald-500/50 hover:bg-emerald-900/80'
+              : 'bg-red-950/80 text-red-300 border-red-500/50 hover:bg-red-900/80'
           }`}
-          title="Klik untuk memperbarui lokasi GPS"
+          title="Klik untuk menyalakan GPS & memperbarui lokasi terkini"
         >
-          <MapPin className="w-3.5 h-3.5 shrink-0" />
+          <MapPin className={`w-3.5 h-3.5 shrink-0 ${geoLoading ? 'animate-bounce text-amber-300' : ''}`} />
           <span>
-            Balai Desa Way Galih • {distanceText}{' '}
-            {isLocValid ? '(Lokasi Valid)' : '(Di Luar Radius)'}
+            {geoLoading
+              ? 'Memperbarui GPS...'
+              : geoError
+              ? 'GPS Nonaktif (Klik untuk Aktifkan)'
+              : `${officeName} • ${distanceText} ${isLocValid ? '(Di Dalam Radius)' : `(Maks ${officeRadius}m)`}`}
           </span>
-        </div>
+          <RotateCw className={`w-3 h-3 text-white/70 ml-0.5 ${geoLoading ? 'animate-spin' : ''}`} />
+        </button>
 
         {/* Torch / Flash button */}
         <button
