@@ -26,7 +26,6 @@ export default function AdminUsersPage() {
   const [search, setSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState('Semua'); // Semua, Admin, Pegawai
   const [statusFilter, setStatusFilter] = useState(''); // '', 'Aktif', 'Nonaktif'
-  const [jabatanFilter, setJabatanFilter] = useState('');
   const [showAddModal, setShowAddModal] = useState(false);
   const [togglingId, setTogglingId] = useState(null);
 
@@ -155,7 +154,7 @@ export default function AdminUsersPage() {
             </button>
           </div>
 
-          {/* Status & Jabatan Dropdowns */}
+          {/* Status Dropdown */}
           <div className="flex items-center gap-2">
             <select
               value={statusFilter}
@@ -165,20 +164,6 @@ export default function AdminUsersPage() {
               <option value="">Semua Status</option>
               <option value="Aktif">Aktif</option>
               <option value="Nonaktif">Nonaktif</option>
-            </select>
-
-            <select
-              value={jabatanFilter}
-              onChange={(e) => setJabatanFilter(e.target.value)}
-              className="px-3 py-1.5 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 cursor-pointer focus:outline-emerald-600"
-            >
-              <option value="">Semua Jabatan</option>
-              <option value="Kepala Desa">Kepala Desa</option>
-              <option value="Sekretaris Desa">Sekretaris Desa</option>
-              <option value="Kaur">Kaur</option>
-              <option value="Kasi">Kasi</option>
-              <option value="Kadus">Kepala Dusun</option>
-              <option value="Staf">Staf Desa</option>
             </select>
           </div>
         </div>
@@ -192,7 +177,6 @@ export default function AdminUsersPage() {
               <tr>
                 <th className="py-3.5 px-6">NAMA PEGAWAI</th>
                 <th className="py-3.5 px-6">EMAIL GOOGLE SSO</th>
-                <th className="py-3.5 px-6">JABATAN</th>
                 <th className="py-3.5 px-6">PERAN & HAK AKSES</th>
                 <th className="py-3.5 px-6">STATUS AKUN</th>
               </tr>
@@ -200,7 +184,7 @@ export default function AdminUsersPage() {
             <tbody className="divide-y divide-slate-100">
               {displayedUsers.length === 0 ? (
                 <tr>
-                  <td colSpan="5" className="py-10 text-center text-slate-400 font-medium">
+                  <td colSpan="4" className="py-10 text-center text-slate-400 font-medium">
                     Belum ada data pegawai yang terdaftar di whitelist.
                   </td>
                 </tr>
@@ -236,7 +220,7 @@ export default function AdminUsersPage() {
                           )}
                           <div>
                             <p className="font-bold text-slate-900 text-xs">{user.name}</p>
-                            <p className="text-[11px] text-slate-400">{user.unit_kerja || 'Aparatur Desa'}</p>
+                            {user.no_hp && <p className="text-[11px] text-slate-400">{user.no_hp}</p>}
                           </div>
                         </div>
                       </td>
@@ -247,11 +231,6 @@ export default function AdminUsersPage() {
                           <span>{user.email}</span>
                           <CheckCircle className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                         </div>
-                      </td>
-
-                      {/* Jabatan */}
-                      <td className="py-4 px-6 font-medium text-slate-700">
-                        {user.unit_kerja || 'Aparatur Desa'}
                       </td>
 
                       {/* Peran & Hak Akses */}
