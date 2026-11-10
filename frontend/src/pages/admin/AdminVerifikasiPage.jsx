@@ -19,10 +19,10 @@ import adminService from '../../services/adminService';
 export default function AdminVerifikasiPage() {
   const [pengajuanList, setPengajuanList] = useState([]);
   const [summary, setSummary] = useState({
-    total: 18,
-    menunggu: 3,
-    disetujui: 14,
-    ditolak: 1,
+    total: 0,
+    menunggu: 0,
+    disetujui: 0,
+    ditolak: 0,
   });
   const [statusFilter, setStatusFilter] = useState('menunggu'); // 'semua', 'menunggu', 'disetujui', 'ditolak'
   const [jenisFilter, setJenisFilter] = useState('semua');
@@ -105,47 +105,7 @@ export default function AdminVerifikasiPage() {
     setSearch('');
   };
 
-  // Mock fallback to match Screenshot 5 exactly if database is empty
-  const mockPengajuan = [
-    {
-      id: 1,
-      user: {
-        name: 'Ahmad Fauzi, S.IP',
-        unit_kerja: 'Kaur Keuangan • Kantor Balai Desa',
-      },
-      jenis: 'tugas_luar',
-      rentang_label: '25 Okt 2024\n1 Hari Kerja (Pukul 08:30 - 15:00)',
-      keterangan: 'Rakor SDGs Kecamatan Tanjung Bintang',
-      lampiran: 'SPT_Kecamatan.pdf',
-      status: 'menunggu',
-    },
-    {
-      id: 2,
-      user: {
-        name: 'Siti Rahmawati, S.Pd',
-        unit_kerja: 'Kasi Pelayanan • Kantor Balai Desa',
-      },
-      jenis: 'cuti',
-      rentang_label: '28 Okt - 30 Okt 2024\n3 Hari Kerja (Sisa Cuti: 7 Hari)',
-      keterangan: 'Keperluan keluarga dan...',
-      lampiran: 'Form_Cuti_Siti.pdf',
-      status: 'menunggu',
-    },
-    {
-      id: 3,
-      user: {
-        name: 'Hendra Kurniawan',
-        unit_kerja: 'Kepala Dusun II • Dusun II Sukamaju',
-      },
-      jenis: 'sakit',
-      rentang_label: '24 Okt - 25 Okt 2024\n2 Hari Kerja',
-      keterangan: 'Gejala demam tipoid dan...',
-      lampiran: 'Surat_Dokter.pdf',
-      status: 'menunggu',
-    },
-  ];
-
-  const displayedList = pengajuanList.length > 0 ? pengajuanList : mockPengajuan;
+  const displayedList = pengajuanList;
 
   return (
     <div className="space-y-6">
@@ -159,7 +119,7 @@ export default function AdminVerifikasiPage() {
             Verifikasi Izin & Cuti Pegawai
           </h1>
           <p className="text-xs text-slate-500 mt-1 max-w-2xl leading-relaxed">
-            Persetujuan permohonan dispensasi kehadiran, cuti tahunan, sakit, dan tugas luar kantor pamong desa Way Galih terintegrasi sistem presensi biometrik.
+            Persetujuan permohonan dispensasi kehadiran, cuti tahunan, sakit, dan tugas luar kantor pegawai desa Way Galih terintegrasi sistem presensi biometrik.
           </p>
         </div>
 
@@ -167,15 +127,15 @@ export default function AdminVerifikasiPage() {
         <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 shrink-0 text-xs font-semibold">
           <div className="px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 flex items-center gap-1.5">
             <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
-            <span>Menunggu Aksi: {summary.menunggu || 3} Berkas</span>
+            <span>Menunggu Aksi: {summary.menunggu || 0} Berkas</span>
           </div>
           <div className="px-3 py-1.5 rounded-full bg-emerald-100/70 border border-emerald-300 text-emerald-900 flex items-center gap-1.5">
             <span className="w-2 h-2 rounded-full bg-emerald-700"></span>
-            <span>Disetujui: {summary.disetujui || 14} Pegawai</span>
+            <span>Disetujui: {summary.disetujui || 0} Pegawai</span>
           </div>
           <div className="px-3 py-1.5 rounded-full bg-red-50 border border-red-200 text-red-700 flex items-center gap-1.5">
             <span className="w-2 h-2 rounded-full bg-red-500"></span>
-            <span>Ditolak: {summary.ditolak || 1} Berkas</span>
+            <span>Ditolak: {summary.ditolak || 0} Berkas</span>
           </div>
         </div>
       </div>
@@ -206,10 +166,10 @@ export default function AdminVerifikasiPage() {
           </div>
           <div>
             <h4 className="text-xs font-bold text-emerald-950">
-              {summary.menunggu || 3} Aparatur Membutuhkan Rekomendasi Hari Ini
+              {summary.menunggu || 0} Permohonan Membutuhkan Rekomendasi
             </h4>
             <p className="text-[11px] text-emerald-800/80 mt-0.5">
-              Keputusan dispensasi kehadiran berdampak langsung pada perhitungan insentif TPP pamong bulan berjalan.
+              Keputusan dispensasi kehadiran berdampak langsung pada perhitungan insentif kehadiran pegawai bulan berjalan.
             </p>
           </div>
         </div>
@@ -347,127 +307,139 @@ export default function AdminVerifikasiPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {displayedList.map((item) => {
-                const userName = item.user?.name || 'Aparatur Desa';
-                const userUnit = item.user?.unit_kerja || 'Pemerintah Desa Way Galih';
-                const initials = userName
-                  .split(' ')
-                  .map((n) => n[0])
-                  .slice(0, 2)
-                  .join('');
+              {displayedList.length === 0 ? (
+                <tr>
+                  <td colSpan="7" className="py-10 text-center text-slate-400 font-medium">
+                    Tidak ada permohonan izin atau cuti yang ditemukan.
+                  </td>
+                </tr>
+              ) : (
+                displayedList.map((item) => {
+                  const userName = item.user?.name || 'Aparatur Desa';
+                  const userUnit = item.user?.unit_kerja || 'Pemerintah Desa Way Galih';
+                  const initials = (userName || 'P')
+                    .split(' ')
+                    .map((n) => n[0])
+                    .slice(0, 2)
+                    .join('');
 
-                const getPill = (jenis) => {
-                  if (jenis === 'tugas_luar' || jenis === 'sppd') {
-                    return (
-                      <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                        ✈ SPPD / Tugas Luar
-                      </span>
-                    );
-                  }
-                  if (jenis === 'cuti') {
-                    return (
-                      <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
-                        📅 Cuti Tahunan
-                      </span>
-                    );
-                  }
-                  return (
-                    <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-teal-50 text-teal-700 border border-teal-200">
-                      + Izin Sakit
-                    </span>
-                  );
-                };
-
-                const isMenunggu = item.status === 'menunggu';
-                const isDisetujui = item.status === 'disetujui';
-
-                return (
-                  <tr key={item.id} className="hover:bg-slate-50/50 transition-colors">
-                    {/* Pemohon */}
-                    <td className="py-4 px-5">
-                      <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-full bg-[#004d2b] text-white flex items-center justify-center font-bold text-xs shrink-0">
-                          {initials}
-                        </div>
-                        <div>
-                          <p className="font-bold text-slate-900 text-xs">{userName}</p>
-                          <p className="text-[10px] text-slate-400">{userUnit}</p>
-                        </div>
-                      </div>
-                    </td>
-
-                    {/* Jenis */}
-                    <td className="py-4 px-5">{getPill(item.jenis)}</td>
-
-                    {/* Rentang & Durasi */}
-                    <td className="py-4 px-5">
-                      <div className="text-[11px] font-semibold text-slate-800">
-                        {item.rentang_label || `${item.tanggal_mulai || '24 Okt'} - ${item.tanggal_selesai || '25 Okt 2024'}`}
-                      </div>
-                    </td>
-
-                    {/* Alasan */}
-                    <td className="py-4 px-5 text-slate-700 font-medium max-w-xs truncate">
-                      {item.keterangan || '-'}
-                    </td>
-
-                    {/* Lampiran */}
-                    <td className="py-4 px-5">
-                      <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-mono cursor-pointer transition-colors">
-                        <FileText className="w-3.5 h-3.5 text-emerald-600" />
-                        <span>{item.lampiran || (item.lampiran_path ? 'Dokumen_Lampiran.pdf' : 'SPT_Kecamatan.pdf')}</span>
-                      </div>
-                    </td>
-
-                    {/* Status */}
-                    <td className="py-4 px-5">
-                      {isMenunggu && (
-                        <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
-                          ● Menunggu Verifikasi Sekdes
-                        </span>
-                      )}
-                      {isDisetujui && (
+                  const getPill = (jenis) => {
+                    if (jenis === 'tugas_luar' || jenis === 'sppd') {
+                      return (
                         <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                          ● Disetujui
+                          ✈ SPPD / Tugas Luar
                         </span>
-                      )}
-                      {item.status === 'ditolak' && (
-                        <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-red-50 text-red-700 border border-red-200">
-                          ● Ditolak
+                      );
+                    }
+                    if (jenis === 'cuti') {
+                      return (
+                        <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
+                          📅 Cuti Tahunan
                         </span>
-                      )}
-                    </td>
+                      );
+                    }
+                    return (
+                      <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-teal-50 text-teal-700 border border-teal-200">
+                        + Izin Sakit
+                      </span>
+                    );
+                  };
 
-                    {/* Aksi */}
-                    <td className="py-4 px-5 text-center">
-                      {isMenunggu ? (
-                        <div className="flex items-center justify-center gap-2">
-                          <button
-                            type="button"
-                            onClick={() => handleAction(item.id, 'disetujui')}
-                            disabled={actionLoadingId === item.id}
-                            className="px-3 py-1.5 bg-[#006338] hover:bg-[#004d2b] text-white rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer transition-colors disabled:opacity-50 shadow-2xs"
-                          >
-                            <Check className="w-3.5 h-3.5" />
-                            <span>Setujui</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleAction(item.id, 'ditolak')}
-                            disabled={actionLoadingId === item.id}
-                            className="px-3 py-1.5 border border-red-200 text-red-600 hover:bg-red-50 rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer transition-colors disabled:opacity-50"
-                          >
-                            <X className="w-3.5 h-3.5" />
-                            <span>Tolak</span>
-                          </button>
+                  const isMenunggu = item.status === 'menunggu';
+                  const isDisetujui = item.status === 'disetujui';
+
+                  return (
+                    <tr key={item.id} className="hover:bg-slate-50/50 transition-colors">
+                      {/* Pemohon */}
+                      <td className="py-4 px-5">
+                        <div className="flex items-center gap-3">
+                          <div className="w-8 h-8 rounded-full bg-[#004d2b] text-white flex items-center justify-center font-bold text-xs shrink-0">
+                            {initials}
+                          </div>
+                          <div>
+                            <p className="font-bold text-slate-900 text-xs">{userName}</p>
+                            <p className="text-[10px] text-slate-400">{userUnit}</p>
+                          </div>
                         </div>
-                      ) : (
-                        <span className="text-[11px] text-slate-400 font-medium">Selesai</span>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
+                      </td>
+
+                      {/* Jenis */}
+                      <td className="py-4 px-5">{getPill(item.jenis)}</td>
+
+                      {/* Rentang & Durasi */}
+                      <td className="py-4 px-5">
+                        <div className="text-[11px] font-semibold text-slate-800">
+                          {item.rentang_label || `${item.tanggal_mulai || '-'} s/d ${item.tanggal_selesai || '-'}`}
+                        </div>
+                      </td>
+
+                      {/* Alasan */}
+                      <td className="py-4 px-5 text-slate-700 font-medium max-w-xs truncate">
+                        {item.keterangan || '-'}
+                      </td>
+
+                      {/* Lampiran */}
+                      <td className="py-4 px-5">
+                        {item.lampiran || item.lampiran_path ? (
+                          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-mono cursor-pointer transition-colors">
+                            <FileText className="w-3.5 h-3.5 text-emerald-600" />
+                            <span>{item.lampiran || 'Dokumen_Lampiran.pdf'}</span>
+                          </div>
+                        ) : (
+                          <span className="text-slate-400 text-[11px]">-</span>
+                        )}
+                      </td>
+
+                      {/* Status */}
+                      <td className="py-4 px-5">
+                        {isMenunggu && (
+                          <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                            ● Menunggu Verifikasi Sekdes
+                          </span>
+                        )}
+                        {isDisetujui && (
+                          <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            ● Disetujui
+                          </span>
+                        )}
+                        {item.status === 'ditolak' && (
+                          <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-red-50 text-red-700 border border-red-200">
+                            ● Ditolak
+                          </span>
+                        )}
+                      </td>
+
+                      {/* Aksi */}
+                      <td className="py-4 px-5 text-center">
+                        {isMenunggu ? (
+                          <div className="flex items-center justify-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => handleAction(item.id, 'disetujui')}
+                              disabled={actionLoadingId === item.id}
+                              className="px-3 py-1.5 bg-[#006338] hover:bg-[#004d2b] text-white rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer transition-colors disabled:opacity-50 shadow-2xs"
+                            >
+                              <Check className="w-3.5 h-3.5" />
+                              <span>Setujui</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleAction(item.id, 'ditolak')}
+                              disabled={actionLoadingId === item.id}
+                              className="px-3 py-1.5 border border-red-200 text-red-600 hover:bg-red-50 rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer transition-colors disabled:opacity-50"
+                            >
+                              <X className="w-3.5 h-3.5" />
+                              <span>Tolak</span>
+                            </button>
+                          </div>
+                        ) : (
+                          <span className="text-[11px] text-slate-400 font-medium">Selesai</span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
             </tbody>
           </table>
         </div>
@@ -496,7 +468,7 @@ export default function AdminVerifikasiPage() {
           <div>
             <div className="flex items-center gap-2 mb-2 text-slate-800">
               <Shield className="w-4 h-4 text-emerald-700" />
-              <h3 className="text-xs font-bold">Pedoman Regulasi Jam Kerja & Pengajuan Cuti Pamong</h3>
+              <h3 className="text-xs font-bold">Pedoman Regulasi Jam Kerja & Pengajuan Cuti Pegawai</h3>
             </div>
             <p className="text-[11px] text-slate-600 leading-relaxed">
               Berdasarkan Peraturan Kepala Desa Way Galih No. 03 Tahun 2023, permohonan Cuti Tahunan wajib diajukan minimal H-3 sebelum pelaksanaan. Pengajuan Izin Sakit lebih dari 1 (satu) hari wajib menyertakan surat keterangan resmi dokter faskes tingkat I. Seluruh dispensasi yang disetujui akan secara otomatis menyinkronkan status presensi biometrik pegawai pada hari kerja yang bersangkutan.

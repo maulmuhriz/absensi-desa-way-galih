@@ -16,11 +16,11 @@ import AddUserModal from '../../components/admin/AddUserModal';
 export default function AdminUsersPage() {
   const [users, setUsers] = useState([]);
   const [summary, setSummary] = useState({
-    total: 24,
-    admin_count: 3,
-    pegawai_count: 21,
-    aktif_count: 23,
-    nonaktif_count: 1,
+    total: 0,
+    admin_count: 0,
+    pegawai_count: 0,
+    aktif_count: 0,
+    nonaktif_count: 0,
   });
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -76,75 +76,7 @@ export default function AdminUsersPage() {
     }
   };
 
-  // Mock initial aparatur fallback if DB is empty to match Image 3 exactly
-  const mockAparatur = [
-    {
-      id: 1,
-      name: 'Suhartono, S.Sos.',
-      email: 'suhartono.kades@waygalih.desa.id',
-      unit_kerja: 'Kepala Desa',
-      roles: [{ nama: 'Admin' }],
-      status_akun: 'Aktif',
-    },
-    {
-      id: 2,
-      name: 'Siti Nurhaliza, S.E.',
-      email: 'sekretariat@waygalih.desa.id',
-      unit_kerja: 'Sekretaris Desa',
-      roles: [{ nama: 'Admin' }],
-      status_akun: 'Aktif',
-    },
-    {
-      id: 3,
-      name: 'Ahmad Fauzi, A.Md.',
-      email: 'ahmad.keuangan@gmail.com',
-      unit_kerja: 'Kaur Keuangan',
-      roles: [{ nama: 'Pegawai' }],
-      status_akun: 'Aktif',
-    },
-    {
-      id: 4,
-      name: 'Bambang Rusmanto',
-      email: 'bambang.pem@waygalih.desa.id',
-      unit_kerja: 'Kasi Pemerintahan',
-      roles: [{ nama: 'Admin' }],
-      status_akun: 'Aktif',
-    },
-    {
-      id: 5,
-      name: 'Endang Wahyuni',
-      email: 'endang.kesra@gmail.com',
-      unit_kerja: 'Kasi Kesejahteraan',
-      roles: [{ nama: 'Pegawai' }],
-      status_akun: 'Aktif',
-    },
-    {
-      id: 6,
-      name: 'Danang Prayoga',
-      email: 'kadus1.danang@gmail.com',
-      unit_kerja: 'Kadus I (Way Galih Induk)',
-      roles: [{ nama: 'Pegawai' }],
-      status_akun: 'Aktif',
-    },
-    {
-      id: 7,
-      name: 'Slamet Riyadi',
-      email: 'slamet.kadus2@gmail.com',
-      unit_kerja: 'Kadus II (Sinar Harapan)',
-      roles: [{ nama: 'Pegawai' }],
-      status_akun: 'Aktif',
-    },
-    {
-      id: 8,
-      name: 'Roni Hidayat',
-      email: 'roni.pelayanan@gmail.com',
-      unit_kerja: 'Staf Administrasi & Kependudukan',
-      roles: [{ nama: 'Pegawai' }],
-      status_akun: 'Nonaktif',
-    },
-  ];
-
-  const displayedUsers = users.length > 0 ? users : mockAparatur;
+  const displayedUsers = users;
 
   return (
     <div className="space-y-6">
@@ -266,92 +198,100 @@ export default function AdminUsersPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {displayedUsers.map((user) => {
-                const isAdmin =
-                  user.roles &&
-                  user.roles.some((r) => (typeof r === 'string' ? r : r.nama) === 'Admin');
+              {displayedUsers.length === 0 ? (
+                <tr>
+                  <td colSpan="5" className="py-10 text-center text-slate-400 font-medium">
+                    Belum ada data pegawai yang terdaftar di whitelist.
+                  </td>
+                </tr>
+              ) : (
+                displayedUsers.map((user) => {
+                  const isAdmin =
+                    user.roles &&
+                    user.roles.some((r) => (typeof r === 'string' ? r : r.nama) === 'Admin');
 
-                const isAktif = user.status_akun === 'Aktif';
+                  const isAktif = user.status_akun === 'Aktif';
 
-                const initials = (user.name || 'P')
-                  .split(' ')
-                  .map((n) => n[0])
-                  .slice(0, 2)
-                  .join('');
+                  const initials = (user.name || 'P')
+                    .split(' ')
+                    .map((n) => n[0])
+                    .slice(0, 2)
+                    .join('');
 
-                return (
-                  <tr key={user.id} className="hover:bg-slate-50/50 transition-colors">
-                    {/* Nama Pegawai */}
-                    <td className="py-4 px-6">
-                      <div className="flex items-center gap-3">
-                        {user.avatar ? (
-                          <img
-                            src={user.avatar}
-                            alt={user.name}
-                            className="w-9 h-9 rounded-full object-cover ring-1 ring-slate-200 shrink-0"
-                          />
-                        ) : (
-                          <div className="w-9 h-9 rounded-full bg-slate-800 text-white font-bold text-xs flex items-center justify-center shrink-0">
-                            {initials}
+                  return (
+                    <tr key={user.id} className="hover:bg-slate-50/50 transition-colors">
+                      {/* Nama Pegawai */}
+                      <td className="py-4 px-6">
+                        <div className="flex items-center gap-3">
+                          {user.avatar ? (
+                            <img
+                              src={user.avatar}
+                              alt={user.name}
+                              className="w-9 h-9 rounded-full object-cover ring-1 ring-slate-200 shrink-0"
+                            />
+                          ) : (
+                            <div className="w-9 h-9 rounded-full bg-slate-800 text-white font-bold text-xs flex items-center justify-center shrink-0">
+                              {initials}
+                            </div>
+                          )}
+                          <div>
+                            <p className="font-bold text-slate-900 text-xs">{user.name}</p>
+                            <p className="text-[11px] text-slate-400">{user.unit_kerja || 'Aparatur Desa'}</p>
                           </div>
-                        )}
-                        <div>
-                          <p className="font-bold text-slate-900 text-xs">{user.name}</p>
-                          <p className="text-[11px] text-slate-400">{user.unit_kerja || 'Pamong Desa'}</p>
                         </div>
-                      </div>
-                    </td>
+                      </td>
 
-                    {/* Email Google SSO */}
-                    <td className="py-4 px-6">
-                      <div className="flex items-center gap-1.5 font-mono text-[11px] text-slate-700">
-                        <span>{user.email}</span>
-                        <CheckCircle className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                      </div>
-                    </td>
+                      {/* Email Google SSO */}
+                      <td className="py-4 px-6">
+                        <div className="flex items-center gap-1.5 font-mono text-[11px] text-slate-700">
+                          <span>{user.email}</span>
+                          <CheckCircle className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                        </div>
+                      </td>
 
-                    {/* Jabatan */}
-                    <td className="py-4 px-6 font-medium text-slate-700">
-                      {user.unit_kerja || 'Aparatur Desa'}
-                    </td>
+                      {/* Jabatan */}
+                      <td className="py-4 px-6 font-medium text-slate-700">
+                        {user.unit_kerja || 'Aparatur Desa'}
+                      </td>
 
-                    {/* Peran & Hak Akses */}
-                    <td className="py-4 px-6">
-                      {isAdmin ? (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-[#004d2b] text-white">
-                          <Shield className="w-3 h-3" /> Admin
-                        </span>
-                      ) : (
-                        <span className="text-slate-600 font-medium text-xs">
-                          Pegawai
-                        </span>
-                      )}
-                    </td>
+                      {/* Peran & Hak Akses */}
+                      <td className="py-4 px-6">
+                        {isAdmin ? (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-[#004d2b] text-white">
+                            <Shield className="w-3 h-3" /> Admin
+                          </span>
+                        ) : (
+                          <span className="text-slate-600 font-medium text-xs">
+                            Pegawai
+                          </span>
+                        )}
+                      </td>
 
-                    {/* Status Akun */}
-                    <td className="py-4 px-6">
-                      <button
-                        type="button"
-                        onClick={() => handleToggleStatus(user)}
-                        disabled={togglingId === user.id}
-                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold transition-all cursor-pointer ${
-                          isAktif
-                            ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
-                            : 'bg-red-50 text-red-700 hover:bg-red-100'
-                        }`}
-                        title="Klik untuk mengubah status akun"
-                      >
-                        <span
-                          className={`w-1.5 h-1.5 rounded-full ${
-                            isAktif ? 'bg-emerald-500' : 'bg-red-500'
+                      {/* Status Akun */}
+                      <td className="py-4 px-6">
+                        <button
+                          type="button"
+                          onClick={() => handleToggleStatus(user)}
+                          disabled={togglingId === user.id}
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold transition-all cursor-pointer ${
+                            isAktif
+                              ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                              : 'bg-red-50 text-red-700 hover:bg-red-100'
                           }`}
-                        ></span>
-                        <span>{isAktif ? 'Aktif' : 'Dinonaktifkan'}</span>
-                      </button>
-                    </td>
-                  </tr>
-                );
-              })}
+                          title="Klik untuk mengubah status akun"
+                        >
+                          <span
+                            className={`w-1.5 h-1.5 rounded-full ${
+                              isAktif ? 'bg-emerald-500' : 'bg-red-500'
+                            }`}
+                          ></span>
+                          <span>{isAktif ? 'Aktif' : 'Dinonaktifkan'}</span>
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
             </tbody>
           </table>
         </div>

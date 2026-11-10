@@ -175,8 +175,8 @@ export default function AdminHeader({ onToggleMobileSidebar }) {
               <div className="p-3 bg-amber-50 rounded-xl border border-amber-100 flex items-start gap-3">
                 <Bell className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
                 <div>
-                  <p className="text-xs font-semibold text-slate-800">Pengajuan Izin Pamong</p>
-                  <p className="text-[11px] text-slate-600">Terdapat permohonan cuti pamong yang membutuhkan verifikasi.</p>
+                  <p className="text-xs font-semibold text-slate-800">Pengajuan Izin Pegawai</p>
+                  <p className="text-[11px] text-slate-600">Terdapat permohonan cuti pegawai yang membutuhkan verifikasi.</p>
                   <span className="text-[10px] text-slate-400 block mt-1">Hari ini, 08:15 WIB</span>
                 </div>
               </div>

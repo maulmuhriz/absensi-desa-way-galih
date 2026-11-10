@@ -57,8 +57,8 @@ export default function AdminLaporanPage() {
 
   // Client-side export helper
   const handleExportCSV = () => {
-    const headers = ['Tanggal', 'Nama Pamong', 'Jabatan', 'Jam Masuk', 'Metode', 'Lokasi', 'Status'];
-    const rows = (presensiData.length > 0 ? presensiData : mockPresensi).map((p) => [
+    const headers = ['Tanggal', 'Nama Pegawai', 'Jabatan', 'Jam Masuk', 'Metode', 'Lokasi', 'Status'];
+    const rows = presensiData.map((p) => [
       p.tanggal_formatted || p.tanggal,
       p.user?.name || 'Aparatur Desa',
       p.user?.unit_kerja || '-',
@@ -85,134 +85,8 @@ export default function AdminLaporanPage() {
     window.print();
   };
 
-  // Mock initial presensi fallback matching Screenshot 6 exactly (NO NIPD!)
-  const mockPresensi = [
-    {
-      id: 1,
-      tanggal: '2024-10-24',
-      tanggal_formatted: '24 Okt 2024, Kamis',
-      user: {
-        name: 'H. Suwarto',
-        unit_kerja: 'Sekretaris Desa',
-      },
-      jam_masuk: '07:28 WIB',
-      metode_label: 'QR Balai Desa',
-      lokasi_label: 'Balai Desa (Radius 4m)',
-      status: 'hadir',
-      is_late: false,
-    },
-    {
-      id: 2,
-      tanggal: '2024-10-24',
-      tanggal_formatted: '24 Okt 2024, Kamis',
-      user: {
-        name: 'Ahmad Fauzi, S.IP.',
-        unit_kerja: 'Kasi Pemerintahan',
-      },
-      jam_masuk: '07:34 WIB',
-      metode_label: 'QR Balai Desa',
-      lokasi_label: 'Balai Desa (Radius 8m)',
-      status: 'hadir',
-      is_late: false,
-    },
-    {
-      id: 3,
-      tanggal: '2024-10-24',
-      tanggal_formatted: '24 Okt 2024, Kamis',
-      user: {
-        name: 'Bambang Ardianto',
-        unit_kerja: 'Kepala Dusun II',
-      },
-      jam_masuk: '07:50 WIB',
-      metode_label: 'Foto & GPS',
-      lokasi_label: 'Dusun II (Pos Ronda RT 04)',
-      status: 'tugas_luar',
-      is_late: false,
-    },
-    {
-      id: 4,
-      tanggal: '2024-10-24',
-      tanggal_formatted: '24 Okt 2024, Kamis',
-      user: {
-        name: 'Siti Nurhaliza, A.Md.',
-        unit_kerja: 'Kaur Keuangan',
-      },
-      jam_masuk: '08:12 WIB (+12m)',
-      metode_label: 'QR Balai Desa',
-      lokasi_label: 'Balai Desa (Radius 12m)',
-      status: 'terlambat',
-      is_late: true,
-    },
-    {
-      id: 5,
-      tanggal: '2024-10-24',
-      tanggal_formatted: '24 Okt 2024, Kamis',
-      user: {
-        name: 'Dedi Pratama',
-        unit_kerja: 'Kaur Tata Usaha',
-      },
-      jam_masuk: '07:41 WIB',
-      metode_label: 'QR Balai Desa',
-      lokasi_label: 'Balai Desa (Radius 5m)',
-      status: 'hadir',
-      is_late: false,
-    },
-  ];
-
-  // Mock initial audit logs fallback matching Screenshot 6 exactly
-  const mockAuditLogs = [
-    {
-      id: 1,
-      waktu: '24 Okt 2024, 08:42 WIB',
-      ip_address: 'IP: 192.168.1.104 (LAN Kantor)',
-      user: {
-        name: 'Sekretaris Desa (H. Suwarto)',
-      },
-      jenis_aktivitas: 'Tambah Whitelist',
-      target: 'Ahmad Fauzi (Kasi Pem.)',
-      status: 'Berhasil',
-      rincian: { aksi: 'Pendaftaran Akun SSO Baru', target: 'ahmad.fauzi@waygalih.desa.id' },
-    },
-    {
-      id: 2,
-      waktu: '23 Okt 2024, 15:10 WIB',
-      ip_address: 'IP: 192.168.1.101 (WiFi Kantor)',
-      user: {
-        name: 'Sekretaris Desa (H. Suwarto)',
-      },
-      jenis_aktivitas: 'Persetujuan Cuti',
-      target: 'Siti Nurhaliza (Kaur Keu.)',
-      status: 'Berhasil',
-      rincian: { aksi: 'Cuti Tahunan (2 Hari: 28-29 Okt)' },
-    },
-    {
-      id: 3,
-      waktu: '22 Okt 2024, 11:05 WIB',
-      ip_address: 'IP: 192.168.1.100 (Server Desa)',
-      user: {
-        name: 'Admin Presensi Master',
-      },
-      jenis_aktivitas: 'Ubah Role Pegawai',
-      target: 'Bambang Ardianto (Role: Pamong Wilayah)',
-      status: 'Berhasil',
-      rincian: { role_baru: 'Pegawai Lapangan' },
-    },
-    {
-      id: 4,
-      waktu: '21 Okt 2024, 09:20 WIB',
-      ip_address: 'IP: 192.168.1.104 (LAN Kantor)',
-      user: {
-        name: 'Kaur Tata Usaha (Dedi Pratama)',
-      },
-      jenis_aktivitas: 'Kalibrasi Geofence',
-      target: 'Radius Balai Desa 50m (Koordinat Lat -5.3721, Long 105.3289)',
-      status: 'Berhasil',
-      rincian: { radius_sebelumnya: '35m', radius_baru: '50m' },
-    },
-  ];
-
-  const displayedPresensi = presensiData.length > 0 ? presensiData : mockPresensi;
-  const displayedLogs = auditLogs.length > 0 ? auditLogs : mockAuditLogs;
+  const displayedPresensi = presensiData;
+  const displayedLogs = auditLogs;
 
   return (
     <div className="space-y-6">
@@ -226,7 +100,7 @@ export default function AdminLaporanPage() {
             Laporan Presensi & Log Aktivitas Sistem
           </h1>
           <p className="text-xs text-slate-500 mt-1 max-w-2xl leading-relaxed">
-            Rekapitulasi riwayat presensi harian pamong dan audit trail mutasi administrasi desa secara transparan, akuntabel, dan terenkripsi.
+            Rekapitulasi riwayat presensi harian pegawai dan audit trail mutasi administrasi desa secara transparan, akuntabel, dan terenkripsi.
           </p>
         </div>
 
@@ -273,7 +147,7 @@ export default function AdminLaporanPage() {
               </h2>
             </div>
             <p className="text-xs text-slate-500 mt-0.5">
-              Data terpadu berbasis verifikasi koordinat Balai Desa dan autentikasi biometrik pamong.
+              Data terpadu berbasis verifikasi koordinat Balai Desa dan autentikasi biometrik pegawai.
             </p>
           </div>
 
@@ -327,7 +201,7 @@ export default function AdminLaporanPage() {
             <thead className="bg-slate-50/75 border-b border-slate-100 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
               <tr>
                 <th className="py-3.5 px-5">TANGGAL</th>
-                <th className="py-3.5 px-5">NAMA PAMONG</th>
+                <th className="py-3.5 px-5">NAMA PEGAWAI</th>
                 <th className="py-3.5 px-5">JAM MASUK</th>
                 <th className="py-3.5 px-5">METODE PRESENSI</th>
                 <th className="py-3.5 px-5">LOKASI / GEOFENCE</th>
@@ -336,110 +210,118 @@ export default function AdminLaporanPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {displayedPresensi.map((row) => {
-                const userName = row.user?.name || 'Aparatur Desa';
-                const userJabatan = row.user?.unit_kerja || 'Pamong Desa';
-                const initials = userName
-                  .split(' ')
-                  .map((n) => n[0])
-                  .slice(0, 2)
-                  .join('');
+              {displayedPresensi.length === 0 ? (
+                <tr>
+                  <td colSpan="7" className="py-10 text-center text-slate-400 font-medium">
+                    Belum ada rekaman laporan presensi.
+                  </td>
+                </tr>
+              ) : (
+                displayedPresensi.map((row) => {
+                  const userName = row.user?.name || 'Aparatur Desa';
+                  const userJabatan = row.user?.unit_kerja || 'Aparatur Desa';
+                  const initials = (userName || 'P')
+                    .split(' ')
+                    .map((n) => n[0])
+                    .slice(0, 2)
+                    .join('');
 
-                const isHadir = row.status === 'hadir';
-                const isTugasLuar = row.status === 'tugas_luar' || row.metode === 'tugas_luar';
-                const isTerlambat = row.status === 'terlambat' || row.is_late;
+                  const isHadir = row.status === 'hadir';
+                  const isTugasLuar = row.status === 'tugas_luar' || row.metode === 'tugas_luar';
+                  const isTerlambat = row.status === 'terlambat' || row.is_late;
 
-                return (
-                  <tr key={row.id} className="hover:bg-slate-50/50 transition-colors">
-                    {/* Tanggal */}
-                    <td className="py-4 px-5">
-                      <div className="font-semibold text-slate-900 text-[11px]">
-                        {row.tanggal_formatted || row.tanggal}
-                      </div>
-                    </td>
-
-                    {/* Nama Pamong (NO NIPD!) */}
-                    <td className="py-4 px-5">
-                      <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-full bg-slate-800 text-white font-bold text-xs flex items-center justify-center shrink-0">
-                          {initials}
+                  return (
+                    <tr key={row.id} className="hover:bg-slate-50/50 transition-colors">
+                      {/* Tanggal */}
+                      <td className="py-4 px-5">
+                        <div className="font-semibold text-slate-900 text-[11px]">
+                          {row.tanggal_formatted || row.tanggal}
                         </div>
-                        <div>
-                          <p className="font-bold text-slate-900 text-xs">{userName}</p>
-                          <p className="text-[10px] text-slate-400">{userJabatan}</p>
+                      </td>
+
+                      {/* Nama Pegawai */}
+                      <td className="py-4 px-5">
+                        <div className="flex items-center gap-3">
+                          <div className="w-8 h-8 rounded-full bg-slate-800 text-white font-bold text-xs flex items-center justify-center shrink-0">
+                            {initials}
+                          </div>
+                          <div>
+                            <p className="font-bold text-slate-900 text-xs">{userName}</p>
+                            <p className="text-[10px] text-slate-400">{userJabatan}</p>
+                          </div>
                         </div>
-                      </div>
-                    </td>
+                      </td>
 
-                    {/* Jam Masuk */}
-                    <td className="py-4 px-5">
-                      <div className="flex items-center gap-1.5 font-mono text-[11px] font-semibold">
-                        <Clock className={`w-3.5 h-3.5 ${isTerlambat ? 'text-red-500' : 'text-slate-400'}`} />
-                        <span className={isTerlambat ? 'text-red-600' : 'text-slate-800'}>
-                          {row.jam_masuk}
-                        </span>
-                      </div>
-                    </td>
+                      {/* Jam Masuk */}
+                      <td className="py-4 px-5">
+                        <div className="flex items-center gap-1.5 font-mono text-[11px] font-semibold">
+                          <Clock className={`w-3.5 h-3.5 ${isTerlambat ? 'text-red-500' : 'text-slate-400'}`} />
+                          <span className={isTerlambat ? 'text-red-600' : 'text-slate-800'}>
+                            {row.jam_masuk}
+                          </span>
+                        </div>
+                      </td>
 
-                    {/* Metode Presensi */}
-                    <td className="py-4 px-5">
-                      <div className="flex items-center gap-1.5 text-slate-700 font-medium">
-                        {isTugasLuar ? (
-                          <Camera className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-                        ) : (
-                          <QrCode className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                      {/* Metode Presensi */}
+                      <td className="py-4 px-5">
+                        <div className="flex items-center gap-1.5 text-slate-700 font-medium">
+                          {isTugasLuar ? (
+                            <Camera className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                          ) : (
+                            <QrCode className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                          )}
+                          <span>{row.metode_label || (isTugasLuar ? 'Foto & GPS' : 'QR Balai Desa')}</span>
+                        </div>
+                      </td>
+
+                      {/* Lokasi / Geofence */}
+                      <td className="py-4 px-5">
+                        <div className="text-slate-700 font-medium">
+                          {row.lokasi_label || 'Balai Desa (Radius 4m)'}
+                        </div>
+                      </td>
+
+                      {/* Status */}
+                      <td className="py-4 px-5">
+                        {isHadir && (
+                          <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            ● Hadir
+                          </span>
                         )}
-                        <span>{row.metode_label || (isTugasLuar ? 'Foto & GPS' : 'QR Balai Desa')}</span>
-                      </div>
-                    </td>
+                        {isTugasLuar && (
+                          <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                            ● Tugas Luar
+                          </span>
+                        )}
+                        {isTerlambat && (
+                          <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-red-50 text-red-700 border border-red-200">
+                            ● Terlambat
+                          </span>
+                        )}
+                      </td>
 
-                    {/* Lokasi / Geofence */}
-                    <td className="py-4 px-5">
-                      <div className="text-slate-700 font-medium">
-                        {row.lokasi_label || 'Balai Desa (Radius 4m)'}
-                      </div>
-                    </td>
-
-                    {/* Status */}
-                    <td className="py-4 px-5">
-                      {isHadir && (
-                        <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                          ● Hadir
-                        </span>
-                      )}
-                      {isTugasLuar && (
-                        <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
-                          ● Tugas Luar
-                        </span>
-                      )}
-                      {isTerlambat && (
-                        <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-red-50 text-red-700 border border-red-200">
-                          ● Terlambat
-                        </span>
-                      )}
-                    </td>
-
-                    {/* Aksi */}
-                    <td className="py-4 px-5 text-center">
-                      <button
-                        type="button"
-                        onClick={() => setSelectedPresensiDetail(row)}
-                        className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
-                        title="Lihat Detail Presensi"
-                      >
-                        <Eye className="w-4 h-4" />
-                      </button>
-                    </td>
-                  </tr>
-                );
-              })}
+                      {/* Aksi */}
+                      <td className="py-4 px-5 text-center">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedPresensiDetail(row)}
+                          className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
+                          title="Lihat Detail Presensi"
+                        >
+                          <Eye className="w-4 h-4" />
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
             </tbody>
           </table>
         </div>
 
         {/* Pagination */}
         <div className="p-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-          <span>Menampilkan 1 - {displayedPresensi.length} dari 19 Pamong</span>
+          <span>Menampilkan 1 - {displayedPresensi.length} dari {displayedPresensi.length} Pegawai</span>
           <div className="flex items-center gap-1">
             <button className="px-2.5 py-1 rounded-lg border border-slate-200 text-slate-400" disabled>
               &lt;
@@ -497,7 +379,14 @@ export default function AdminLaporanPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {displayedLogs.map((log) => {
+              {displayedLogs.length === 0 ? (
+                <tr>
+                  <td colSpan="6" className="py-10 text-center text-slate-400 font-medium">
+                    Belum ada log rekam jejak aktivitas admin.
+                  </td>
+                </tr>
+              ) : (
+                displayedLogs.map((log) => {
                 const getAktivitasBadge = (jenis) => {
                   if (jenis.includes('Whitelist')) {
                     return (
@@ -575,7 +464,8 @@ export default function AdminLaporanPage() {
                     </td>
                   </tr>
                 );
-              })}
+              })
+            )}
             </tbody>
           </table>
         </div>
@@ -651,7 +541,7 @@ export default function AdminLaporanPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4">
           <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-100 space-y-4">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h3 className="font-bold text-slate-900 text-sm">Detail Presensi Pamong</h3>
+              <h3 className="font-bold text-slate-900 text-sm">Detail Presensi Pegawai</h3>
               <button
                 onClick={() => setSelectedPresensiDetail(null)}
                 className="text-slate-400 hover:text-slate-600 text-lg leading-none cursor-pointer"
@@ -661,7 +551,7 @@ export default function AdminLaporanPage() {
             </div>
             <div className="space-y-3 text-xs">
               <div>
-                <p className="text-slate-400">Nama Pamong:</p>
+                <p className="text-slate-400">Nama Pegawai:</p>
                 <p className="font-bold text-slate-900 text-sm mt-0.5">{selectedPresensiDetail.user?.name}</p>
                 <p className="text-slate-500 text-[11px]">{selectedPresensiDetail.user?.unit_kerja}</p>
               </div>

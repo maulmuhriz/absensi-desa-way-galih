@@ -69,77 +69,12 @@ export default function AdminDashboardPage() {
 
   const currentYear = new Date().getFullYear();
 
-  // Mock fallback items to ensure pixel-perfect fidelity matching screenshots
-  const displayLog = todayLog.length > 0 ? todayLog : [
-    {
-      id: 1,
-      name: 'Wahyu Hidayat',
-      unit_kerja: 'Kasi Pelayanan',
-      waktu: '07:28:14 WIB',
-      metode: 'qr',
-      keterangan: 'QR Kantor (Lobi)',
-      status: 'hadir',
-      is_late: false,
-    },
-    {
-      id: 2,
-      name: 'Dedi Sulaeman',
-      unit_kerja: 'Kadus I Way Galih',
-      waktu: '07:35:50 WIB',
-      metode: 'gps',
-      keterangan: 'GPS Geofence (18m)',
-      status: 'hadir',
-      is_late: false,
-    },
-    {
-      id: 3,
-      name: 'Nurhayati, S.E',
-      unit_kerja: 'Kaur Tata Usaha & Umum',
-      waktu: '07:44:02 WIB',
-      metode: 'qr',
-      keterangan: 'QR Kantor (Lobi)',
-      status: 'hadir',
-      is_late: false,
-    },
-    {
-      id: 4,
-      name: 'Rian Anggara',
-      unit_kerja: 'Staf IT & Data Desa',
-      waktu: '08:08:21 WIB',
-      metode: 'gps',
-      keterangan: 'GPS Geofence (24m)',
-      status: 'terlambat',
-      is_late: true,
-    },
-  ];
-
-  const displayPending = pendingLeaves.length > 0 ? pendingLeaves : [
-    {
-      id: 101,
-      user: { name: 'Ahmad Sudrajat, S.IP', unit_kerja: 'Kasi Pemerintahan' },
-      jenis: 'tugas_luar',
-      keterangan: 'Rakor SDGs Kecamatan Tanjung Bintang',
-    },
-    {
-      id: 102,
-      user: { name: 'Siti Rahmawati, A.Md', unit_kerja: 'Kaur Keuangan' },
-      jenis: 'sakit',
-      keterangan: 'Demam & Rawat Jalan',
-    },
-    {
-      id: 103,
-      user: { name: 'Bambang Hermawan', unit_kerja: 'Kepala Dusun II' },
-      jenis: 'cuti',
-      keterangan: 'Urusan Keluarga',
-    },
-  ];
-
-  const totalPegawai = stats?.total_pegawai || 24;
-  const hadirHariIni = stats?.hadir_hari_ini || 21;
-  const tepatWaktu = stats?.hadir_tepat_waktu || 19;
-  const terlambat = stats?.terlambat || 2;
-  const tugasLuar = stats?.tugas_luar || 2;
-  const pengajuanMenunggu = stats?.pengajuan_menunggu || 3;
+  const totalPegawai = stats?.total_pegawai ?? 0;
+  const hadirHariIni = stats?.hadir_hari_ini ?? 0;
+  const tepatWaktu = stats?.hadir_tepat_waktu ?? 0;
+  const terlambat = stats?.terlambat ?? 0;
+  const tugasLuar = stats?.tugas_luar ?? 0;
+  const pengajuanMenunggu = stats?.pengajuan_menunggu ?? 0;
   const radiusKantor = stats?.office?.radius_meter || 50;
 
   return (
@@ -190,10 +125,10 @@ export default function AdminDashboardPage() {
           <div className="my-3">
             <div className="flex items-baseline gap-1.5">
               <span className="text-3xl font-extrabold text-slate-900">{totalPegawai}</span>
-              <span className="text-sm font-semibold text-slate-500">Pamong</span>
+              <span className="text-sm font-semibold text-slate-500">Pegawai</span>
             </div>
             <p className="text-xs text-slate-500 mt-1">
-              16 Perangkat Desa, 8 Kadus
+              Total Aparatur Terdaftar
             </p>
           </div>
         </div>
@@ -292,54 +227,62 @@ export default function AdminDashboardPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {displayPending.map((item) => {
-                const userName = item.user?.name || 'Aparatur Desa';
-                const initials = userName
-                  .split(' ')
-                  .map((n) => n[0])
-                  .slice(0, 2)
-                  .join('');
+              {pendingLeaves.length === 0 ? (
+                <tr>
+                  <td colSpan="3" className="py-8 text-center text-slate-400 font-medium">
+                    Tidak ada permohonan cuti atau izin yang sedang menunggu validasi.
+                  </td>
+                </tr>
+              ) : (
+                pendingLeaves.map((item) => {
+                  const userName = item.user?.name || 'Aparatur Desa';
+                  const initials = userName
+                    .split(' ')
+                    .map((n) => n[0])
+                    .slice(0, 2)
+                    .join('');
 
-                const getBadge = (jenis) => {
-                  if (jenis === 'tugas_luar' || jenis === 'sppd') {
+                  const getBadge = (jenis) => {
+                    if (jenis === 'tugas_luar' || jenis === 'sppd') {
+                      return (
+                        <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                          ✈ SPPD / Dinas Luar
+                        </span>
+                      );
+                    }
+                    if (jenis === 'sakit') {
+                      return (
+                        <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-teal-50 text-teal-700 border border-teal-200">
+                          + Izin Sakit
+                        </span>
+                      );
+                    }
                     return (
-                      <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                        ✈ SPPD / Dinas Luar
+                      <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
+                        📅 Cuti Tahunan
                       </span>
                     );
-                  }
-                  if (jenis === 'sakit') {
-                    return (
-                      <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-teal-50 text-teal-700 border border-teal-200">
-                        + Izin Sakit
-                      </span>
-                    );
-                  }
+                  };
+
                   return (
-                    <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
-                      📅 Cuti Tahunan
-                    </span>
+                    <tr key={item.id} className="hover:bg-slate-50/50 transition-colors">
+                      <td className="py-3.5 px-5">
+                        <div className="flex items-center gap-3">
+                          <div className="w-8 h-8 rounded-full bg-[#004d2b] text-white flex items-center justify-center font-bold text-xs shrink-0">
+                            {initials}
+                          </div>
+                          <div>
+                            <p className="font-bold text-slate-900">{userName}</p>
+                            <p className="text-[10px] text-slate-500">{item.user?.unit_kerja || 'Aparatur Desa'}</p>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="py-3.5 px-5">{getBadge(item.jenis)}</td>
+                      <td className="py-3.5 px-5 font-medium text-slate-700">{item.keterangan || '-'}</td>
+                    </tr>
                   );
-                };
-
-                return (
-                  <tr key={item.id} className="hover:bg-slate-50/50 transition-colors">
-                    <td className="py-3.5 px-5">
-                      <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-full bg-[#004d2b] text-white flex items-center justify-center font-bold text-xs shrink-0">
-                          {initials}
-                        </div>
-                        <div>
-                          <p className="font-bold text-slate-900">{userName}</p>
-                          <p className="text-[10px] text-slate-500">{item.user?.unit_kerja || 'Pamong Desa'}</p>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="py-3.5 px-5">{getBadge(item.jenis)}</td>
-                    <td className="py-3.5 px-5 font-medium text-slate-700">{item.keterangan || '-'}</td>
-                  </tr>
-                );
-              })}
+                })
+              )}
             </tbody>
           </table>
         </div>
@@ -359,7 +302,7 @@ export default function AdminDashboardPage() {
                   Log Presensi Pagi Ini
                 </h2>
                 <p className="text-xs text-slate-500">
-                  Aliran rekaman check-in otomatis Pamong Desa Way Galih
+                  Aliran rekaman check-in otomatis pegawai Desa Way Galih
                 </p>
               </div>
             </div>
@@ -368,60 +311,68 @@ export default function AdminDashboardPage() {
               <table className="w-full text-left text-xs min-w-[500px]">
                 <thead className="bg-slate-50/75 border-b border-slate-100 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
                   <tr>
-                    <th className="py-3 px-5">PAMONG</th>
+                    <th className="py-3 px-5">NAMA PEGAWAI</th>
                     <th className="py-3 px-5">JAM MASUK</th>
                     <th className="py-3 px-5">METODE PRESENSI</th>
                     <th className="py-3 px-5">STATUS PRESENSI</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {displayLog.map((log) => {
-                    const initials = log.name
-                      .split(' ')
-                      .map((n) => n[0])
-                      .slice(0, 2)
-                      .join('');
+                  {todayLog.length === 0 ? (
+                    <tr>
+                      <td colSpan="4" className="py-8 text-center text-slate-400 font-medium">
+                        Belum ada aktivitas presensi masuk yang tercatat hari ini.
+                      </td>
+                    </tr>
+                  ) : (
+                    todayLog.map((log) => {
+                      const initials = (log.name || 'P')
+                        .split(' ')
+                        .map((n) => n[0])
+                        .slice(0, 2)
+                        .join('');
 
-                    return (
-                      <tr key={log.id} className="hover:bg-slate-50/50 transition-colors">
-                        <td className="py-3.5 px-5">
-                          <div className="flex items-center gap-3">
-                            <div className="w-8 h-8 rounded-full bg-slate-100 text-slate-700 font-bold flex items-center justify-center text-xs shrink-0">
-                              {initials}
+                      return (
+                        <tr key={log.id} className="hover:bg-slate-50/50 transition-colors">
+                          <td className="py-3.5 px-5">
+                            <div className="flex items-center gap-3">
+                              <div className="w-8 h-8 rounded-full bg-slate-100 text-slate-700 font-bold flex items-center justify-center text-xs shrink-0">
+                                {initials}
+                              </div>
+                              <div>
+                                <p className="font-bold text-slate-900">{log.name}</p>
+                                <p className="text-[10px] text-slate-500">{log.unit_kerja || 'Aparatur Desa'}</p>
+                              </div>
                             </div>
-                            <div>
-                              <p className="font-bold text-slate-900">{log.name}</p>
-                              <p className="text-[10px] text-slate-500">{log.unit_kerja || 'Pamong Desa'}</p>
+                          </td>
+                          <td className="py-3.5 px-5 font-mono text-slate-700 font-medium">
+                            {log.waktu}
+                          </td>
+                          <td className="py-3.5 px-5 text-slate-600 font-medium">
+                            <div className="flex items-center gap-1.5">
+                              {log.metode === 'qr' ? (
+                                <QrCode className="w-3.5 h-3.5 text-emerald-600" />
+                              ) : (
+                                <MapPin className="w-3.5 h-3.5 text-emerald-600" />
+                              )}
+                              <span>{log.keterangan || (log.metode === 'qr' ? 'QR Kantor (Lobi)' : 'GPS Geofence')}</span>
                             </div>
-                          </div>
-                        </td>
-                        <td className="py-3.5 px-5 font-mono text-slate-700 font-medium">
-                          {log.waktu}
-                        </td>
-                        <td className="py-3.5 px-5 text-slate-600 font-medium">
-                          <div className="flex items-center gap-1.5">
-                            {log.metode === 'qr' ? (
-                              <QrCode className="w-3.5 h-3.5 text-emerald-600" />
+                          </td>
+                          <td className="py-3.5 px-5">
+                            {log.is_late ? (
+                              <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-red-50 text-red-700 border border-red-200">
+                                ● Terlambat
+                              </span>
                             ) : (
-                              <MapPin className="w-3.5 h-3.5 text-emerald-600" />
+                              <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                ● Hadir Tepat Waktu
+                              </span>
                             )}
-                            <span>{log.keterangan || (log.metode === 'qr' ? 'QR Kantor (Lobi)' : 'GPS Geofence')}</span>
-                          </div>
-                        </td>
-                        <td className="py-3.5 px-5">
-                          {log.is_late ? (
-                            <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-red-50 text-red-700 border border-red-200">
-                              ● Terlambat
-                            </span>
-                          ) : (
-                            <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                              ● Hadir Tepat Waktu
-                            </span>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })}
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
                 </tbody>
               </table>
             </div>
