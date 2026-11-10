@@ -24,3 +24,34 @@ html, body {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+/* QR Scanner Viewport & Laser Animation */
+#qr-reader-viewport {
+  position: relative;
+}
+
+#qr-reader-viewport video {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  border-radius: 1.5rem !important;
+}
+
+#qr-reader-viewport #qr-shaded-region {
+  display: none !important;
+}
+
+@keyframes scanLaser {
+  0%, 100% {
+    transform: translateY(-110px);
+    opacity: 0.3;
+  }
+  50% {
+    transform: translateY(110px);
+    opacity: 1;
+  }
+}
+
+.animate-scan-laser {
+  animation: scanLaser 2.2s ease-in-out infinite;
+}
