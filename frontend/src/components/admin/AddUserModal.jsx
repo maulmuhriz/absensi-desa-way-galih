@@ -1,29 +1,10 @@
 import { useState } from 'react';
-import { UserPlus, UserCheck, Shield, Smartphone, Mail, Phone, Briefcase } from 'lucide-react';
+import { UserPlus, UserCheck, Shield, Smartphone, Mail, Phone } from 'lucide-react';
 import adminService from '../../services/adminService';
-
-const JABATAN_OPTIONS = [
-  'Kepala Desa',
-  'Sekretaris Desa',
-  'Kaur Keuangan',
-  'Kaur Tata Usaha & Umum',
-  'Kaur Perencanaan',
-  'Kasi Pemerintahan',
-  'Kasi Kesejahteraan',
-  'Kasi Pelayanan',
-  'Kadus I (Way Galih Induk)',
-  'Kadus II (Sinar Harapan)',
-  'Kadus III',
-  'Kadus IV',
-  'Kadus V',
-  'Staf IT & Data Desa',
-  'Staf Administrasi & Kependudukan',
-];
 
 export default function AddUserModal({ isOpen, onClose, onUserAdded }) {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
-  const [jabatan, setJabatan] = useState('Kaur Tata Usaha & Umum');
   const [noHp, setNoHp] = useState('');
   const [role, setRole] = useState('Pegawai');
   const [deviceLock, setDeviceLock] = useState(true);
@@ -45,7 +26,7 @@ export default function AddUserModal({ isOpen, onClose, onUserAdded }) {
       const res = await adminService.addUser({
         name,
         email,
-        unit_kerja: jabatan,
+        unit_kerja: 'Pemerintah Desa Way Galih',
         no_hp: noHp,
         role,
         status_akun: 'Aktif',
@@ -131,34 +112,18 @@ export default function AddUserModal({ isOpen, onClose, onUserAdded }) {
             </p>
           </div>
 
-          {/* Jabatan & No HP */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="space-y-1">
-              <label className="text-xs font-semibold text-slate-700">Jabatan Pamong Desa *</label>
-              <select
-                value={jabatan}
-                onChange={(e) => setJabatan(e.target.value)}
-                className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-emerald-600"
-              >
-                {JABATAN_OPTIONS.map((jab) => (
-                  <option key={jab} value={jab}>
-                    {jab}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="space-y-1">
-              <label className="text-xs font-semibold text-slate-700">Nomor WhatsApp / HP</label>
-              <div className="relative">
-                <Phone className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
-                <input
-                  type="text"
-                  placeholder="0812-3456-7890"
-                  value={noHp}
-                  onChange={(e) => setNoHp(e.target.value)}
-                  className="w-full pl-9 pr-3 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-emerald-600"
-                />
-              </div>
+          {/* Nomor WhatsApp / HP */}
+          <div className="space-y-1">
+            <label className="text-xs font-semibold text-slate-700">Nomor WhatsApp / HP</label>
+            <div className="relative">
+              <Phone className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
+              <input
+                type="text"
+                placeholder="0812-3456-7890"
+                value={noHp}
+                onChange={(e) => setNoHp(e.target.value)}
+                className="w-full pl-9 pr-3 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-emerald-600"
+              />
             </div>
           </div>
 

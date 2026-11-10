@@ -240,24 +240,6 @@ export default function HomePage() {
         </div>
       </div>
 
-      {/* 4. PRIVILEGE NOTICE FOR KADES & SEKDES */}
-      {hasRole('Admin') && (
-        <div className="p-3.5 bg-gradient-to-r from-emerald-900 to-[#006338] text-white rounded-2xl shadow-xs flex items-center justify-between text-xs">
-          <div className="flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-emerald-300" />
-            <span className="font-medium text-emerald-100">
-              Hak Akses Administratif Aktif
-            </span>
-          </div>
-          <button
-            onClick={() => navigate('/riwayat')}
-            className="text-[11px] font-bold underline text-white hover:text-emerald-200 cursor-pointer"
-          >
-            Lihat Laporan
-          </button>
-        </div>
-      )}
-
       {/* Modal Pilih Bulan */}
       <MonthPickerModal
         isOpen={showMonthPicker}

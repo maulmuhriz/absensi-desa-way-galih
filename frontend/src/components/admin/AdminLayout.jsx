@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Outlet, Navigate } from 'react-router-dom';
 import AdminSidebar from './AdminSidebar';
 import AdminHeader from './AdminHeader';
@@ -5,6 +6,7 @@ import { useAuth } from '../../context/AuthContext';
 
 export default function AdminLayout() {
   const { user, loading, hasRole } = useAuth();
+  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
 
   if (loading) {
     return (
@@ -26,13 +28,16 @@ export default function AdminLayout() {
 
   return (
     <div className="min-h-screen flex bg-[#f8fafc] text-slate-800 font-sans antialiased">
-      {/* Fixed Sidebar */}
-      <AdminSidebar />
+      {/* Responsive Sidebar (Desktop & Mobile Drawer) */}
+      <AdminSidebar
+        isOpen={isMobileSidebarOpen}
+        onClose={() => setIsMobileSidebarOpen(false)}
+      />
 
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0">
-        <AdminHeader />
-        <main className="flex-1 p-6 lg:p-8 overflow-y-auto">
+        <AdminHeader onToggleMobileSidebar={() => setIsMobileSidebarOpen(true)} />
+        <main className="flex-1 p-3.5 sm:p-6 lg:p-8 overflow-y-auto">
           <div className="max-w-7xl mx-auto">
             <Outlet />
           </div>

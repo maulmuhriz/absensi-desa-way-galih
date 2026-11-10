@@ -145,20 +145,20 @@ export default function AdminDashboardPage() {
   return (
     <div className="space-y-6">
       {/* Top Welcome Banner */}
-      <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="bg-white rounded-2xl p-4 sm:p-6 border border-slate-200/80 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 text-[11px] font-bold text-slate-400 tracking-wider font-mono">
+          <div className="flex items-center gap-2 text-[10px] sm:text-[11px] font-bold text-slate-400 tracking-wider font-mono">
             <span>{todayFormatted}</span>
             <span>•</span>
             <span>TAHUN ANGGARAN {currentYear}</span>
           </div>
-          <h1 className="text-xl lg:text-2xl font-extrabold text-slate-900 tracking-tight mt-1">
+          <h1 className="text-lg sm:text-xl lg:text-2xl font-extrabold text-slate-900 tracking-tight mt-1">
             Selamat Datang di Dasbor Presensi Kantor Desa Way Galih
           </h1>
         </div>
 
-        <div className="flex items-center gap-3 shrink-0">
-          <div className="px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200/80 text-emerald-800 text-xs font-semibold flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 shrink-0">
+          <div className="px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200/80 text-emerald-800 text-[11px] sm:text-xs font-semibold flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
             <span>Radius Balai Desa Aktif ({radiusKantor}m)</span>
             <span className="text-emerald-400">•</span>
@@ -169,7 +169,7 @@ export default function AdminDashboardPage() {
             type="button"
             onClick={handleRefresh}
             disabled={isRefreshing}
-            className="px-4 py-2 bg-[#006338] hover:bg-[#004d2b] text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer shadow-2xs transition-all disabled:opacity-50"
+            className="px-3.5 sm:px-4 py-2 bg-[#006338] hover:bg-[#004d2b] text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer shadow-2xs transition-all disabled:opacity-50"
           >
             <RotateCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />
             <span>Sinkronisasi Radius</span>
@@ -283,7 +283,7 @@ export default function AdminDashboardPage() {
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
+          <table className="w-full text-left text-xs min-w-[500px]">
             <thead className="bg-slate-50/75 border-b border-slate-100 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
               <tr>
                 <th className="py-3 px-5">PEGAWAI / JABATAN</th>
@@ -365,7 +365,7 @@ export default function AdminDashboardPage() {
             </div>
 
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
+              <table className="w-full text-left text-xs min-w-[500px]">
                 <thead className="bg-slate-50/75 border-b border-slate-100 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
                   <tr>
                     <th className="py-3 px-5">PAMONG</th>
