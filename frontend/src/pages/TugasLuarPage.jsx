@@ -24,7 +24,7 @@ import api from '../services/api';
 export default function TugasLuarPage() {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { recordAttendance, todayStatus } = useAttendance();
+  const { recordAttendance, todayStatus, refreshTodayAttendance } = useAttendance();
   const { coords, fetchLocation } = useGeolocation(true);
   const { timeString, dateString } = useLiveClock();
   const { showToast } = useToast();
@@ -152,8 +152,8 @@ export default function TugasLuarPage() {
       showToast('Wajib melampirkan Foto Tampak Belakang/Aktivitas', 'error');
       return;
     }
-    if (!keterangan.trim()) {
-      showToast('Wajib mengisi rincian & keterangan tugas luar', 'error');
+    if (!keterangan.trim() || keterangan.trim().length < 5) {
+      showToast('Keterangan tugas luar minimal 5 karakter', 'error');
       return;
     }
 
@@ -186,35 +186,41 @@ export default function TugasLuarPage() {
         formData.append('foto_belakang', blobBelakang, 'foto_belakang.jpg');
       }
 
-      await api.post('/attendance/tugas-luar', formData, {
+      const res = await api.post('/attendance/tugas-luar', formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
+
+      const waktu = res.data?.data?.waktu ? res.data.data.waktu.slice(0, 5) + ' WIB' : timeString;
+
+      recordAttendance({
+        status: 'DUTY_OUTSIDE',
+        checkInTime: waktu,
+        method: 'Tugas Luar Kantor',
+        notes: keterangan.slice(0, 45) + (keterangan.length > 45 ? '...' : ''),
+        dutyDetails: {
+          keterangan,
+          latitude: coords?.latitude || -5.372102,
+          longitude: coords?.longitude || 105.328911,
+          submittedAt: new Date().toISOString(),
+        },
+      });
+
+      if (refreshTodayAttendance) refreshTodayAttendance();
+
+      setSubmitting(false);
+      showToast(res.data?.message || 'Presensi Tugas Luar berhasil disimpan! Status: Hadir', 'success');
+      navigate('/');
     } catch (err) {
-      if (err.response?.status === 409) {
-        setSubmitting(false);
-        showToast('Anda sudah melakukan presensi Tugas Luar hari ini.', 'info');
-        navigate('/');
-        return;
-      }
-      // Offline fallback: lanjutkan penyimpanan lokal
+      setSubmitting(false);
+      const errMsg =
+        err.response?.data?.message ||
+        (err.response?.status === 409
+          ? 'Anda sudah melakukan presensi Tugas Luar hari ini.'
+          : err.response?.status === 422
+          ? 'Wajib melampirkan foto bukti kegiatan tugas luar atau keterangan kurang lengkap.'
+          : 'Gagal mengirim presensi tugas luar ke server.');
+      showToast(errMsg, 'error');
     }
-
-    recordAttendance({
-      status: 'DUTY_OUTSIDE',
-      checkInTime: timeString,
-      method: 'Tugas Luar Kantor',
-      notes: keterangan.slice(0, 45) + (keterangan.length > 45 ? '...' : ''),
-      dutyDetails: {
-        keterangan,
-        latitude: coords?.latitude || -5.372102,
-        longitude: coords?.longitude || 105.328911,
-        submittedAt: new Date().toISOString(),
-      },
-    });
-
-    setSubmitting(false);
-    showToast('Presensi Tugas Luar berhasil disimpan! Status: Hadir', 'success');
-    navigate('/');
   };
 
   return (

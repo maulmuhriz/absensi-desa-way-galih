@@ -29,30 +29,8 @@ export default function RiwayatPage() {
   const [selectedRecord, setSelectedRecord] = useState(null);
   const [showMonthPicker, setShowMonthPicker] = useState(false);
 
-  // Ambil data riwayat sesuai bulan yang dipilih (dari API backend / state history)
-  const baseHistory = historyByMonth?.[selectedMonth?.key] || [];
-  const historyList = [...baseHistory];
-
-  // Jika bulan yang dipilih adalah bulan berjalan dan sudah presensi hari ini, tambahkan ke paling atas
-  if (
-    selectedMonth?.isCurrentMonth &&
-    todayStatus.status !== 'NOT_CHECKED_IN' &&
-    todayStatus.checkInTime
-  ) {
-    const isLate = todayStatus.status === 'PRESENT_LATE';
-    const isTugasLuar = todayStatus.status === 'DUTY_OUTSIDE';
-    historyList.unshift({
-      id: 999,
-      tanggal: 'Hari Ini',
-      jam: todayStatus.checkInTime,
-      status: isLate ? 'TERLAMBAT' : 'HADIR',
-      keterangan: isTugasLuar
-        ? 'Tugas Luar Kantor'
-        : todayStatus.notes || (isLate ? 'Terlambat' : 'Tepat Waktu'),
-      metode: todayStatus.method || 'QR Code Kantor',
-      lokasi: 'Balai Desa Way Galih',
-    });
-  }
+  // Ambil data riwayat murni dari database backend (Anti-Mock)
+  const historyList = historyByMonth?.[selectedMonth?.key] || [];
 
   return (
     <div className="p-5 space-y-4 animate-in fade-in duration-200">

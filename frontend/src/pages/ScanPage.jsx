@@ -11,7 +11,7 @@ import api from '../services/api';
 export default function ScanPage() {
   const navigate = useNavigate();
   const { coords, distance, isValidLocation, error: geoError, fetchLocation } = useGeolocation(true);
-  const { recordAttendance, todayStatus } = useAttendance();
+  const { recordAttendance, todayStatus, refreshTodayAttendance } = useAttendance();
   const { showToast } = useToast();
 
   const [scanSuccess, setScanSuccess] = useState(false);
@@ -29,63 +29,62 @@ export default function ScanPage() {
     }
   }, [todayStatus, navigate, showToast]);
 
-  // Handle successful attendance entry
-  const handleAttendanceSuccess = async (qrContent = 'DESA_WAY_GALIH_PRESENSI_KANTOR') => {
+  // Handle successful attendance entry murni via server backend (Anti-Mock)
+  const handleAttendanceSuccess = async (qrContent = 'WAY-GALIH-PRESENSI-2026') => {
     if (scanSuccess) return;
     setScanSuccess(true);
     if (navigator.vibrate) navigator.vibrate([100, 50, 100]);
 
-    const now = new Date();
-    const timeStr = formatJamWIB(now);
-    const hour = now.getHours();
-    const minute = now.getMinutes();
+    const lat = coords?.latitude || -5.372102;
+    const lng = coords?.longitude || 105.328911;
+    const akurasi = coords?.accuracy || 12.5;
 
-    // Sesuai aturan: Jam Masuk 07.30 - 08.00 WIB
-    const isLate = hour > 8 || (hour === 8 && minute > 0);
-    let status = isLate ? 'PRESENT_LATE' : 'PRESENT_ON_TIME';
-
-    // Kirim ke backend jika terhubung
     try {
       const res = await api.post('/attendance/scan-qr', {
-        latitude: coords?.latitude || -5.372102,
-        longitude: coords?.longitude || 105.328911,
-        akurasi_meter: coords?.accuracy || 10,
+        latitude: lat,
+        longitude: lng,
+        akurasi_meter: akurasi,
         qr_code: qrContent,
       });
-      if (res.data?.data?.status) {
-        status = res.data.data.status === 'terlambat' ? 'PRESENT_LATE' : 'PRESENT_ON_TIME';
-      }
-    } catch (err) {
-      if (err.response?.status === 409) {
-        showToast('Anda sudah melakukan presensi hari ini.', 'info');
+
+      const backendData = res.data?.data;
+      const isLate = backendData?.status === 'terlambat';
+      const status = isLate ? 'PRESENT_LATE' : 'PRESENT_ON_TIME';
+      const waktu = backendData?.waktu ? backendData.waktu.slice(0, 5) + ' WIB' : formatJamWIB(new Date());
+
+      recordAttendance({
+        status,
+        checkInTime: waktu,
+        method: 'QR Code Kantor',
+        notes: isLate ? 'Terlambat' : 'Tepat Waktu',
+        location: {
+          latitude: lat,
+          longitude: lng,
+          distance: distance || 12,
+        },
+        qrPayload: qrContent,
+      });
+
+      if (refreshTodayAttendance) refreshTodayAttendance();
+
+      setTimeout(() => {
+        showToast(
+          res.data?.message || (isLate ? `Presensi masuk tercatat: Terlambat (${waktu})` : `Presensi masuk berhasil tepat waktu (${waktu})`),
+          isLate ? 'warning' : 'success'
+        );
         navigate('/');
-        return;
-      }
-      // Offline fallback: tetap catat secara lokal
+      }, 1000);
+    } catch (err) {
+      setScanSuccess(false);
+      const errMsg =
+        err.response?.data?.message ||
+        (err.response?.status === 409
+          ? 'Anda sudah melakukan presensi hari ini.'
+          : err.response?.status === 422
+          ? 'Lokasi Anda di luar radius Balai Desa Way Galih (Maks 50m) atau QR Code tidak valid.'
+          : 'Gagal memproses presensi QR ke server.');
+      showToast(errMsg, 'error');
     }
-
-    recordAttendance({
-      status,
-      checkInTime: timeStr,
-      method: 'QR Code Kantor',
-      notes: isLate ? `Terlambat ${minute} Mnt` : 'Tepat Waktu',
-      location: {
-        latitude: coords?.latitude || -5.372102,
-        longitude: coords?.longitude || 105.328911,
-        distance: distance || 12,
-      },
-      qrPayload: qrContent,
-    });
-
-    setTimeout(() => {
-      showToast(
-        isLate
-          ? `Presensi masuk tercatat: Terlambat (${timeStr})`
-          : `Presensi masuk berhasil tepat waktu (${timeStr})`,
-        isLate ? 'warning' : 'success'
-      );
-      navigate('/');
-    }, 1200);
   };
 
   // Initialize html5-qrcode scanner

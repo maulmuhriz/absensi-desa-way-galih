@@ -79,12 +79,12 @@ export default function PengajuanPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    if (!alasan.trim()) {
-      showToast('Wajib mengisi keterangan / alasan lengkap pengajuan', 'error');
+    if (!alasan.trim() || alasan.trim().length < 5) {
+      showToast('Wajib mengisi keterangan / alasan pengajuan (minimal 5 karakter)', 'error');
       return;
     }
 
-    if (!lampiran && selectedJenis === 'SAKIT') {
+    if (!lampiran && (selectedJenis === 'SAKIT' || selectedJenis === 'sakit')) {
       showToast('Pengajuan Sakit wajib melampirkan surat dokter', 'error');
       return;
     }
@@ -101,15 +101,17 @@ export default function PengajuanPage() {
         formData.append('lampiran', lampiran);
       }
 
-      await api.post('/pengajuan', formData, {
+      const res = await api.post('/pengajuan', formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
+
+      showToast(res.data?.message || 'Pengajuan ketidakhadiran berhasil dikirim! Menunggu persetujuan.', 'success');
+      navigate('/riwayat');
     } catch (err) {
-      // Offline fallback: tetap beri respon sukses untuk uji coba
+      const errMsg = err.response?.data?.message || 'Gagal mengirim permohonan pengajuan ke server.';
+      showToast(errMsg, 'error');
     } finally {
       setSubmitting(false);
-      showToast('Pengajuan ketidakhadiran berhasil dikirim! Menunggu persetujuan Sekdes/Kades.', 'success');
-      navigate('/riwayat');
     }
   };
 
