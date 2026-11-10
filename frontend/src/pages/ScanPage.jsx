@@ -13,7 +13,7 @@ export default function ScanPage() {
   const navigate = useNavigate();
   const { hasRole } = useAuth();
   const { coords, distance, isValidLocation, loading: geoLoading, error: geoError, office, fetchLocation } = useGeolocation(true, true);
-  const { recordAttendance, todayStatus, refreshTodayAttendance, resetTodayAttendance } = useAttendance();
+  const { recordAttendance, todayStatus, refreshTodayAttendance } = useAttendance();
   const { showToast } = useToast();
 
   const [scanSuccess, setScanSuccess] = useState(false);
@@ -21,7 +21,6 @@ export default function ScanPage() {
   const [cameraError, setCameraError] = useState(null);
   const [isScanning, setIsScanning] = useState(false);
   const [calibrating, setCalibrating] = useState(false);
-  const [resetting, setResetting] = useState(false);
 
   const scannerRef = useRef(null);
   const coordsRef = useRef(coords);
@@ -35,21 +34,6 @@ export default function ScanPage() {
   useEffect(() => {
     officeRef.current = office;
   }, [office]);
-
-  // Reset status presensi hari ini untuk uji coba berulang
-  const handleResetToday = async () => {
-    setResetting(true);
-    try {
-      await api.post('/attendance/reset-today');
-      if (resetTodayAttendance) resetTodayAttendance();
-      showToast('Status presensi hari ini berhasil direset!', 'success');
-    } catch {
-      if (resetTodayAttendance) resetTodayAttendance();
-      showToast('Presensi lokal direset.', 'info');
-    } finally {
-      setResetting(false);
-    }
-  };
 
   // Handle successful attendance entry murni via server backend (Tanpa mock / fallback seed)
   const handleAttendanceSuccess = async (qrContent = 'WAY-GALIH-PRESENSI-2026') => {
@@ -248,7 +232,7 @@ export default function ScanPage() {
           </span>
         </div>
       ) : todayStatus.status !== 'NOT_CHECKED_IN' ? (
-        <div className="absolute top-5 left-4 right-4 z-50 flex items-center justify-between gap-2 py-2 px-4 bg-emerald-950/90 border border-emerald-500/60 text-white rounded-2xl shadow-xl backdrop-blur-md animate-in slide-in-from-top duration-300">
+        <div className="absolute top-5 left-4 right-4 z-50 flex items-center justify-between gap-2 py-2.5 px-4 bg-emerald-950/90 border border-emerald-500/60 text-white rounded-2xl shadow-xl backdrop-blur-md animate-in slide-in-from-top duration-300">
           <div className="flex items-center gap-2 text-xs">
             <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
             <span className="font-semibold text-emerald-100">
@@ -257,11 +241,10 @@ export default function ScanPage() {
           </div>
           <button
             type="button"
-            onClick={handleResetToday}
-            disabled={resetting}
-            className="px-2.5 py-1 bg-amber-400 hover:bg-amber-300 active:scale-95 text-slate-950 font-bold rounded-xl text-[10px] cursor-pointer shrink-0 disabled:opacity-50 transition-all"
+            onClick={() => navigate('/')}
+            className="px-3 py-1 bg-white/20 hover:bg-white/30 active:scale-95 text-white font-bold rounded-xl text-[10px] cursor-pointer shrink-0 transition-all"
           >
-            {resetting ? 'Mereset...' : 'Uji Ulang'}
+            Kembali
           </button>
         </div>
       ) : null}

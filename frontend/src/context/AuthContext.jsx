@@ -1,37 +1,7 @@
-import { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { createContext, useContext, useState, useEffect } from 'react';
 import api from '../services/api';
 
 const AuthContext = createContext(null);
-
-export const MOCK_ACCOUNTS = [
-  {
-    id: 1,
-    name: 'Ohyul',
-    email: 'kades@desawaygalih.id',
-    unitKerja: 'Pemerintah Desa Way Galih',
-    roles: ['Admin', 'Pegawai'],
-    status: 'Aktif',
-    avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
-  },
-  {
-    id: 2,
-    name: 'Sekretaris Desa (Sekdes)',
-    email: 'sekdes@desawaygalih.id',
-    unitKerja: 'Pemerintah Desa Way Galih',
-    roles: ['Admin', 'Pegawai'],
-    status: 'Aktif',
-    avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80',
-  },
-  {
-    id: 3,
-    name: 'Budi Santoso',
-    email: 'budi.santoso@desawaygalih.id',
-    unitKerja: 'Pemerintah Desa Way Galih',
-    roles: ['Pegawai'],
-    status: 'Aktif',
-    avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150&auto=format&fit=crop&q=80',
-  },
-];
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => {
@@ -47,16 +17,10 @@ export function AuthProvider({ children }) {
       const token = localStorage.getItem('token') || localStorage.getItem('auth_token');
       if (token) {
         try {
-          if (token.startsWith('mock_token_')) {
-            // Mock token persists locally
-            const saved = localStorage.getItem('auth_user');
-            if (saved) setUser(JSON.parse(saved));
-          } else {
-            const res = await api.get('/user');
-            const userData = res.data.data || res.data;
-            setUser(userData);
-            localStorage.setItem('auth_user', JSON.stringify(userData));
-          }
+          const res = await api.get('/user');
+          const userData = res.data.data || res.data;
+          setUser(userData);
+          localStorage.setItem('auth_user', JSON.stringify(userData));
         } catch {
           localStorage.removeItem('token');
           localStorage.removeItem('auth_token');
@@ -107,39 +71,10 @@ export function AuthProvider({ children }) {
     }
   };
 
-  // Mock / Dev Login for testing (Menghubungkan ke POST /api/auth/dev-login jika backend aktif)
-  const simulateLogin = useCallback(async (type = 'kades') => {
-    setAuthError(null);
-
-    let email = 'kades@desawaygalih.id';
-    if (type === 'sekdes') email = 'sekdes@desawaygalih.id';
-    if (type === 'pegawai') email = 'budi.santoso@desawaygalih.id';
-
-    try {
-      const res = await api.post('/auth/dev-login', { email });
-      const { token, user: userData } = res.data;
-      localStorage.setItem('token', token);
-      localStorage.setItem('auth_token', token);
-      localStorage.setItem('auth_user', JSON.stringify(userData));
-      setUser(userData);
-      return { success: true, user: userData };
-    } catch {
-      let targetUser = MOCK_ACCOUNTS[0]; // Kades default
-      if (type === 'sekdes') targetUser = MOCK_ACCOUNTS[1];
-      if (type === 'pegawai') targetUser = MOCK_ACCOUNTS[2];
-
-      localStorage.setItem('token', `mock_token_${targetUser.id}`);
-      localStorage.setItem('auth_token', `mock_token_${targetUser.id}`);
-      localStorage.setItem('auth_user', JSON.stringify(targetUser));
-      setUser(targetUser);
-      return { success: true, user: targetUser };
-    }
-  }, []);
-
   const logout = async () => {
     try {
       const token = localStorage.getItem('token') || localStorage.getItem('auth_token');
-      if (token && !token.startsWith('mock_token_')) {
+      if (token) {
         await api.post('/auth/logout');
       }
     } catch {
@@ -170,7 +105,6 @@ export function AuthProvider({ children }) {
         clearAuthError,
         isAuthenticated: !!user,
         loginWithGoogle,
-        simulateLogin,
         logout,
         hasRole,
       }}
@@ -187,3 +121,4 @@ export function useAuth() {
   }
   return context;
 }
+

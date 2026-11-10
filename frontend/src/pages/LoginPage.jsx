@@ -8,7 +8,7 @@ import ContactSekdesModal from '../components/ui/ContactSekdesModal';
 import WhitelistRejectionModal from '../components/ui/WhitelistRejectionModal';
 
 export default function LoginPage() {
-  const { user, loginWithGoogle, simulateLogin, authError, clearAuthError, loading } = useAuth();
+  const { user, loginWithGoogle, authError, clearAuthError, loading } = useAuth();
   const { showToast } = useToast();
   const navigate = useNavigate();
 
@@ -43,20 +43,12 @@ export default function LoginPage() {
   const handleGoogleLogin = () => {
     const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
     if (!clientId) {
-      handleSimulatedLogin('kades');
+      showToast('Konfigurasi VITE_GOOGLE_CLIENT_ID belum disetel di environment produksi.', 'error');
       return;
     }
     const redirectUri = encodeURIComponent(window.location.origin + '/login');
     const nonce = Math.random().toString(36).substring(2);
     window.location.href = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${clientId}&redirect_uri=${redirectUri}&response_type=id_token&scope=openid%20email%20profile&nonce=${nonce}`;
-  };
-
-  const handleSimulatedLogin = (roleType) => {
-    const res = simulateLogin(roleType);
-    if (res.success) {
-      showToast(`Selamat datang, ${res.user.name}!`, 'success');
-      navigate('/');
-    }
   };
 
   return (

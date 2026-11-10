@@ -59,6 +59,8 @@ export default function TugasLuarPage() {
   const [activeCamera, setActiveCamera] = useState(null);
   const [cameraStream, setCameraStream] = useState(null);
   const videoRef = useRef(null);
+  const fileInputDepanRef = useRef(null);
+  const fileInputBelakangRef = useRef(null);
 
   // Check if user already attended today with Tugas Luar
   useEffect(() => {
@@ -67,6 +69,53 @@ export default function TugasLuarPage() {
       navigate('/');
     }
   }, [todayStatus, navigate, showToast]);
+
+  // Handle image uploaded via file picker fallback
+  const handleFileChange = (e, type) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = img.width || 800;
+        canvas.height = img.height || 600;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+        // Apply dark bottom gradient for watermark readability
+        const grad = ctx.createLinearGradient(0, canvas.height - 120, 0, canvas.height);
+        grad.addColorStop(0, 'rgba(0,0,0,0)');
+        grad.addColorStop(1, 'rgba(0,0,0,0.85)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, canvas.height - 120, canvas.width, 120);
+
+        // Stamp Watermark text
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 20px sans-serif';
+        const tag = type === 'depan' ? 'WAY GALIH - PRESENSI TUGAS LUAR' : districtName;
+        ctx.fillText(tag, 20, canvas.height - 50);
+
+        ctx.font = '14px monospace';
+        const lat = coords?.latitude ? coords.latitude.toFixed(6) : '-';
+        const lon = coords?.longitude ? coords.longitude.toFixed(6) : '-';
+        const akurasiM = coords?.accuracy ? `(±${coords.accuracy.toFixed(1)}m)` : '';
+        const info = `${dateString} ${timeString} • ${lat}, ${lon} ${akurasiM}`;
+        ctx.fillText(info, 20, canvas.height - 20);
+
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+        if (type === 'depan') {
+          setFotoDepan(dataUrl);
+        } else {
+          setFotoBelakang(dataUrl);
+        }
+      };
+      img.src = event.target.result;
+    };
+    reader.readAsDataURL(file);
+  };
 
   // Start live camera stream
   const openCamera = async (type) => {
@@ -85,10 +134,14 @@ export default function TugasLuarPage() {
         videoRef.current.srcObject = stream;
       }
     } catch {
-      // Fallback: If camera access is denied or not supported, provide preset mock photo
-      showToast('Kamera tidak dapat diakses langsung. Menggunakan simulasi tangkapan.', 'info');
-      captureSimulatedPhoto(type);
+      // Fallback: If camera access is denied or not supported, provide file / native camera picker
+      showToast('Kamera browser tidak terbuka. Silakan pilih foto / gunakan kamera perangkat.', 'info');
       setActiveCamera(null);
+      if (type === 'depan' && fileInputDepanRef.current) {
+        fileInputDepanRef.current.click();
+      } else if (type === 'belakang' && fileInputBelakangRef.current) {
+        fileInputBelakangRef.current.click();
+      }
     }
   };
 
@@ -126,8 +179,8 @@ export default function TugasLuarPage() {
     ctx.fillText(tag, 16, canvas.height - 40);
 
     ctx.font = '12px monospace';
-    const lat = coords?.latitude ? coords.latitude.toFixed(6) : '-5.372102';
-    const lon = coords?.longitude ? coords.longitude.toFixed(6) : '105.328911';
+    const lat = coords?.latitude ? coords.latitude.toFixed(6) : '-';
+    const lon = coords?.longitude ? coords.longitude.toFixed(6) : '-';
     const akurasiM = coords?.accuracy ? `(±${coords.accuracy.toFixed(1)}m)` : '';
     const info = `${dateString} ${timeString} • ${lat}, ${lon} ${akurasiM}`;
     ctx.fillText(info, 16, canvas.height - 18);
@@ -141,27 +194,6 @@ export default function TugasLuarPage() {
     }
 
     closeCamera();
-  };
-
-  // Fallback simulated photo with precise mockup overlays
-  const captureSimulatedPhoto = (type) => {
-    const lat = coords?.latitude?.toFixed(6) || '-5.372102';
-    const lon = coords?.longitude?.toFixed(6) || '105.328911';
-
-    // Mock realistic activity photos with watermark
-    if (type === 'depan') {
-      setFotoDepan({
-        url: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=600&auto=format&fit=crop&q=80',
-        title: 'WAY GALIH - PRESENSI TUGAS LUAR',
-        meta: `24/10/2026 ${timeString} • ${lat}, ${lon}`,
-      });
-    } else {
-      setFotoBelakang({
-        url: 'https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?w=600&auto=format&fit=crop&q=80',
-        title: districtName,
-        meta: `24/10/2026 ${timeString} • Arah 142° SE • Akurasi 4.8m`,
-      });
-    }
   };
 
   const handleSubmit = async (e) => {
@@ -223,8 +255,8 @@ export default function TugasLuarPage() {
         notes: keterangan.slice(0, 45) + (keterangan.length > 45 ? '...' : ''),
         dutyDetails: {
           keterangan,
-          latitude: coords?.latitude || -5.372102,
-          longitude: coords?.longitude || 105.328911,
+          latitude: coords?.latitude || null,
+          longitude: coords?.longitude || null,
           submittedAt: new Date().toISOString(),
         },
       });
@@ -326,7 +358,7 @@ export default function TugasLuarPage() {
                 </p>
                 <p className="text-[10px] font-mono opacity-90">
                   {typeof fotoDepan === 'string'
-                    ? `${dateString} • ${coords?.latitude ? `${coords.latitude.toFixed(6)}, ${coords.longitude.toFixed(6)} (±${coords?.accuracy ? coords.accuracy.toFixed(1) + 'm' : '10m'})` : '-5.372102, 105.328911'}`
+                    ? `${dateString} • ${coords?.latitude ? `${coords.latitude.toFixed(6)}, ${coords.longitude.toFixed(6)} (±${coords?.accuracy ? coords.accuracy.toFixed(1) + 'm' : '10m'})` : 'Mendeteksi GPS...'}`
                     : fotoDepan.meta}
                 </p>
               </div>
@@ -381,7 +413,7 @@ export default function TugasLuarPage() {
                 </p>
                 <p className="text-[10px] font-mono opacity-90">
                   {typeof fotoBelakang === 'string'
-                    ? `${dateString} • ${coords?.latitude ? `${coords.latitude.toFixed(6)}, ${coords.longitude.toFixed(6)} (±${coords?.accuracy ? coords.accuracy.toFixed(1) + 'm' : '10m'})` : '-5.372102, 105.328911'}`
+                    ? `${dateString} • ${coords?.latitude ? `${coords.latitude.toFixed(6)}, ${coords.longitude.toFixed(6)} (±${coords?.accuracy ? coords.accuracy.toFixed(1) + 'm' : '10m'})` : 'Mendeteksi GPS...'}`
                     : fotoBelakang.meta}
                 </p>
               </div>
@@ -439,6 +471,24 @@ export default function TugasLuarPage() {
             Data presensi penugasan luar ini akan langsung tercatat pada Sistem Informasi Manajemen Aparatur Desa Way Galih beserta log GPS dan foto geotagging terenkripsi.
           </p>
         </div>
+
+        {/* Hidden native camera / file pickers */}
+        <input
+          type="file"
+          ref={fileInputDepanRef}
+          accept="image/*"
+          capture="user"
+          className="hidden"
+          onChange={(e) => handleFileChange(e, 'depan')}
+        />
+        <input
+          type="file"
+          ref={fileInputBelakangRef}
+          accept="image/*"
+          capture="environment"
+          className="hidden"
+          onChange={(e) => handleFileChange(e, 'belakang')}
+        />
 
         {/* SUBMIT ACTIONS (Mockup Hal 16) */}
         <div className="space-y-2 pt-2">

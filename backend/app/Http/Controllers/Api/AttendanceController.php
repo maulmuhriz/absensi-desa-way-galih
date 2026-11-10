@@ -59,11 +59,8 @@ class AttendanceController extends Controller
             ], 422);
         }
 
-        // 2. Cek apakah sudah pernah presensi QR hari ini (dukung force_retest untuk pengujian)
-        $isLocalDev = config('app.debug') || app()->environment('local');
-        $forceRetest = $request->boolean('force_retest');
-
-        if ($this->attendanceService->hasAttendedToday($user->id, 'qr', $today) && !($isLocalDev && $forceRetest)) {
+        // 2. Cek apakah sudah pernah presensi QR hari ini
+        if ($this->attendanceService->hasAttendedToday($user->id, 'qr', $today)) {
             $this->attendanceService->logAttempt(
                 userId: $user->id,
                 lokasiKantorId: $office->id,
@@ -81,14 +78,6 @@ class AttendanceController extends Controller
                 'success' => false,
                 'message' => 'Anda sudah melakukan presensi QR hari ini.',
             ], 409);
-        }
-
-        // Jika force_retest diizinkan, hapus record presensi hari ini terlebih dahulu agar terupdate bersih
-        if ($isLocalDev && $forceRetest) {
-            Absensi::where('user_id', $user->id)
-                ->where('tanggal', $today)
-                ->where('metode', 'qr')
-                ->delete();
         }
 
         // 3. Validasi QR Code kantor
@@ -432,25 +421,6 @@ class AttendanceController extends Controller
             'periode' => sprintf('%04d-%02d', $tahun, $bulan),
             'rekap' => $rekap,
             'data' => $items,
-        ]);
-    }
-
-    /**
-     * Reset presensi hari ini untuk akun aktif (Khusus testing & evaluasi).
-     * Endpoint: POST /api/attendance/reset-today
-     */
-    public function resetToday(\Illuminate\Http\Request $request): JsonResponse
-    {
-        $user = $request->user();
-        $today = Carbon::today()->toDateString();
-
-        Absensi::where('user_id', $user->id)
-            ->where('tanggal', $today)
-            ->delete();
-
-        return response()->json([
-            'success' => true,
-            'message' => 'Status presensi hari ini berhasil direset untuk pengujian.',
         ]);
     }
 }
