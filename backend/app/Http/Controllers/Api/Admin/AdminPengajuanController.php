@@ -71,7 +71,9 @@ class AdminPengajuanController extends Controller
         $items = collect($paginator->items())->map(function ($p) {
             $lampiranUrl = null;
             if ($p->lampiran_path) {
-                $lampiranUrl = Storage::disk('public')->url($p->lampiran_path);
+                $lampiranUrl = str_starts_with($p->lampiran_path, 'http')
+                    ? $p->lampiran_path
+                    : Storage::disk('public')->url($p->lampiran_path);
             }
             $p->url_lampiran = $lampiranUrl;
             return $p;

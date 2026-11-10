@@ -8,6 +8,7 @@ use App\Http\Requests\Attendance\TugasLuarRequest;
 use App\Models\Absensi;
 use App\Models\FotoTugasLuar;
 use App\Services\AttendanceService;
+use App\Services\CloudinaryService;
 use App\Services\GeofencingService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
@@ -250,18 +251,18 @@ class AttendanceController extends Controller
             foreach ($photoFields as $field => $tipe) {
                 if ($request->hasFile($field)) {
                     $file = $request->file($field);
-                    $path = $file->store('tugas_luar/' . $today, 'public');
+                    $uploadRes = CloudinaryService::upload($file, 'tugas_luar/' . $today);
 
                     $foto = FotoTugasLuar::create([
                         'absensi_id' => $absensi->id,
                         'tipe_foto' => $tipe,
-                        'file_path' => $path,
+                        'file_path' => $uploadRes['path'],
                     ]);
 
                     $savedPhotos[] = [
                         'id' => $foto->id,
                         'tipe' => $tipe,
-                        'url' => Storage::disk('public')->url($path),
+                        'url' => $uploadRes['url'],
                     ];
                 }
             }
@@ -319,7 +320,7 @@ class AttendanceController extends Controller
                     'foto' => $tugasLuar->fotoTugasLuar->map(fn($f) => [
                         'id' => $f->id,
                         'tipe' => $f->tipe_foto,
-                        'url' => Storage::disk('public')->url($f->file_path),
+                        'url' => str_starts_with($f->file_path, 'http') ? $f->file_path : Storage::disk('public')->url($f->file_path),
                     ]),
                 ] : null,
             ],
@@ -378,7 +379,7 @@ class AttendanceController extends Controller
                 'foto' => $item->fotoTugasLuar->map(fn($f) => [
                     'id' => $f->id,
                     'tipe' => $f->tipe_foto,
-                    'url' => Storage::disk('public')->url($f->file_path),
+                    'url' => str_starts_with($f->file_path, 'http') ? $f->file_path : Storage::disk('public')->url($f->file_path),
                 ]),
             ];
         });

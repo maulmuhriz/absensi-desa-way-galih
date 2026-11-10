@@ -94,7 +94,8 @@ class AdminDashboardController extends Controller
                 return [
                     'id' => $f->id,
                     'tipe' => $f->tipe_foto,
-                    'url' => Storage::disk('public')->url($f->file_path),
+                    'file_path' => $f->file_path,
+                    'url' => str_starts_with($f->file_path, 'http') ? $f->file_path : Storage::disk('public')->url($f->file_path),
                 ];
             });
 

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\Pengajuan;
+use App\Services\CloudinaryService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -22,7 +23,9 @@ class PengajuanController extends Controller
             ->orderBy('created_at', 'desc')
             ->get()
             ->map(function ($item) {
-                $item->url_lampiran = $item->lampiran_path ? Storage::disk('public')->url($item->lampiran_path) : null;
+                $item->url_lampiran = $item->lampiran_path
+                    ? (str_starts_with($item->lampiran_path, 'http') ? $item->lampiran_path : Storage::disk('public')->url($item->lampiran_path))
+                    : null;
                 return $item;
             });
 
@@ -68,7 +71,8 @@ class PengajuanController extends Controller
 
         $lampiranPath = null;
         if ($request->hasFile('lampiran')) {
-            $lampiranPath = $request->file('lampiran')->store('lampiran_pengajuan', 'public');
+            $uploadRes = CloudinaryService::upload($request->file('lampiran'), 'lampiran_pengajuan');
+            $lampiranPath = $uploadRes['path'];
         }
 
         $pengajuan = Pengajuan::create([
