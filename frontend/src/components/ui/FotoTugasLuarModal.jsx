@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { X, ExternalLink, Image as ImageIcon, MapPin, Clock, User, Download } from 'lucide-react';
+import { X, ExternalLink, Image as ImageIcon, MapPin, Clock, Camera } from 'lucide-react';
 import { getFullStorageUrl } from '../../utils/url';
 
 export default function FotoTugasLuarModal({ isOpen, onClose, data }) {
   const [selectedPhotoIndex, setSelectedPhotoIndex] = useState(0);
+  const [failedImages, setFailedImages] = useState({});
 
   if (!isOpen || !data) return null;
 
@@ -20,16 +21,20 @@ export default function FotoTugasLuarModal({ isOpen, onClose, data }) {
     });
   }
 
-  // Also include foto_selfie_url if provided
+  // Also include foto_selfie_url if provided and not duplicated
   if (data.foto_selfie_url) {
-    photos.push({
-      id: 'selfie',
-      tipe: 'Foto Selfie Presensi',
-      url: getFullStorageUrl(data.foto_selfie_url),
-    });
+    const selfieUrl = getFullStorageUrl(data.foto_selfie_url);
+    if (!photos.some((p) => p.url === selfieUrl)) {
+      photos.push({
+        id: 'selfie',
+        tipe: 'Foto Selfie Presensi',
+        url: selfieUrl,
+      });
+    }
   }
 
   const activePhoto = photos[selectedPhotoIndex] || photos[0];
+  const isCurrentFailed = activePhoto ? failedImages[activePhoto.url] : false;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-900/80 backdrop-blur-xs animate-in fade-in duration-200">
@@ -89,15 +94,26 @@ export default function FotoTugasLuarModal({ isOpen, onClose, data }) {
             <div className="space-y-3">
               {/* Main Photo Display */}
               <div className="relative rounded-2xl overflow-hidden bg-slate-950 flex items-center justify-center min-h-[300px] max-h-[460px] border border-slate-200 group">
-                <img
-                  src={activePhoto.url}
-                  alt={activePhoto.tipe}
-                  className="w-full h-auto max-h-[440px] object-contain"
-                  onError={(e) => {
-                    e.target.onerror = null;
-                    e.target.src = 'https://placehold.co/600x400/png?text=Foto+Tidak+Ditemukan';
-                  }}
-                />
+                {!isCurrentFailed ? (
+                  <img
+                    src={activePhoto.url}
+                    alt={activePhoto.tipe}
+                    className="w-full h-auto max-h-[440px] object-contain"
+                    onError={() => {
+                      setFailedImages((prev) => ({ ...prev, [activePhoto.url]: true }));
+                    }}
+                  />
+                ) : (
+                  <div className="p-8 text-center text-white space-y-2">
+                    <Camera className="w-12 h-12 text-slate-500 mx-auto stroke-1" />
+                    <p className="text-xs font-semibold text-slate-300">
+                      Gambar belum dapat dimuat dari URL penyimpanan.
+                    </p>
+                    <p className="text-[11px] font-mono text-slate-400 break-all max-w-md mx-auto">
+                      {activePhoto.url}
+                    </p>
+                  </div>
+                )}
                 
                 {/* Photo Tag Badge */}
                 <div className="absolute top-3 left-3 px-3 py-1 rounded-lg bg-black/60 backdrop-blur-xs text-white text-[11px] font-semibold border border-white/10">
@@ -109,7 +125,7 @@ export default function FotoTugasLuarModal({ isOpen, onClose, data }) {
                   type="button"
                   onClick={() => window.open(activePhoto.url, '_blank')}
                   className="absolute top-3 right-3 p-2 rounded-lg bg-black/60 hover:bg-black/80 backdrop-blur-xs text-white text-xs font-semibold transition-all cursor-pointer shadow-md border border-white/10"
-                  title="Buka gambar ukuran penuh di tab baru"
+                  title="Buka berkas di tab baru"
                 >
                   <ExternalLink className="w-4 h-4" />
                 </button>
@@ -118,24 +134,37 @@ export default function FotoTugasLuarModal({ isOpen, onClose, data }) {
               {/* Thumbnails Row if more than 1 photo */}
               {photos.length > 1 && (
                 <div className="flex items-center gap-2 overflow-x-auto pb-1">
-                  {photos.map((item, idx) => (
-                    <button
-                      key={item.id || idx}
-                      type="button"
-                      onClick={() => setSelectedPhotoIndex(idx)}
-                      className={`relative w-16 h-16 rounded-xl overflow-hidden shrink-0 border-2 transition-all cursor-pointer ${
-                        selectedPhotoIndex === idx
-                          ? 'border-[#006338] ring-2 ring-[#006338]/20 scale-102'
-                          : 'border-slate-200 opacity-60 hover:opacity-100'
-                      }`}
-                    >
-                      <img
-                        src={item.url}
-                        alt={`Thumbnail ${idx + 1}`}
-                        className="w-full h-full object-cover"
-                      />
-                    </button>
-                  ))}
+                  {photos.map((item, idx) => {
+                    const isFailed = failedImages[item.url];
+                    return (
+                      <button
+                        key={item.id || idx}
+                        type="button"
+                        onClick={() => setSelectedPhotoIndex(idx)}
+                        className={`relative w-16 h-16 rounded-xl overflow-hidden shrink-0 border-2 transition-all cursor-pointer bg-slate-800 flex items-center justify-center ${
+                          selectedPhotoIndex === idx
+                            ? 'border-[#006338] ring-2 ring-[#006338]/20 scale-102'
+                            : 'border-slate-200 opacity-70 hover:opacity-100'
+                        }`}
+                      >
+                        {!isFailed ? (
+                          <img
+                            src={item.url}
+                            alt=""
+                            className="w-full h-full object-cover"
+                            onError={() => {
+                              setFailedImages((prev) => ({ ...prev, [item.url]: true }));
+                            }}
+                          />
+                        ) : (
+                          <div className="flex flex-col items-center justify-center text-slate-400 text-[10px]">
+                            <Camera className="w-5 h-5 text-slate-400" />
+                            <span className="font-bold mt-0.5">#{idx + 1}</span>
+                          </div>
+                        )}
+                      </button>
+                    );
+                  })}
                 </div>
               )}
             </div>
