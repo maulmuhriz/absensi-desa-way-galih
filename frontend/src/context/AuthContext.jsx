@@ -44,7 +44,7 @@ export function AuthProvider({ children }) {
   // Initialize and verify existing token
   useEffect(() => {
     const initAuth = async () => {
-      const token = localStorage.getItem('auth_token');
+      const token = localStorage.getItem('token') || localStorage.getItem('auth_token');
       if (token) {
         try {
           if (token.startsWith('mock_token_')) {
@@ -58,6 +58,7 @@ export function AuthProvider({ children }) {
             localStorage.setItem('auth_user', JSON.stringify(userData));
           }
         } catch {
+          localStorage.removeItem('token');
           localStorage.removeItem('auth_token');
           localStorage.removeItem('auth_user');
           setUser(null);
@@ -76,6 +77,7 @@ export function AuthProvider({ children }) {
     try {
       const res = await api.post('/auth/google', { credential });
       const { token, user: userData } = res.data;
+      localStorage.setItem('token', token);
       localStorage.setItem('auth_token', token);
       localStorage.setItem('auth_user', JSON.stringify(userData));
       setUser(userData);
@@ -105,51 +107,45 @@ export function AuthProvider({ children }) {
     }
   };
 
-  // Mock Login Simulation for UI/UX testing & offline demos
-  const simulateLogin = useCallback((type = 'kades') => {
+  // Mock / Dev Login for testing (Menghubungkan ke POST /api/auth/dev-login jika backend aktif)
+  const simulateLogin = useCallback(async (type = 'kades') => {
     setAuthError(null);
 
-    if (type === 'unwhitelisted') {
-      const err = {
-        type: 'WHITELIST_DENIED',
-        email: 'user.luar@gmail.com',
-        message:
-          'Email user.luar@gmail.com tidak terdaftar dalam whitelist resmi Pemerintah Desa Way Galih.',
-      };
-      setAuthError(err);
-      return { success: false, ...err };
+    let email = 'kades@desawaygalih.id';
+    if (type === 'sekdes') email = 'sekdes@desawaygalih.id';
+    if (type === 'pegawai') email = 'budi.santoso@desawaygalih.id';
+
+    try {
+      const res = await api.post('/auth/dev-login', { email });
+      const { token, user: userData } = res.data;
+      localStorage.setItem('token', token);
+      localStorage.setItem('auth_token', token);
+      localStorage.setItem('auth_user', JSON.stringify(userData));
+      setUser(userData);
+      return { success: true, user: userData };
+    } catch {
+      let targetUser = MOCK_ACCOUNTS[0]; // Kades default
+      if (type === 'sekdes') targetUser = MOCK_ACCOUNTS[1];
+      if (type === 'pegawai') targetUser = MOCK_ACCOUNTS[2];
+
+      localStorage.setItem('token', `mock_token_${targetUser.id}`);
+      localStorage.setItem('auth_token', `mock_token_${targetUser.id}`);
+      localStorage.setItem('auth_user', JSON.stringify(targetUser));
+      setUser(targetUser);
+      return { success: true, user: targetUser };
     }
-
-    if (type === 'disabled') {
-      const err = {
-        type: 'ACCOUNT_DISABLED',
-        email: 'pegawai.nonaktif@desawaygalih.id',
-        message:
-          'Akses akun Anda telah dinonaktifkan oleh Administrator Desa Way Galih.',
-      };
-      setAuthError(err);
-      return { success: false, ...err };
-    }
-
-    let targetUser = MOCK_ACCOUNTS[0]; // Kades default
-    if (type === 'sekdes') targetUser = MOCK_ACCOUNTS[1];
-    if (type === 'pegawai') targetUser = MOCK_ACCOUNTS[2];
-
-    localStorage.setItem('auth_token', `mock_token_${targetUser.id}`);
-    localStorage.setItem('auth_user', JSON.stringify(targetUser));
-    setUser(targetUser);
-    return { success: true, user: targetUser };
   }, []);
 
   const logout = async () => {
     try {
-      const token = localStorage.getItem('auth_token');
+      const token = localStorage.getItem('token') || localStorage.getItem('auth_token');
       if (token && !token.startsWith('mock_token_')) {
         await api.post('/auth/logout');
       }
     } catch {
       // Ignore network failures on logout
     } finally {
+      localStorage.removeItem('token');
       localStorage.removeItem('auth_token');
       localStorage.removeItem('auth_user');
       setUser(null);

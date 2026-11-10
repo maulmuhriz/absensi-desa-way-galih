@@ -165,37 +165,48 @@ export function AttendanceProvider({ children }) {
   // Periode dinamis (misal: "Periode 01–06 November" atau "Belum ada Riwayat Absensi" jika belum dilalui)
   const currentPeriodText = formatTeksPeriode(selectedMonth);
 
-  // Fetch status presensi hari ini dari server jika backend tersedia
+  // Fetch status presensi hari ini dari server backend murni
   const refreshTodayAttendance = useCallback(async () => {
     if (!user) return;
     setLoading(true);
     try {
       const res = await api.get('/attendance/today');
       const data = res.data?.data;
-      if (data && data.has_attended) {
-        let status = 'NOT_CHECKED_IN';
-        let checkInTime = null;
-        let method = null;
-        let notes = null;
+      if (data) {
+        if (data.has_attended) {
+          let status = 'NOT_CHECKED_IN';
+          let checkInTime = null;
+          let method = null;
+          let notes = null;
 
-        if (data.scan_qr) {
-          status = data.scan_qr.status === 'terlambat' ? 'PRESENT_LATE' : 'PRESENT_ON_TIME';
-          checkInTime = data.scan_qr.waktu ? data.scan_qr.waktu.slice(0, 5) + ' WIB' : null;
-          method = 'QR Code Kantor';
-          notes = data.scan_qr.status === 'terlambat' ? 'Terlambat' : 'Tepat Waktu';
-        } else if (data.tugas_luar) {
-          status = 'DUTY_OUTSIDE';
-          checkInTime = data.tugas_luar.waktu ? data.tugas_luar.waktu.slice(0, 5) + ' WIB' : null;
-          method = 'Tugas Luar Kantor';
-          notes = 'Tugas Luar';
+          if (data.scan_qr) {
+            status = data.scan_qr.status === 'terlambat' ? 'PRESENT_LATE' : 'PRESENT_ON_TIME';
+            checkInTime = data.scan_qr.waktu ? data.scan_qr.waktu.slice(0, 5) + ' WIB' : null;
+            method = 'QR Code Kantor';
+            notes = data.scan_qr.status === 'terlambat' ? 'Terlambat' : 'Tepat Waktu';
+          } else if (data.tugas_luar) {
+            status = 'DUTY_OUTSIDE';
+            checkInTime = data.tugas_luar.waktu ? data.tugas_luar.waktu.slice(0, 5) + ' WIB' : null;
+            method = 'Tugas Luar Kantor';
+            notes = 'Tugas Luar';
+          }
+
+          const formatted = { status, checkInTime, method, notes };
+          setTodayStatus(formatted);
+          localStorage.setItem('today_attendance', JSON.stringify(formatted));
+        } else {
+          const initial = {
+            status: 'NOT_CHECKED_IN',
+            checkInTime: null,
+            method: null,
+            notes: null,
+          };
+          setTodayStatus(initial);
+          localStorage.setItem('today_attendance', JSON.stringify(initial));
         }
-
-        const formatted = { status, checkInTime, method, notes };
-        setTodayStatus(formatted);
-        localStorage.setItem('today_attendance', JSON.stringify(formatted));
       }
     } catch {
-      // Offline fallback: keep current local state
+      // Offline fallback: pertahankan state yang ada
     } finally {
       setLoading(false);
     }
@@ -219,22 +230,20 @@ export function AttendanceProvider({ children }) {
           setMonthlyRecaps((prev) => ({
             ...prev,
             [monthObj.key]: {
-              totalHadir: rekap.totalHadir ?? prev[monthObj.key]?.totalHadir ?? 0,
-              totalTerlambat: rekap.totalTerlambat ?? prev[monthObj.key]?.totalTerlambat ?? 0,
-              totalTugasLuar: rekap.totalTugasLuar ?? prev[monthObj.key]?.totalTugasLuar ?? 0,
-              totalIzinCuti: prev[monthObj.key]?.totalIzinCuti ?? 0,
+              totalHadir: rekap.totalHadir ?? 0,
+              totalTerlambat: rekap.totalTerlambat ?? 0,
+              totalTugasLuar: rekap.totalTugasLuar ?? 0,
+              totalIzinCuti: rekap.totalIzinCuti ?? prev[monthObj.key]?.totalIzinCuti ?? 0,
             },
           }));
         }
-        if (Array.isArray(data)) {
-          setHistoryByMonth((prev) => ({
-            ...prev,
-            [monthObj.key]: data,
-          }));
-        }
+        setHistoryByMonth((prev) => ({
+          ...prev,
+          [monthObj.key]: Array.isArray(data) ? data : [],
+        }));
       }
     } catch {
-      // Offline fallback: gunakan data mock default
+      // Biarkan state yang ada jika offline
     }
   }, [user]);
 
