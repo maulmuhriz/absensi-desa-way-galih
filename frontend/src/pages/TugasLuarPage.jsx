@@ -160,8 +160,9 @@ export default function TugasLuarPage() {
     setSubmitting(true);
 
     try {
-      // Helper dataURL to blob
-      const toBlob = (dataUrl) => {
+      // Helper dataURL to blob (menerima string dataURL langsung dari kamera atau object url)
+      const toBlob = (photo) => {
+        const dataUrl = typeof photo === 'string' ? photo : photo?.url;
         if (!dataUrl || !dataUrl.startsWith('data:')) return null;
         const [header, base64] = dataUrl.split(',');
         const mime = header.match(/:(.*?);/)?.[1] || 'image/jpeg';
@@ -177,11 +178,11 @@ export default function TugasLuarPage() {
       if (coords?.longitude) formData.append('longitude', coords.longitude);
       if (coords?.accuracy) formData.append('akurasi_meter', coords.accuracy);
 
-      const blobDepan = toBlob(fotoDepan.url);
+      const blobDepan = toBlob(fotoDepan);
       if (blobDepan) {
         formData.append('foto_depan', blobDepan, 'foto_depan.jpg');
       }
-      const blobBelakang = toBlob(fotoBelakang.url);
+      const blobBelakang = toBlob(fotoBelakang);
       if (blobBelakang) {
         formData.append('foto_belakang', blobBelakang, 'foto_belakang.jpg');
       }
@@ -284,7 +285,7 @@ export default function TugasLuarPage() {
                 </p>
                 <p className="text-[10px] font-mono opacity-90">
                   {typeof fotoDepan === 'string'
-                    ? `${dateString} • -5.372102, 105.328911`
+                    ? `${dateString} • ${coords?.latitude ? `${coords.latitude.toFixed(6)}, ${coords.longitude.toFixed(6)}` : '-5.372102, 105.328911'}`
                     : fotoDepan.meta}
                 </p>
               </div>
@@ -339,7 +340,7 @@ export default function TugasLuarPage() {
                 </p>
                 <p className="text-[10px] font-mono opacity-90">
                   {typeof fotoBelakang === 'string'
-                    ? `${dateString} • Arah 142° SE • Akurasi 4.8m`
+                    ? `${dateString} • ${coords?.latitude ? `${coords.latitude.toFixed(6)}, ${coords.longitude.toFixed(6)}` : '-5.372102, 105.328911'}`
                     : fotoBelakang.meta}
                 </p>
               </div>
