@@ -10,6 +10,9 @@ import {
   LayoutDashboard,
   ShieldCheck,
   CheckCircle2,
+  Mail,
+  Briefcase,
+  LogOut,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import Modal from '../ui/Modal';
