@@ -167,11 +167,11 @@ export default function RiwayatPage() {
           ) : (
             <div className="space-y-2.5">
               {historyList.map((item) => {
-                let badgeBg = 'bg-emerald-50 text-emerald-800 border-emerald-200/90';
+                let dotColor = 'bg-emerald-600';
                 if (item.status === 'TERLAMBAT') {
-                  badgeBg = 'bg-amber-50 text-amber-800 border-amber-200/90';
+                  dotColor = 'bg-amber-500';
                 } else if (item.status === 'IZIN') {
-                  badgeBg = 'bg-blue-50 text-blue-800 border-blue-200/90';
+                  dotColor = 'bg-blue-600';
                 }
 
                 return (
@@ -195,10 +195,11 @@ export default function RiwayatPage() {
                       </p>
                     </div>
 
-                    {/* Kolom Status */}
+                    {/* Kolom Status (Clean Dot Indicator) */}
                     <div className="col-span-4 flex justify-center">
-                      <span className={`px-2.5 py-1 rounded-md text-[10px] font-bold border ${badgeBg}`}>
-                        {item.status}
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-800">
+                        <span className={`w-1.5 h-1.5 rounded-full ${dotColor}`} />
+                        <span>{item.status}</span>
                       </span>
                     </div>
 
@@ -324,10 +325,10 @@ export default function RiwayatPage() {
                               subtitle: item.rentang_label || formatRentangTanggal(item.tanggal_mulai, item.tanggal_selesai),
                             })
                           }
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-[#006338] border border-emerald-200 text-xs font-bold cursor-pointer transition-colors shrink-0 shadow-2xs"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-200 text-xs font-semibold cursor-pointer transition-colors shrink-0 shadow-2xs"
                           title="Buka lampiran berkas"
                         >
-                          <Eye className="w-3.5 h-3.5" />
+                          <Eye className="w-3.5 h-3.5 text-[#006338]" />
                           <span>Lihat Berkas</span>
                         </button>
                       )}

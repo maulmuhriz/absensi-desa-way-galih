@@ -164,16 +164,16 @@ export default function AdminHeader({ onToggleMobileSidebar }) {
               </button>
             </div>
             <div className="space-y-3">
-              <div className="p-3 bg-emerald-50 rounded-xl border border-emerald-100 flex items-start gap-3">
-                <CheckCircle className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+              <div className="p-3 bg-slate-50 rounded-xl border border-slate-100 flex items-start gap-3">
+                <CheckCircle className="w-4 h-4 text-[#006338] shrink-0 mt-0.5" />
                 <div>
                   <p className="text-xs font-semibold text-slate-800">Sinkronisasi Geofence Aktif</p>
                   <p className="text-[11px] text-slate-600">Perimeter Balai Desa Way Galih terkoneksi (Radius 50m).</p>
                   <span className="text-[10px] text-slate-400 block mt-1">Hari ini, 07:00 WIB</span>
                 </div>
               </div>
-              <div className="p-3 bg-amber-50 rounded-xl border border-amber-100 flex items-start gap-3">
-                <Bell className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+              <div className="p-3 bg-slate-50 rounded-xl border border-slate-100 flex items-start gap-3">
+                <Bell className="w-4 h-4 text-slate-500 shrink-0 mt-0.5" />
                 <div>
                   <p className="text-xs font-semibold text-slate-800">Pengajuan Izin Pegawai</p>
                   <p className="text-[11px] text-slate-600">Terdapat permohonan cuti pegawai yang membutuhkan verifikasi.</p>

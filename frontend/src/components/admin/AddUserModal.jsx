@@ -46,8 +46,8 @@ export default function AddUserModal({ isOpen, onClose, onUserAdded }) {
         {/* Header */}
         <div className="p-6 border-b border-slate-100 flex items-start justify-between">
           <div className="flex items-start gap-3">
-            <div className="p-2.5 rounded-xl bg-emerald-50 text-[#004d2b] border border-emerald-100">
-              <UserPlus className="w-5 h-5" />
+            <div className="p-2.5 rounded-xl bg-slate-100 text-slate-800">
+              <UserPlus className="w-5 h-5 text-[#006338]" />
             </div>
             <div>
               <div className="flex items-center gap-2">
@@ -200,9 +200,9 @@ export default function AddUserModal({ isOpen, onClose, onUserAdded }) {
           </div>
 
           {/* Whitelist notice */}
-          <div className="p-3 bg-emerald-50/70 border border-emerald-100 rounded-xl flex items-start gap-2.5 text-xs text-emerald-900">
-            <Shield className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
-            <p className="text-[11px] leading-relaxed text-emerald-800">
+          <div className="p-3 bg-slate-50 border border-slate-200/80 rounded-xl flex items-start gap-2.5 text-xs text-slate-700">
+            <Shield className="w-4 h-4 text-[#006338] shrink-0 mt-0.5" />
+            <p className="text-[11px] leading-relaxed text-slate-600">
               Data pegawai akan langsung terhubung ke database whitelist presensi desa. Aparatur dapat segera login menggunakan akun Google tanpa menunggu approval tambahan.
             </p>
           </div>

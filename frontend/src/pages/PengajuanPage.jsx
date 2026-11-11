@@ -195,7 +195,7 @@ export default function PengajuanPage() {
             <label className="text-xs font-bold text-slate-800">
               Rentang Waktu *
             </label>
-            <span className="px-2.5 py-0.5 bg-emerald-100 text-[#006338] text-xs font-bold rounded-lg border border-emerald-200">
+            <span className="px-2.5 py-1 bg-slate-100 text-slate-800 text-xs font-semibold rounded-lg">
               {totalHariKerja} Hari Kerja
             </span>
           </div>
@@ -283,9 +283,9 @@ export default function PengajuanPage() {
 
           <label
             htmlFor={fileInputId}
-            className="mt-1 border-2 border-dashed border-emerald-300/80 bg-emerald-50/30 hover:bg-emerald-50/70 rounded-2xl p-6 text-center transition-colors cursor-pointer flex flex-col items-center justify-center space-y-2 block"
+            className="mt-1 border-2 border-dashed border-slate-300 bg-slate-50 hover:bg-slate-100/80 rounded-2xl p-6 text-center transition-colors cursor-pointer flex flex-col items-center justify-center space-y-2 block"
           >
-            <div className="w-12 h-12 rounded-full bg-emerald-100 text-[#006338] flex items-center justify-center shadow-2xs">
+            <div className="w-12 h-12 rounded-full bg-slate-200/80 text-slate-700 flex items-center justify-center shadow-2xs">
               <UploadCloud className="w-6 h-6 stroke-[2]" />
             </div>
             <div>

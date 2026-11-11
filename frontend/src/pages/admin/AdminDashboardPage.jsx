@@ -106,20 +106,20 @@ export default function AdminDashboardPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 shrink-0">
-          <div className="px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200/80 text-emerald-800 text-[11px] sm:text-xs font-semibold flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+          <div className="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-800 text-[11px] sm:text-xs font-semibold flex items-center gap-2">
+            <span className="w-2 h-2 rounded-full bg-emerald-600 animate-pulse"></span>
             <span>Radius Balai Desa Aktif ({radiusKantor}m)</span>
-            <span className="text-emerald-400">•</span>
-            <span className="text-emerald-700">Jam Kerja: {stats?.office?.jam_masuk ? stats.office.jam_masuk.substring(0, 5) : '08:00'} - {stats?.office?.jam_pulang ? stats.office.jam_pulang.substring(0, 5) : '16:00'} WIB</span>
+            <span className="text-slate-400">•</span>
+            <span className="text-slate-600">Jam Kerja: {stats?.office?.jam_masuk ? stats.office.jam_masuk.substring(0, 5) : '08:00'} - {stats?.office?.jam_pulang ? stats.office.jam_pulang.substring(0, 5) : '16:00'} WIB</span>
           </div>
 
           <button
             type="button"
             onClick={() => setShowQrModal(true)}
-            className="px-3.5 sm:px-4 py-2 bg-emerald-50 hover:bg-emerald-100/80 text-emerald-800 border border-emerald-200/90 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer shadow-2xs transition-all"
+            className="px-3.5 sm:px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer shadow-2xs transition-all"
             title="Tampilkan QR Code untuk dipajang atau dipindai pegawai"
           >
-            <QrCode className="w-3.5 h-3.5 text-emerald-700" />
+            <QrCode className="w-3.5 h-3.5 text-[#006338]" />
             <span>Tampilkan QR Kantor</span>
           </button>
 
@@ -347,7 +347,7 @@ export default function AdminDashboardPage() {
                                 subtitle: `${item.jenis?.toUpperCase()} • ${item.keterangan || ''}`,
                               })
                             }
-                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-[11px] font-semibold border border-emerald-200 cursor-pointer transition-colors"
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-semibold cursor-pointer transition-colors"
                             title="Buka lampiran berkas"
                           >
                             <Eye className="w-3.5 h-3.5 text-emerald-700" />
@@ -442,7 +442,7 @@ export default function AdminDashboardPage() {
                                 <button
                                   type="button"
                                   onClick={() => setSelectedTugasLuarPhoto(log)}
-                                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-50 hover:bg-blue-100 text-blue-700 text-[10px] font-bold border border-blue-200 cursor-pointer transition-colors"
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-800 text-[10px] font-semibold cursor-pointer transition-colors"
                                   title="Lihat foto dokumentasi tugas luar"
                                 >
                                   <Camera className="w-3 h-3 text-blue-600" />

@@ -10,12 +10,12 @@ export default function Card({
   if (variant === 'elevated') {
     variantStyle = 'bg-white border-slate-100/80 shadow-md shadow-slate-200/50';
   } else if (variant === 'tinted') {
-    variantStyle = 'bg-gradient-to-br from-emerald-50/60 to-slate-50 border-emerald-100/60 shadow-xs';
+    variantStyle = 'bg-slate-50/80 border-slate-200/80 shadow-xs';
   } else if (variant === 'flat') {
     variantStyle = 'bg-slate-50 border-slate-200/80 shadow-none';
   }
 
-  const clickableStyle = onClick ? 'cursor-pointer hover:border-emerald-300 transition-all' : '';
+  const clickableStyle = onClick ? 'cursor-pointer hover:border-slate-300 transition-all' : '';
 
   return (
     <div

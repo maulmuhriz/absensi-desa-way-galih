@@ -316,8 +316,8 @@ export default function TugasLuarPage() {
         </div>
       </div>
 
-      {/* User Information Card (Mockup Hal 16) */}
-      <div className="bg-emerald-50/60 border border-emerald-100/90 rounded-2xl p-4 shadow-2xs">
+      {/* User Information Card (Clean Editorial Card) */}
+      <div className="bg-white border border-slate-200/80 rounded-2xl p-4 shadow-2xs">
         <span className="text-[10px] font-bold uppercase tracking-wider text-[#006338] block">
           ABSENSI TUGAS LUAR KANTOR
         </span>
@@ -327,19 +327,15 @@ export default function TugasLuarPage() {
         <p className="text-xs text-slate-600 font-medium">
           {(typeof user?.roles?.[0] === 'string' ? user.roles[0] : user?.roles?.[0]?.nama || user?.roles?.[0]?.name) || 'Aparatur Desa'} • {user?.unitKerja || 'Pemerintah Desa Way Galih'}
         </p>
-        <p className="text-[11px] font-semibold text-emerald-800 mt-1.5 flex items-center gap-1.5">
+        <p className="text-[11px] font-semibold text-slate-700 mt-1.5 flex items-center gap-1.5">
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
           <span>{dateString} • {timeString}</span>
         </p>
 
-        {/* Real-time GPS location chip */}
+        {/* Real-time GPS location chip (Clean Slate Chip) */}
         <div
           onClick={fetchLocation}
-          className={`mt-2.5 flex items-center justify-between gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-semibold border cursor-pointer transition-all ${
-            coords?.latitude
-              ? 'bg-emerald-100/70 border-emerald-300 text-emerald-900 hover:bg-emerald-100'
-              : 'bg-amber-100/70 border-amber-300 text-amber-900 animate-pulse'
-          }`}
+          className="mt-2.5 flex items-center justify-between gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 cursor-pointer transition-all"
           title="Klik untuk menyegarkan koordinat GPS perangkat terkini"
         >
           <div className="flex items-center gap-1.5 truncate">
@@ -350,7 +346,7 @@ export default function TugasLuarPage() {
                 : 'Mendeteksi titik koordinat GPS... (Klik untuk segarkan)'}
             </span>
           </div>
-          <RotateCcw className="w-3 h-3 text-[#006338] shrink-0 ml-1" />
+          <RotateCcw className="w-3 h-3 text-slate-500 shrink-0 ml-1" />
         </div>
       </div>
 
@@ -488,8 +484,8 @@ export default function TugasLuarPage() {
           />
         </div>
 
-        {/* SECURITY & GPS LOG ENCRYPTION NOTICE (Mockup Hal 16) */}
-        <div className="p-3.5 bg-emerald-50/70 border border-emerald-200/80 rounded-2xl flex items-start gap-3">
+        {/* SECURITY & GPS LOG ENCRYPTION NOTICE */}
+        <div className="p-3.5 bg-slate-50 border border-slate-200/80 rounded-2xl flex items-start gap-3">
           <ShieldCheck className="w-5 h-5 text-[#006338] shrink-0 mt-0.5" />
           <p className="text-[11px] text-slate-700 leading-relaxed font-medium">
             Data presensi penugasan luar ini akan langsung tercatat pada Sistem Informasi Manajemen Aparatur Desa Way Galih beserta log GPS dan foto geotagging terenkripsi.

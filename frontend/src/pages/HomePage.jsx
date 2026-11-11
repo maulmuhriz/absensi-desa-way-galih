@@ -153,38 +153,38 @@ export default function HomePage() {
                 </p>
               </div>
 
-              {/* Dynamic Status Badge */}
+              {/* Dynamic Status Badge (Clean Editorial Status Indicator) */}
               {todayStatus.status === 'NOT_CHECKED_IN' && (
-                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200/80 whitespace-nowrap">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 whitespace-nowrap">
                   <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
                   Belum Presensi
                 </span>
               )}
 
               {todayStatus.status === 'PRESENT_ON_TIME' && (
-                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200/80 whitespace-nowrap">
-                  <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
+                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-900 whitespace-nowrap">
+                  <span className="w-2 h-2 rounded-full bg-emerald-600"></span>
                   Hadir ({todayStatus.checkInTime || '07:45 WIB'})
                 </span>
               )}
 
               {todayStatus.status === 'PRESENT_LATE' && (
-                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-orange-50 text-orange-800 border border-orange-200/80 whitespace-nowrap">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-900 whitespace-nowrap">
                   <span className="w-2 h-2 rounded-full bg-orange-500"></span>
                   Terlambat ({todayStatus.checkInTime || '08:12 WIB'})
                 </span>
               )}
 
               {todayStatus.status === 'DUTY_OUTSIDE' && (
-                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-50 text-blue-800 border border-blue-200/80 whitespace-nowrap">
-                  <span className="w-2 h-2 rounded-full bg-blue-500"></span>
+                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-900 whitespace-nowrap">
+                  <span className="w-2 h-2 rounded-full bg-blue-600"></span>
                   Tugas Luar ({todayStatus.checkInTime || '08:42 WIB'})
                 </span>
               )}
 
               {todayStatus.status === 'ON_LEAVE' && (
-                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-purple-50 text-purple-800 border border-purple-200/80 whitespace-nowrap">
-                  <span className="w-2 h-2 rounded-full bg-purple-500"></span>
+                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-900 whitespace-nowrap">
+                  <span className="w-2 h-2 rounded-full bg-purple-600"></span>
                   Izin / Cuti
                 </span>
               )}
@@ -264,30 +264,30 @@ export default function HomePage() {
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 gap-2.5 text-center">
-              <div className="bg-emerald-50/60 border border-emerald-100/80 rounded-2xl p-3">
-                <span className="text-[10px] font-bold text-emerald-800 block">Hadir</span>
-                <span className="text-xl font-black text-emerald-950 mt-0.5 block">
+              <div className="bg-slate-50/80 rounded-2xl p-3 border border-slate-100">
+                <span className="text-[10px] font-bold text-slate-500 block uppercase tracking-wider">Hadir</span>
+                <span className="text-xl font-black text-slate-900 mt-0.5 block">
                   {monthlySummary.totalHadir}
                 </span>
               </div>
 
-              <div className="bg-amber-50/60 border border-amber-100/80 rounded-2xl p-3">
-                <span className="text-[10px] font-bold text-amber-800 block">Terlambat</span>
-                <span className="text-xl font-black text-amber-950 mt-0.5 block">
+              <div className="bg-slate-50/80 rounded-2xl p-3 border border-slate-100">
+                <span className="text-[10px] font-bold text-slate-500 block uppercase tracking-wider">Terlambat</span>
+                <span className="text-xl font-black text-slate-900 mt-0.5 block">
                   {monthlySummary.totalTerlambat}
                 </span>
               </div>
 
-              <div className="bg-blue-50/60 border border-blue-100/80 rounded-2xl p-3">
-                <span className="text-[10px] font-bold text-blue-800 block">Tugas Luar</span>
-                <span className="text-xl font-black text-blue-950 mt-0.5 block">
+              <div className="bg-slate-50/80 rounded-2xl p-3 border border-slate-100">
+                <span className="text-[10px] font-bold text-slate-500 block uppercase tracking-wider">Tugas Luar</span>
+                <span className="text-xl font-black text-slate-900 mt-0.5 block">
                   {monthlySummary.totalTugasLuar}
                 </span>
               </div>
 
-              <div className="bg-purple-50/60 border border-purple-100/80 rounded-2xl p-3">
-                <span className="text-[10px] font-bold text-purple-800 block">Izin/Cuti</span>
-                <span className="text-xl font-black text-purple-950 mt-0.5 block">
+              <div className="bg-slate-50/80 rounded-2xl p-3 border border-slate-100">
+                <span className="text-[10px] font-bold text-slate-500 block uppercase tracking-wider">Izin/Cuti</span>
+                <span className="text-xl font-black text-slate-900 mt-0.5 block">
                   {monthlySummary.totalIzinCuti}
                 </span>
               </div>
