@@ -31,6 +31,12 @@ export default function Header() {
     { to: '/tugas-luar', label: 'Tugas Luar', icon: Compass },
   ];
 
+  const firstRole = user?.roles?.[0]
+    ? typeof user.roles[0] === 'string'
+      ? user.roles[0]
+      : user.roles[0].nama || user.roles[0].name || 'Aparatur'
+    : 'Aparatur';
+
   return (
     <>
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md px-4 sm:px-6 py-3 border-b border-slate-100 flex items-center justify-between shadow-xs">
@@ -123,7 +129,7 @@ export default function Header() {
                 {user?.name || 'Aparatur Desa'}
               </p>
               <p className="text-[10px] text-slate-500 font-medium">
-                {user?.roles?.[0] || 'Aparatur'}
+                {firstRole}
               </p>
             </div>
             <img
@@ -195,17 +201,20 @@ export default function Header() {
             <div>
               <h4 className="text-base font-bold text-slate-900">{user?.name || 'Aparatur Desa'}</h4>
               <p className="text-xs text-slate-500 font-medium">
-                {user?.roles?.[0] || 'Aparatur Desa'} • {user?.unitKerja || 'Pemerintah Desa Way Galih'}
+                {firstRole} • {user?.unitKerja || 'Pemerintah Desa Way Galih'}
               </p>
-              <div className="flex items-center gap-1.5 mt-1.5">
-                {(user?.roles || ['Pegawai']).map((role) => (
-                  <span
-                    key={role}
-                    className="px-2 py-0.5 bg-emerald-100 text-[#006338] text-[10px] font-bold rounded-md"
-                  >
-                    {role}
-                  </span>
-                ))}
+              <div className="flex items-center gap-1.5 mt-1.5 flex-wrap">
+                {(Array.isArray(user?.roles) ? user.roles : ['Pegawai']).map((role, idx) => {
+                  const roleLabel = typeof role === 'string' ? role : role?.nama || role?.name || 'Pegawai';
+                  return (
+                    <span
+                      key={typeof role === 'string' ? role : role?.id || idx}
+                      className="px-2 py-0.5 bg-emerald-100 text-[#006338] text-[10px] font-bold rounded-md"
+                    >
+                      {roleLabel}
+                    </span>
+                  );
+                })}
               </div>
             </div>
           </div>

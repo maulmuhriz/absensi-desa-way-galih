@@ -69,6 +69,10 @@ export default function RiwayatPage() {
     }
   }, [activeTab]);
 
+  const userRole = typeof user?.roles?.[0] === 'string'
+    ? user.roles[0]
+    : user?.roles?.[0]?.nama || user?.roles?.[0]?.name || 'Aparatur Desa';
+
   return (
     <div className="p-4 sm:p-6 lg:p-8 space-y-5 max-w-5xl mx-auto animate-in fade-in duration-200">
       {/* Tab Switcher */}
@@ -113,7 +117,7 @@ export default function RiwayatPage() {
                 Riwayat Presensi Masuk
               </h2>
               <p className="text-xs text-slate-500 font-medium">
-                {user?.roles?.[0] || 'Aparatur Desa'} • {user?.unitKerja || 'Pemerintah Desa Way Galih'}
+                {userRole} • {user?.unitKerja || 'Pemerintah Desa Way Galih'}
               </p>
             </div>
 

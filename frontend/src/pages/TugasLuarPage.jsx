@@ -307,7 +307,7 @@ export default function TugasLuarPage() {
           {user?.name || 'Aparatur Desa'}
         </h3>
         <p className="text-xs text-slate-600 font-medium">
-          {user?.roles?.[0] || 'Aparatur Desa'} • {user?.unitKerja || 'Pemerintah Desa Way Galih'}
+          {(typeof user?.roles?.[0] === 'string' ? user.roles[0] : user?.roles?.[0]?.nama || user?.roles?.[0]?.name) || 'Aparatur Desa'} • {user?.unitKerja || 'Pemerintah Desa Way Galih'}
         </p>
         <p className="text-[11px] font-semibold text-emerald-800 mt-1.5 flex items-center gap-1.5">
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>

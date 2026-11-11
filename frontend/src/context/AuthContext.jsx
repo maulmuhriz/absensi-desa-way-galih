@@ -93,7 +93,10 @@ export function AuthProvider({ children }) {
 
   const hasRole = (roleName) => {
     if (!user || !user.roles) return false;
-    return user.roles.includes(roleName);
+    if (Array.isArray(user.roles)) {
+      return user.roles.some((r) => (typeof r === 'string' ? r : r?.nama || r?.name) === roleName);
+    }
+    return user.roles === roleName;
   };
 
   return (

@@ -83,6 +83,10 @@ export default function HomePage() {
     }
   };
 
+  const userRole = typeof user?.roles?.[0] === 'string'
+    ? user.roles[0]
+    : user?.roles?.[0]?.nama || user?.roles?.[0]?.name || 'Aparatur Desa';
+
   return (
     <div className="p-4 sm:p-6 lg:p-8 animate-in fade-in duration-200">
       {/* Responsive Grid: Single column on mobile, 2-column layout on desktop */}
@@ -111,7 +115,7 @@ export default function HomePage() {
                 <div className="flex items-center gap-1.5 text-xs text-slate-600 font-medium">
                   <Building2 className="w-3.5 h-3.5 text-[#006338] shrink-0" />
                   <span>
-                    {user?.roles?.[0] || 'Aparatur Desa'} • {user?.unitKerja || 'Pemerintah Desa Way Galih'}
+                    {userRole} • {user?.unitKerja || 'Pemerintah Desa Way Galih'}
                   </span>
                 </div>
               </div>
