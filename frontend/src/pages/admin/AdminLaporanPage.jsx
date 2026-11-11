@@ -234,8 +234,9 @@ export default function AdminLaporanPage() {
                     .slice(0, 2)
                     .join('');
 
-                  const isHadir = row.status === 'hadir';
-                  const isTugasLuar = row.status === 'tugas_luar' || row.metode === 'tugas_luar';
+                  const isTugasLuar = row.metode === 'tugas_luar';
+                  const isDitolak = isTugasLuar && row.status_verifikasi === 'ditolak';
+                  const isHadir = (row.status === 'hadir' || (isTugasLuar && !isDitolak)) && !row.is_late;
                   const isTerlambat = row.status === 'terlambat' || row.is_late;
 
                   return (
@@ -304,22 +305,30 @@ export default function AdminLaporanPage() {
 
                       {/* Status */}
                       <td className="py-4 px-5 whitespace-nowrap">
-                        {isHadir && (
+                        {isDitolak ? (
+                          <div className="inline-flex items-center gap-2">
+                            <span className="w-2 h-2 rounded-full bg-rose-600 shrink-0" />
+                            <span className="text-xs font-semibold text-rose-950">Ditolak (Tugas Luar)</span>
+                          </div>
+                        ) : isTugasLuar ? (
+                          <div className="inline-flex items-center gap-2">
+                            <span className="w-2 h-2 rounded-full bg-emerald-600 shrink-0" />
+                            <span className="text-xs font-semibold text-emerald-950">Hadir (Tugas Luar)</span>
+                          </div>
+                        ) : isHadir ? (
                           <div className="inline-flex items-center gap-2">
                             <span className="w-2 h-2 rounded-full bg-emerald-600 shrink-0" />
                             <span className="text-xs font-semibold text-emerald-950">Hadir Tepat Waktu</span>
                           </div>
-                        )}
-                        {isTugasLuar && (
-                          <div className="inline-flex items-center gap-2">
-                            <span className="w-2 h-2 rounded-full bg-blue-600 shrink-0" />
-                            <span className="text-xs font-semibold text-blue-950">Tugas Luar</span>
-                          </div>
-                        )}
-                        {isTerlambat && (
+                        ) : isTerlambat ? (
                           <div className="inline-flex items-center gap-2">
                             <span className="w-2 h-2 rounded-full bg-rose-600 shrink-0" />
                             <span className="text-xs font-semibold text-rose-950">Terlambat</span>
+                          </div>
+                        ) : (
+                          <div className="inline-flex items-center gap-2">
+                            <span className="w-2 h-2 rounded-full bg-slate-400 shrink-0" />
+                            <span className="text-xs font-semibold text-slate-700">{row.status}</span>
                           </div>
                         )}
                       </td>
@@ -638,6 +647,17 @@ export default function AdminLaporanPage() {
         isOpen={Boolean(selectedTugasLuarPhoto)}
         onClose={() => setSelectedTugasLuarPhoto(null)}
         data={selectedTugasLuarPhoto}
+        onStatusUpdated={(updatedRow) => {
+          setPresensiData((prev) =>
+            prev.map((item) => (item.id === updatedRow.id ? { ...item, ...updatedRow } : item))
+          );
+          setSelectedTugasLuarPhoto((prev) =>
+            prev?.id === updatedRow.id ? { ...prev, ...updatedRow } : prev
+          );
+          if (selectedPresensiDetail?.id === updatedRow.id) {
+            setSelectedPresensiDetail((prev) => ({ ...prev, ...updatedRow }));
+          }
+        }}
       />
     </div>
   );

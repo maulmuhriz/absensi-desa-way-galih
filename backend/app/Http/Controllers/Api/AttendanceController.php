@@ -297,6 +297,7 @@ class AttendanceController extends Controller
                 'tanggal' => $today,
                 'metode' => 'tugas_luar',
                 'status' => 'hadir',
+                'status_verifikasi' => 'disetujui', // Auto-terima Hadir di awal (bisa ditolak manual oleh admin)
                 'waktu_server' => $now,
                 'latitude' => $lat,
                 'longitude' => $lng,
@@ -381,6 +382,8 @@ class AttendanceController extends Controller
                 'tugas_luar' => $tugasLuar ? [
                     'id' => $tugasLuar->id,
                     'status' => $tugasLuar->status,
+                    'status_verifikasi' => $tugasLuar->status_verifikasi ?? 'disetujui',
+                    'alasan_penolakan' => $tugasLuar->alasan_penolakan,
                     'waktu' => $tugasLuar->waktu_server?->timezone('Asia/Jakarta')->format('H:i:s'),
                     'deskripsi' => $tugasLuar->deskripsi,
                     'foto' => $tugasLuar->fotoTugasLuar->map(fn($f) => [
@@ -428,11 +431,18 @@ class AttendanceController extends Controller
         ];
 
         $items = $absensi->map(function ($item) {
+            $statusLabel = strtoupper($item->status);
+            if ($item->metode === 'tugas_luar' && $item->status_verifikasi === 'ditolak') {
+                $statusLabel = 'DITOLAK';
+            }
+
             return [
                 'id' => $item->id,
                 'tanggal' => $item->tanggal?->format('Y-m-d'),
                 'jam' => $item->waktu_server?->timezone('Asia/Jakarta')->format('H:i') . ' WIB',
-                'status' => strtoupper($item->status),
+                'status' => $statusLabel,
+                'status_verifikasi' => $item->status_verifikasi ?? 'disetujui',
+                'alasan_penolakan' => $item->alasan_penolakan,
                 'metode' => match ($item->metode) {
                     'qr' => 'QR Code Kantor',
                     'tugas_luar' => 'Tugas Luar',
@@ -440,7 +450,9 @@ class AttendanceController extends Controller
                     default => $item->metode,
                 },
                 'keterangan' => match ($item->metode) {
-                    'tugas_luar' => 'Tugas Luar Kantor',
+                    'tugas_luar' => $item->status_verifikasi === 'ditolak'
+                        ? ('Ditolak Admin: ' . ($item->alasan_penolakan ?: 'Bukti tidak sesuai'))
+                        : 'Tugas Luar Kantor',
                     'manual' => $item->alasan_manual ?? 'Input Manual Admin',
                     default => $item->status === 'terlambat' ? 'Terlambat' : 'Tepat Waktu',
                 },

@@ -452,7 +452,19 @@ export default function AdminDashboardPage() {
                             </div>
                           </td>
                           <td className="py-3.5 px-5 whitespace-nowrap">
-                            {log.is_late ? (
+                            {log.metode === 'tugas_luar' ? (
+                              log.status_verifikasi === 'ditolak' ? (
+                                <div className="inline-flex items-center gap-2">
+                                  <span className="w-2 h-2 rounded-full bg-rose-600 shrink-0" />
+                                  <span className="text-xs font-semibold text-rose-950">Ditolak (Tugas Luar)</span>
+                                </div>
+                              ) : (
+                                <div className="inline-flex items-center gap-2">
+                                  <span className="w-2 h-2 rounded-full bg-emerald-600 shrink-0" />
+                                  <span className="text-xs font-semibold text-emerald-950">Hadir (Tugas Luar)</span>
+                                </div>
+                              )
+                            ) : log.is_late ? (
                               <div className="inline-flex items-center gap-2">
                                 <span className="w-2 h-2 rounded-full bg-rose-500 shrink-0" />
                                 <span className="text-xs font-semibold text-rose-950">Terlambat</span>
@@ -582,6 +594,14 @@ export default function AdminDashboardPage() {
         isOpen={Boolean(selectedTugasLuarPhoto)}
         onClose={() => setSelectedTugasLuarPhoto(null)}
         data={selectedTugasLuarPhoto}
+        onStatusUpdated={(updatedLog) => {
+          setTodayLog((prev) =>
+            prev.map((item) => (item.id === updatedLog.id ? { ...item, ...updatedLog } : item))
+          );
+          setSelectedTugasLuarPhoto((prev) =>
+            prev?.id === updatedLog.id ? { ...prev, ...updatedLog } : prev
+          );
+        }}
       />
     </div>
   );

@@ -19,6 +19,10 @@ class Absensi extends Model
         'tanggal',
         'metode', // qr, tugas_luar, manual
         'status', // hadir, terlambat, tidak_hadir, tugas_luar
+        'status_verifikasi', // disetujui, ditolak (default disetujui)
+        'alasan_penolakan',
+        'diverifikasi_oleh',
+        'waktu_verifikasi',
         'waktu_server',
         'latitude',
         'longitude',
@@ -35,6 +39,7 @@ class Absensi extends Model
         return [
             'tanggal' => 'date',
             'waktu_server' => 'datetime',
+            'waktu_verifikasi' => 'datetime',
             'is_manual' => 'boolean',
             'latitude' => 'decimal:8',
             'longitude' => 'decimal:8',
@@ -66,5 +71,10 @@ class Absensi extends Model
     public function diinputOleh(): BelongsTo
     {
         return $this->belongsTo(User::class, 'diinput_oleh');
+    }
+
+    public function diverifikasiOleh(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'diverifikasi_oleh');
     }
 }
