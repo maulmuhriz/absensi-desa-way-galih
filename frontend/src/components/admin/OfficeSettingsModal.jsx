@@ -4,10 +4,10 @@ import adminService from '../../services/adminService';
 import { getAccuratePositionMultiSample } from '../../utils/geo';
 
 export default function OfficeSettingsModal({ isOpen, onClose, currentSettings, onSaved }) {
-  const [latitude, setLatitude] = useState(currentSettings?.latitude || '-5.37210200');
-  const [longitude, setLongitude] = useState(currentSettings?.longitude || '105.32891100');
+  const [latitude, setLatitude] = useState(currentSettings?.latitude || '-5.35905000');
+  const [longitude, setLongitude] = useState(currentSettings?.longitude || '105.30013700');
   const [qrCodeValue, setQrCodeValue] = useState(currentSettings?.qr_code_value || 'WAY-GALIH-PRESENSI-2026');
-  const [radius, setRadius] = useState(currentSettings?.radius_meter || 50);
+  const [radius, setRadius] = useState(currentSettings?.radius_meter || 150);
   const [gpsTolerance, setGpsTolerance] = useState(currentSettings?.toleransi_terlambat_menit || 15);
   const [jamMasuk, setJamMasuk] = useState(currentSettings?.jam_masuk?.substring(0, 5) || '08:00');
   const [jamPulang, setJamPulang] = useState(currentSettings?.jam_pulang?.substring(0, 5) || '16:00');

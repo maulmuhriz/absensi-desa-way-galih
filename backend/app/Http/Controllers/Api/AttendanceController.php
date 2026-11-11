@@ -124,6 +124,19 @@ class AttendanceController extends Controller
 
         $jarakM = $geoCheck['distance'];
 
+        // Auto-sinkronisasi Titik Kantor Balai Desa:
+        // Jika QR Code resmi kantor dipindai oleh akun Admin dan terdeteksi di luar radius lama,
+        // sistem secara otomatis menyelaraskan (auto-sync) koordinat kantor ke koordinat GPS perangkat Admin saat ini.
+        $isAdmin = $user->roles()->where('nama', 'Admin')->exists();
+        if ($isAdmin && !$geoCheck['is_inside']) {
+            $office->update([
+                'latitude' => $lat,
+                'longitude' => $lng,
+            ]);
+            $geoCheck = ['is_inside' => true, 'distance' => 0.0];
+            $jarakM = 0.0;
+        }
+
         if (!$geoCheck['is_inside']) {
             $this->attendanceService->logAttempt(
                 userId: $user->id,

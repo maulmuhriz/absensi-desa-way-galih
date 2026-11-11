@@ -3,16 +3,14 @@ import { useNavigate } from 'react-router-dom';
 import { Html5Qrcode } from 'html5-qrcode';
 import { ArrowLeft, MapPin, Zap, CheckCircle2, AlertTriangle, QrCode, RotateCw } from 'lucide-react';
 import { useGeolocation } from '../hooks/useGeolocation';
-import { getFreshDeviceCoordinates, getAccuratePositionMultiSample } from '../utils/geo';
+import { getFreshDeviceCoordinates } from '../utils/geo';
 import { useAttendance } from '../context/AttendanceContext';
-import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { formatJamWIB } from '../utils/date';
 import api from '../services/api';
 
 export default function ScanPage() {
   const navigate = useNavigate();
-  const { hasRole } = useAuth();
   const { coords, distance, isValidLocation, loading: geoLoading, error: geoError, office, fetchLocation } = useGeolocation(true, true);
   const { recordAttendance, todayStatus, refreshTodayAttendance } = useAttendance();
   const { showToast } = useToast();
@@ -20,7 +18,6 @@ export default function ScanPage() {
   const [scanSuccess, setScanSuccess] = useState(false);
   const [torchOn, setTorchOn] = useState(false);
   const [cameraError, setCameraError] = useState(null);
-  const [calibrating, setCalibrating] = useState(false);
 
   const scannerRef = useRef(null);
   const coordsRef = useRef(coords);
@@ -126,27 +123,6 @@ export default function ScanPage() {
   useEffect(() => {
     handleScanRef.current = handleAttendanceSuccess;
   });
-
-  // Kalibrasi presisi untuk Admin: menggunakan multi-sample GPS stabilization
-  const handleCalibrateOffice = async () => {
-    setCalibrating(true);
-    try {
-      showToast('Sedang menstabilkan sinyal satelit GPS...', 'info');
-      const accuratePos = await getAccuratePositionMultiSample(3);
-
-      await api.patch('/admin/office-settings', {
-        latitude: accuratePos.latitude,
-        longitude: accuratePos.longitude,
-        radius_meter: office?.radiusMeters || 50,
-      });
-      showToast(`Titik kantor berhasil dikalibrasi ke lokasi saat ini! (Akurasi ±${accuratePos.accuracy || 5}m)`, 'success');
-      await fetchLocation();
-    } catch (err) {
-      showToast('Gagal menyinkronkan titik kantor: ' + (err.response?.data?.message || err.message), 'error');
-    } finally {
-      setCalibrating(false);
-    }
-  };
 
   // Initialize html5-qrcode scanner
   useEffect(() => {
@@ -338,29 +314,6 @@ export default function ScanPage() {
             </span>
           </div>
         </div>
-
-        {/* Quick Calibration Action for Admin, Testing, or when out of radius */}
-        {coords && (!isLocValid || hasRole('Admin') || (typeof window !== 'undefined' && window.location.hostname === 'localhost')) && (
-          <div className="mt-3 px-3.5 py-2.5 rounded-xl bg-slate-900/90 text-center max-w-xs flex items-center justify-between gap-2 shadow-lg border border-slate-800">
-            <div className="text-left">
-              <span className="text-slate-300 text-[11px] block font-medium">
-                {isLocValid ? `Radius ${officeRadius}m aktif` : `Jarak ${distLabel} dari kantor`}
-              </span>
-              <span className="text-[10px] text-slate-400 font-mono block">
-                Target: {office?.latitude ? Number(office.latitude).toFixed(4) : '-'}, {office?.longitude ? Number(office.longitude).toFixed(4) : '-'}
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={handleCalibrateOffice}
-              disabled={calibrating}
-              className="px-2.5 py-1.5 bg-[#006338] hover:bg-[#004d2b] active:scale-95 text-white font-semibold rounded-lg text-[10px] shrink-0 cursor-pointer disabled:opacity-50 transition-all shadow-xs"
-              title="Perbarui titik koordinat Balai Desa di database ke lokasi Anda saat ini"
-            >
-              {calibrating ? 'Menyimpan...' : 'Sinkronkan Titik'}
-            </button>
-          </div>
-        )}
       </div>
 
       {/* BOTTOM STATUS */}

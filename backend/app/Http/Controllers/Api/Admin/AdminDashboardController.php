@@ -148,9 +148,9 @@ class AdminDashboardController extends Controller
         if (!$office) {
             $office = LokasiKantor::create([
                 'nama' => 'Kantor Desa Way Galih',
-                'latitude' => -5.37210200,
-                'longitude' => 105.32891100,
-                'radius_meter' => 50,
+                'latitude' => -5.35905000,
+                'longitude' => 105.30013700,
+                'radius_meter' => 150,
                 'qr_code_value' => 'WAY-GALIH-PRESENSI-2026',
                 'jam_masuk' => '08:00:00',
                 'jam_pulang' => '16:00:00',

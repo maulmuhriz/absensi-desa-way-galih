@@ -12,9 +12,9 @@ const EARTH_RADIUS_METERS = 6371008.8;
  * Default fallback jika data dari API backend belum termuat
  */
 export const DEFAULT_OFFICE_COORDINATES = {
-  latitude: -5.372102,
-  longitude: 105.328911,
-  radiusMeters: 50, // Radius normal kantor (50 meter)
+  latitude: -5.359050,
+  longitude: 105.300137,
+  radiusMeters: 150, // Radius perimeter Balai Desa Way Galih (150 meter)
   name: 'Balai Desa Way Galih',
 };
 
