@@ -266,7 +266,7 @@ export default function ScanPage() {
           type="button"
           onClick={() => fetchLocation()}
           disabled={geoLoading}
-          className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold backdrop-blur-md border transition-all cursor-pointer active:scale-95 ${
+          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold backdrop-blur-md border transition-all cursor-pointer active:scale-95 ${
             geoLoading
               ? 'bg-amber-950/80 text-amber-300 border-amber-500/50'
               : isLocValid

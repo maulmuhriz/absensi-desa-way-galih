@@ -236,11 +236,11 @@ export default function AdminUsersPage() {
                       {/* Peran & Hak Akses */}
                       <td className="py-4 px-6">
                         {isAdmin ? (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-[#004d2b] text-white">
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[10px] font-bold bg-[#004d2b] text-white">
                             <Shield className="w-3 h-3" /> Admin
                           </span>
                         ) : (
-                          <span className="text-slate-600 font-medium text-xs">
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[10px] font-medium bg-slate-100 text-slate-700 border border-slate-200">
                             Pegawai
                           </span>
                         )}
@@ -252,10 +252,10 @@ export default function AdminUsersPage() {
                           type="button"
                           onClick={() => handleToggleStatus(user)}
                           disabled={togglingId === user.id}
-                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold transition-all cursor-pointer ${
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[10px] font-bold border transition-all cursor-pointer ${
                             isAktif
-                              ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
-                              : 'bg-red-50 text-red-700 hover:bg-red-100'
+                              ? 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'
+                              : 'bg-red-50 text-red-800 border-red-200 hover:bg-red-100'
                           }`}
                           title="Klik untuk mengubah status akun"
                         >

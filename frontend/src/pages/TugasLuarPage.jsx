@@ -509,9 +509,10 @@ export default function TugasLuarPage() {
           <button
             type="button"
             onClick={() => navigate('/')}
-            className="w-full py-2.5 text-xs font-bold text-slate-500 hover:text-slate-800 transition-colors"
+            className="w-full py-2.5 text-xs font-bold text-slate-500 hover:text-slate-800 transition-colors flex items-center justify-center gap-1.5"
           >
-            ✕ Batal / Kembali ke Beranda
+            <X className="w-3.5 h-3.5" />
+            <span>Batal / Kembali ke Beranda</span>
           </button>
         </div>
       </form>

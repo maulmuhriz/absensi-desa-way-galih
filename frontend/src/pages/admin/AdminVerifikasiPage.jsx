@@ -14,6 +14,8 @@ import {
   FileCheck,
   ExternalLink,
   Eye,
+  HeartPulse,
+  Compass,
 } from 'lucide-react';
 import adminService from '../../services/adminService';
 import FilePreviewModal from '../../components/ui/FilePreviewModal';
@@ -215,7 +217,7 @@ export default function AdminVerifikasiPage() {
             }`}
           >
             <span>Menunggu Persetujuan</span>
-            <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-emerald-500 text-white font-extrabold">
+            <span className="px-1.5 py-0.5 rounded-md text-[10px] bg-emerald-500 text-white font-extrabold">
               {summary.menunggu ?? 0}
             </span>
           </button>
@@ -332,38 +334,39 @@ export default function AdminVerifikasiPage() {
                     const j = String(jenis || '').toUpperCase();
                     if (j.includes('IZIN') || j === 'IZIN_PRIBADI') {
                       return (
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-900 border border-amber-200/90 whitespace-nowrap shadow-2xs">
-                          <span>📋</span>
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-50 text-amber-900 border border-amber-200/80 whitespace-nowrap">
+                          <FileText className="w-3.5 h-3.5 text-amber-700 shrink-0 stroke-[2]" />
                           <span>Izin Pribadi</span>
                         </span>
                       );
                     }
                     if (j.includes('SAKIT')) {
                       return (
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-teal-50 text-teal-900 border border-teal-200/90 whitespace-nowrap shadow-2xs">
-                          <span>🩺</span>
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-teal-50 text-teal-900 border border-teal-200/80 whitespace-nowrap">
+                          <HeartPulse className="w-3.5 h-3.5 text-teal-700 shrink-0 stroke-[2]" />
                           <span>Izin Sakit</span>
                         </span>
                       );
                     }
                     if (j.includes('CUTI')) {
                       return (
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-900 border border-blue-200/90 whitespace-nowrap shadow-2xs">
-                          <span>📅</span>
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-blue-50 text-blue-900 border border-blue-200/80 whitespace-nowrap">
+                          <Calendar className="w-3.5 h-3.5 text-blue-700 shrink-0 stroke-[2]" />
                           <span>Cuti Tahunan</span>
                         </span>
                       );
                     }
                     if (j.includes('TUGAS') || j.includes('DINAS') || j.includes('SPPD')) {
                       return (
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-900 border border-emerald-200/90 whitespace-nowrap shadow-2xs">
-                          <span>✈️</span>
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-900 border border-emerald-200/80 whitespace-nowrap">
+                          <Compass className="w-3.5 h-3.5 text-emerald-700 shrink-0 stroke-[2]" />
                           <span>SPPD / Dinas Luar</span>
                         </span>
                       );
                     }
                     return (
-                      <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-800 border border-slate-200 whitespace-nowrap shadow-2xs">
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-800 border border-slate-200 whitespace-nowrap">
+                        <FileText className="w-3.5 h-3.5 text-slate-500 shrink-0" />
                         <span>{jenis || 'Permohonan'}</span>
                       </span>
                     );
@@ -453,19 +456,19 @@ export default function AdminVerifikasiPage() {
                       {/* Status */}
                       <td className="py-4 px-5 whitespace-nowrap">
                         {isMenunggu && (
-                          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-900 border border-amber-200/90 whitespace-nowrap shadow-2xs">
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-50 text-amber-900 border border-amber-200/80 whitespace-nowrap">
                             <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse shrink-0" />
                             <span>Menunggu Verifikasi Sekdes</span>
                           </span>
                         )}
                         {isDisetujui && (
-                          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-900 border border-emerald-200/90 whitespace-nowrap shadow-2xs">
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-900 border border-emerald-200/80 whitespace-nowrap">
                             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
                             <span>Disetujui</span>
                           </span>
                         )}
                         {item.status === 'ditolak' && (
-                          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-rose-50 text-rose-900 border border-rose-200/90 whitespace-nowrap shadow-2xs">
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-rose-50 text-rose-900 border border-rose-200/80 whitespace-nowrap">
                             <span className="w-1.5 h-1.5 rounded-full bg-rose-500 shrink-0" />
                             <span>Ditolak</span>
                           </span>

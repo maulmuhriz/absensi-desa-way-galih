@@ -16,6 +16,9 @@ import {
   Camera,
   Eye,
   ExternalLink,
+  HeartPulse,
+  Calendar,
+  Compass,
 } from 'lucide-react';
 import adminService from '../../services/adminService';
 import OfficeSettingsModal from '../../components/admin/OfficeSettingsModal';
@@ -267,38 +270,39 @@ export default function AdminDashboardPage() {
                     const j = String(jenis || '').toUpperCase();
                     if (j.includes('IZIN') || j === 'IZIN_PRIBADI') {
                       return (
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-900 border border-amber-200/90 whitespace-nowrap shadow-2xs">
-                          <span>📋</span>
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-50 text-amber-900 border border-amber-200/80 whitespace-nowrap">
+                          <FileText className="w-3.5 h-3.5 text-amber-700 shrink-0 stroke-[2]" />
                           <span>Izin Pribadi</span>
                         </span>
                       );
                     }
                     if (j.includes('SAKIT')) {
                       return (
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-teal-50 text-teal-900 border border-teal-200/90 whitespace-nowrap shadow-2xs">
-                          <span>🩺</span>
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-teal-50 text-teal-900 border border-teal-200/80 whitespace-nowrap">
+                          <HeartPulse className="w-3.5 h-3.5 text-teal-700 shrink-0 stroke-[2]" />
                           <span>Izin Sakit</span>
                         </span>
                       );
                     }
                     if (j.includes('CUTI')) {
                       return (
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-900 border border-blue-200/90 whitespace-nowrap shadow-2xs">
-                          <span>📅</span>
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-blue-50 text-blue-900 border border-blue-200/80 whitespace-nowrap">
+                          <Calendar className="w-3.5 h-3.5 text-blue-700 shrink-0 stroke-[2]" />
                           <span>Cuti Tahunan</span>
                         </span>
                       );
                     }
                     if (j.includes('TUGAS') || j.includes('DINAS') || j.includes('SPPD')) {
                       return (
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-900 border border-emerald-200/90 whitespace-nowrap shadow-2xs">
-                          <span>✈️</span>
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-900 border border-emerald-200/80 whitespace-nowrap">
+                          <Compass className="w-3.5 h-3.5 text-emerald-700 shrink-0 stroke-[2]" />
                           <span>SPPD / Dinas Luar</span>
                         </span>
                       );
                     }
                     return (
-                      <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-800 border border-slate-200 whitespace-nowrap shadow-2xs">
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-800 border border-slate-200 whitespace-nowrap">
+                        <FileText className="w-3.5 h-3.5 text-slate-500 shrink-0" />
                         <span>{jenis || 'Permohonan'}</span>
                       </span>
                     );
@@ -439,12 +443,12 @@ export default function AdminDashboardPage() {
                           </td>
                           <td className="py-3.5 px-5 whitespace-nowrap">
                             {log.is_late ? (
-                              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-rose-50 text-rose-900 border border-rose-200/90 whitespace-nowrap shadow-2xs">
+                              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-rose-50 text-rose-900 border border-rose-200/80 whitespace-nowrap">
                                 <span className="w-1.5 h-1.5 rounded-full bg-rose-500 shrink-0" />
                                 <span>Terlambat</span>
                               </span>
                             ) : (
-                              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-900 border border-emerald-200/90 whitespace-nowrap shadow-2xs">
+                              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-900 border border-emerald-200/80 whitespace-nowrap">
                                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
                                 <span>Hadir Tepat Waktu</span>
                               </span>
@@ -465,8 +469,9 @@ export default function AdminDashboardPage() {
           <div>
             <div className="flex items-center justify-between text-xs text-slate-400 font-mono tracking-wider mb-2">
               <span>PERIMETER BALAI DESA</span>
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 flex items-center gap-1">
-                ● Aman
+              <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                <span>Aman</span>
               </span>
             </div>
             <h3 className="text-base font-extrabold text-slate-900">

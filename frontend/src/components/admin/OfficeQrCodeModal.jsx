@@ -67,7 +67,7 @@ export default function OfficeQrCodeModal({ isOpen, onClose, office }) {
 
         {/* Printable Card Area */}
         <div ref={printRef} className="p-6 space-y-4 text-center bg-white">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200/80">
             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
             <span>Radius Geofence: {office?.radius_meter || 50} Meter Aktif</span>
           </div>

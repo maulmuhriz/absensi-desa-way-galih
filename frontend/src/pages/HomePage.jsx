@@ -144,35 +144,35 @@ export default function HomePage() {
 
               {/* Dynamic Status Badge */}
               {todayStatus.status === 'NOT_CHECKED_IN' && (
-                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200/80 shadow-2xs whitespace-nowrap">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200/80 whitespace-nowrap">
                   <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
                   Belum Presensi
                 </span>
               )}
 
               {todayStatus.status === 'PRESENT_ON_TIME' && (
-                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200/80 shadow-2xs whitespace-nowrap">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200/80 whitespace-nowrap">
                   <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
                   Hadir ({todayStatus.checkInTime || '07:45 WIB'})
                 </span>
               )}
 
               {todayStatus.status === 'PRESENT_LATE' && (
-                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-orange-50 text-orange-800 border border-orange-200/80 shadow-2xs whitespace-nowrap">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-orange-50 text-orange-800 border border-orange-200/80 whitespace-nowrap">
                   <span className="w-2 h-2 rounded-full bg-orange-500"></span>
                   Terlambat ({todayStatus.checkInTime || '08:12 WIB'})
                 </span>
               )}
 
               {todayStatus.status === 'DUTY_OUTSIDE' && (
-                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-blue-50 text-blue-800 border border-blue-200/80 shadow-2xs whitespace-nowrap">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-50 text-blue-800 border border-blue-200/80 whitespace-nowrap">
                   <span className="w-2 h-2 rounded-full bg-blue-500"></span>
                   Tugas Luar ({todayStatus.checkInTime || '08:42 WIB'})
                 </span>
               )}
 
               {todayStatus.status === 'ON_LEAVE' && (
-                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-purple-50 text-purple-800 border border-purple-200/80 shadow-2xs whitespace-nowrap">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-purple-50 text-purple-800 border border-purple-200/80 whitespace-nowrap">
                   <span className="w-2 h-2 rounded-full bg-purple-500"></span>
                   Izin / Cuti
                 </span>
@@ -341,19 +341,19 @@ export default function HomePage() {
                         <div className="flex items-center gap-2 flex-wrap">
                           <span className="font-bold text-xs text-slate-900">{jenisLabel}</span>
                           {isMenunggu && (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-900 border border-amber-200/90 whitespace-nowrap shadow-2xs">
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[10px] font-bold bg-amber-50 text-amber-900 border border-amber-200/90 whitespace-nowrap">
                               <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse shrink-0" />
                               <span>Menunggu Persetujuan</span>
                             </span>
                           )}
                           {isDisetujui && (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-900 border border-emerald-200/90 whitespace-nowrap shadow-2xs">
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[10px] font-bold bg-emerald-50 text-emerald-900 border border-emerald-200/90 whitespace-nowrap">
                               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
                               <span>Disetujui</span>
                             </span>
                           )}
                           {isDitolak && (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-900 border border-rose-200/90 whitespace-nowrap shadow-2xs">
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[10px] font-bold bg-rose-50 text-rose-900 border border-rose-200/90 whitespace-nowrap">
                               <span className="w-1.5 h-1.5 rounded-full bg-rose-500 shrink-0" />
                               <span>Ditolak</span>
                             </span>

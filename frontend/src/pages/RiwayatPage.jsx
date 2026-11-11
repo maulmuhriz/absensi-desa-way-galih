@@ -193,7 +193,7 @@ export default function RiwayatPage() {
 
                     {/* Kolom Status */}
                     <div className="col-span-4 flex justify-center">
-                      <span className={`px-2.5 py-1 rounded-full text-[10px] font-extrabold border ${badgeBg}`}>
+                      <span className={`px-2.5 py-1 rounded-md text-[10px] font-bold border ${badgeBg}`}>
                         {item.status}
                       </span>
                     </div>
@@ -286,19 +286,19 @@ export default function RiwayatPage() {
                         <div className="flex items-center gap-2 flex-wrap">
                           <h4 className="font-bold text-sm text-slate-900">{jenisLabel}</h4>
                           {isMenunggu && (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-900 border border-amber-200/90 whitespace-nowrap shadow-2xs">
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[10px] font-bold bg-amber-50 text-amber-900 border border-amber-200/90 whitespace-nowrap">
                               <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse shrink-0" />
                               <span>Menunggu Persetujuan</span>
                             </span>
                           )}
                           {isDisetujui && (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-900 border border-emerald-200/90 whitespace-nowrap shadow-2xs">
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[10px] font-bold bg-emerald-50 text-emerald-900 border border-emerald-200/90 whitespace-nowrap">
                               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
                               <span>Disetujui</span>
                             </span>
                           )}
                           {isDitolak && (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-900 border border-rose-200/90 whitespace-nowrap shadow-2xs">
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[10px] font-bold bg-rose-50 text-rose-900 border border-rose-200/90 whitespace-nowrap">
                               <span className="w-1.5 h-1.5 rounded-full bg-rose-500 shrink-0" />
                               <span>Ditolak</span>
                             </span>
@@ -366,7 +366,7 @@ export default function RiwayatPage() {
                   Waktu Masuk: <span className="font-bold font-mono">{selectedRecord.jam}</span>
                 </p>
               </div>
-              <span className="px-3 py-1 rounded-full text-xs font-black bg-[#006338] text-white">
+              <span className="px-3 py-1 rounded-lg text-xs font-bold bg-[#006338] text-white">
                 {selectedRecord.status}
               </span>
             </div>
