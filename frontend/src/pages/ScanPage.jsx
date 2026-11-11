@@ -11,7 +11,17 @@ import api from '../services/api';
 
 export default function ScanPage() {
   const navigate = useNavigate();
-  const { coords, distance, isValidLocation, loading: geoLoading, error: geoError, office, fetchLocation } = useGeolocation(true, true);
+  const {
+    coords,
+    distance,
+    isValidLocation,
+    loading: geoLoading,
+    error: geoError,
+    office,
+    fetchLocation,
+    fetchOfficeSettings,
+    updateOfficeDirectly,
+  } = useGeolocation(true, true);
   const { recordAttendance, todayStatus, refreshTodayAttendance } = useAttendance();
   const { showToast } = useToast();
 
@@ -109,6 +119,18 @@ export default function ScanPage() {
       }, 1000);
     } catch (err) {
       setScanSuccess(false);
+
+      // Sinkronisasi otomatis data kantor dari server jika response menyertakan posisi kantor terbaru
+      const serverKantor = err.response?.data?.data?.posisi_kantor;
+      const radiusMaks = err.response?.data?.data?.radius_maks_m;
+      if (serverKantor && updateOfficeDirectly) {
+        updateOfficeDirectly({
+          latitude: serverKantor.lat,
+          longitude: serverKantor.lng,
+          radius_meter: radiusMaks,
+        });
+      }
+
       const errMsg =
         err.response?.data?.message ||
         (err.response?.status === 409
@@ -236,10 +258,13 @@ export default function ScanPage() {
         {/* GPS Location Validation Chip (Desain Clean Slate, Tanpa Border Warna-Warni) */}
         <button
           type="button"
-          onClick={() => fetchLocation()}
+          onClick={() => {
+            fetchOfficeSettings();
+            fetchLocation(null, true);
+          }}
           disabled={geoLoading}
           className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-semibold backdrop-blur-md bg-slate-900/80 hover:bg-slate-900 text-slate-200 transition-all cursor-pointer active:scale-95"
-          title="Klik untuk memperbarui koordinat GPS terkini"
+          title="Klik untuk menyinkronkan koordinat kantor dan GPS terkini"
         >
           <span
             className={`w-2 h-2 rounded-full shrink-0 ${
@@ -306,13 +331,28 @@ export default function ScanPage() {
             Posisikan QR Code presensi masuk di dalam kotak
           </p>
           <div className="flex items-center justify-center gap-1.5 text-[10px] text-slate-400 font-mono">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+            <span
+              className={`w-1.5 h-1.5 rounded-full ${
+                geoLoading
+                  ? 'bg-amber-400 animate-ping'
+                  : isLocValid
+                  ? 'bg-emerald-400 animate-pulse'
+                  : 'bg-rose-400 animate-pulse'
+              }`}
+            />
             <span>
               {coords?.latitude
                 ? `GPS: ${coords.latitude.toFixed(6)}, ${coords.longitude.toFixed(6)}${accLabel ? ` (${accLabel})` : ''}`
                 : 'Mendeteksi sinyal GPS...'}
             </span>
           </div>
+          {coords?.latitude && distance !== null && (
+            <p className={`text-[10px] font-semibold tracking-wide ${isLocValid ? 'text-emerald-400' : 'text-rose-400'}`}>
+              {isLocValid
+                ? `✓ Dalam radius kantor (${distLabel})`
+                : `⚠ Di luar radius kantor (${distLabel} / batas ${officeRadius}m)`}
+            </p>
+          )}
         </div>
       </div>
 

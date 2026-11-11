@@ -40,7 +40,10 @@ class OfficeController extends Controller
                 'jam_pulang' => $office->jam_pulang,
                 'toleransi_terlambat_menit' => (int) $office->toleransi_terlambat_menit,
                 'qr_code_value' => $office->qr_code_value,
+                'updated_at' => $office->updated_at?->toIso8601String(),
             ],
-        ]);
+        ])->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0')
+          ->header('Pragma', 'no-cache')
+          ->header('Expires', '0');
     }
 }
