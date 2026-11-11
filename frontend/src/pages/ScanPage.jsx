@@ -225,14 +225,14 @@ export default function ScanPage() {
     <div className="min-h-screen bg-slate-950 text-white flex flex-col justify-between p-4 relative overflow-hidden select-none">
       {/* Top Floating Success / Status Banner (Mockup Hal 13) */}
       {scanSuccess ? (
-        <div className="absolute top-5 left-4 right-4 z-50 flex items-center justify-center gap-2 py-3 px-5 bg-emerald-900/95 border border-emerald-500 text-white rounded-2xl shadow-2xl backdrop-blur-md animate-in slide-in-from-top duration-300">
+        <div className="absolute top-5 left-4 right-4 max-w-md mx-auto z-50 flex items-center justify-center gap-2 py-3 px-5 bg-emerald-900/95 border border-emerald-500 text-white rounded-2xl shadow-2xl backdrop-blur-md animate-in slide-in-from-top duration-300">
           <CheckCircle2 className="w-5 h-5 text-emerald-300 shrink-0" />
           <span className="text-sm font-bold tracking-tight">
             Presensi Masuk Berhasil!
           </span>
         </div>
       ) : todayStatus.status !== 'NOT_CHECKED_IN' ? (
-        <div className="absolute top-5 left-4 right-4 z-50 flex items-center justify-between gap-2 py-2.5 px-4 bg-emerald-950/90 border border-emerald-500/60 text-white rounded-2xl shadow-xl backdrop-blur-md animate-in slide-in-from-top duration-300">
+        <div className="absolute top-5 left-4 right-4 max-w-md mx-auto z-50 flex items-center justify-between gap-2 py-2.5 px-4 bg-emerald-950/90 border border-emerald-500/60 text-white rounded-2xl shadow-xl backdrop-blur-md animate-in slide-in-from-top duration-300">
           <div className="flex items-center gap-2 text-xs">
             <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
             <span className="font-semibold text-emerald-100">
@@ -250,7 +250,7 @@ export default function ScanPage() {
       ) : null}
 
       {/* TOP CONTROLS & GPS CHIP (Mockup Hal 13) */}
-      <div className="flex items-center justify-between z-20 pt-2">
+      <div className="flex items-center justify-between z-20 pt-2 w-full max-w-2xl mx-auto">
         {/* Back button */}
         <button
           type="button"

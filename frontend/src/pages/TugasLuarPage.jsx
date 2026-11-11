@@ -280,7 +280,7 @@ export default function TugasLuarPage() {
   };
 
   return (
-    <div className="p-5 space-y-5 animate-in fade-in duration-200">
+    <div className="p-4 sm:p-6 lg:p-8 space-y-5 max-w-4xl mx-auto animate-in fade-in duration-200">
       {/* Top Header (Mockup Hal 16) */}
       <div className="flex items-center gap-3">
         <button
@@ -334,114 +334,117 @@ export default function TugasLuarPage() {
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-5">
-        {/* FIELD 1: FOTO TAMPAK DEPAN (WAJAH) */}
-        <div className="space-y-2">
-          <label className="text-xs font-bold text-slate-800 flex items-center justify-between">
-            <span className="flex items-center gap-1.5">
-              <Camera className="w-4 h-4 text-[#006338]" />
-              1. Foto Tampak Depan (Wajah)*
-            </span>
-            <span className="text-[10px] text-slate-400 font-normal">Pastikan wajah tampak jelas</span>
-          </label>
+        {/* FOTO DOKUMENTASI GRID (Desktop: 2 cols, Mobile: 1 col) */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {/* FIELD 1: FOTO TAMPAK DEPAN (WAJAH) */}
+          <div className="space-y-2">
+            <label className="text-xs font-bold text-slate-800 flex items-center justify-between">
+              <span className="flex items-center gap-1.5">
+                <Camera className="w-4 h-4 text-[#006338]" />
+                1. Foto Tampak Depan (Wajah)*
+              </span>
+              <span className="text-[10px] text-slate-400 font-normal">Pastikan wajah tampak jelas</span>
+            </label>
 
-          {fotoDepan ? (
-            <div className="relative rounded-2xl overflow-hidden border border-slate-200 shadow-xs group">
-              <img
-                src={typeof fotoDepan === 'string' ? fotoDepan : fotoDepan.url}
-                alt="Foto Tampak Depan"
-                className="w-full h-48 object-cover"
-              />
-              {/* Geotag Watermark Overlay (Mockup Hal 16) */}
-              <div className="absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-black/90 via-black/60 to-transparent text-white">
-                <p className="text-xs font-bold tracking-tight text-emerald-300">
-                  {typeof fotoDepan === 'string' ? 'WAY GALIH - PRESENSI TUGAS LUAR' : fotoDepan.title}
-                </p>
-                <p className="text-[10px] font-mono opacity-90">
-                  {typeof fotoDepan === 'string'
-                    ? `${dateString} • ${coords?.latitude ? `${coords.latitude.toFixed(6)}, ${coords.longitude.toFixed(6)} (±${coords?.accuracy ? coords.accuracy.toFixed(1) + 'm' : '10m'})` : 'Mendeteksi GPS...'}`
-                    : fotoDepan.meta}
-                </p>
+            {fotoDepan ? (
+              <div className="relative rounded-2xl overflow-hidden border border-slate-200 shadow-xs group">
+                <img
+                  src={typeof fotoDepan === 'string' ? fotoDepan : fotoDepan.url}
+                  alt="Foto Tampak Depan"
+                  className="w-full h-48 object-cover"
+                />
+                {/* Geotag Watermark Overlay (Mockup Hal 16) */}
+                <div className="absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-black/90 via-black/60 to-transparent text-white">
+                  <p className="text-xs font-bold tracking-tight text-emerald-300">
+                    {typeof fotoDepan === 'string' ? 'WAY GALIH - PRESENSI TUGAS LUAR' : fotoDepan.title}
+                  </p>
+                  <p className="text-[10px] font-mono opacity-90">
+                    {typeof fotoDepan === 'string'
+                      ? `${dateString} • ${coords?.latitude ? `${coords.latitude.toFixed(6)}, ${coords.longitude.toFixed(6)} (±${coords?.accuracy ? coords.accuracy.toFixed(1) + 'm' : '10m'})` : 'Mendeteksi GPS...'}`
+                      : fotoDepan.meta}
+                  </p>
+                </div>
+
+                {/* Retake Button */}
+                <button
+                  type="button"
+                  onClick={() => openCamera('depan')}
+                  className="absolute top-2.5 right-2.5 p-2 rounded-full bg-black/60 hover:bg-black/80 text-white backdrop-blur-md transition-colors"
+                  title="Ambil Ulang Foto"
+                >
+                  <RefreshCw className="w-4 h-4" />
+                </button>
               </div>
-
-              {/* Retake Button */}
-              <button
-                type="button"
+            ) : (
+              <div
                 onClick={() => openCamera('depan')}
-                className="absolute top-2.5 right-2.5 p-2 rounded-full bg-black/60 hover:bg-black/80 text-white backdrop-blur-md transition-colors"
-                title="Ambil Ulang Foto"
+                className="border-2 border-dashed border-emerald-300/80 bg-emerald-50/30 hover:bg-emerald-50/60 rounded-2xl p-6 text-center transition-colors cursor-pointer"
               >
-                <RefreshCw className="w-4 h-4" />
-              </button>
-            </div>
-          ) : (
-            <div
-              onClick={() => openCamera('depan')}
-              className="border-2 border-dashed border-emerald-300/80 bg-emerald-50/30 hover:bg-emerald-50/60 rounded-2xl p-6 text-center transition-colors cursor-pointer"
-            >
-              <div className="w-12 h-12 rounded-full bg-emerald-100 text-[#006338] flex items-center justify-center mx-auto mb-2 shadow-2xs">
-                <Camera className="w-6 h-6 stroke-[2]" />
-              </div>
-              <p className="text-xs font-bold text-slate-800">Buka Kamera Depan</p>
-              <p className="text-[11px] text-slate-500 mt-0.5">
-                Pastikan wajah tampak jelas di depan kamera
-              </p>
-            </div>
-          )}
-        </div>
-
-        {/* FIELD 2: FOTO TAMPAK BELAKANG / AKTIVITAS */}
-        <div className="space-y-2">
-          <label className="text-xs font-bold text-slate-800 flex items-center justify-between">
-            <span className="flex items-center gap-1.5">
-              <Camera className="w-4 h-4 text-[#006338]" />
-              2. Foto Tampak Belakang*
-            </span>
-            <span className="text-[10px] text-slate-400 font-normal">Foto dari belakang / aktivitas</span>
-          </label>
-
-          {fotoBelakang ? (
-            <div className="relative rounded-2xl overflow-hidden border border-slate-200 shadow-xs group">
-              <img
-                src={typeof fotoBelakang === 'string' ? fotoBelakang : fotoBelakang.url}
-                alt="Foto Tampak Belakang"
-                className="w-full h-48 object-cover"
-              />
-              {/* Geotag Watermark Overlay (Mockup Hal 16) */}
-              <div className="absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-black/90 via-black/60 to-transparent text-white">
-                <p className="text-xs font-bold tracking-tight text-emerald-300">
-                  {typeof fotoBelakang === 'string' ? districtName : fotoBelakang.title}
-                </p>
-                <p className="text-[10px] font-mono opacity-90">
-                  {typeof fotoBelakang === 'string'
-                    ? `${dateString} • ${coords?.latitude ? `${coords.latitude.toFixed(6)}, ${coords.longitude.toFixed(6)} (±${coords?.accuracy ? coords.accuracy.toFixed(1) + 'm' : '10m'})` : 'Mendeteksi GPS...'}`
-                    : fotoBelakang.meta}
+                <div className="w-12 h-12 rounded-full bg-emerald-100 text-[#006338] flex items-center justify-center mx-auto mb-2 shadow-2xs">
+                  <Camera className="w-6 h-6 stroke-[2]" />
+                </div>
+                <p className="text-xs font-bold text-slate-800">Buka Kamera Depan</p>
+                <p className="text-[11px] text-slate-500 mt-0.5">
+                  Pastikan wajah tampak jelas di depan kamera
                 </p>
               </div>
+            )}
+          </div>
 
-              {/* Retake Button */}
-              <button
-                type="button"
+          {/* FIELD 2: FOTO TAMPAK BELAKANG / AKTIVITAS */}
+          <div className="space-y-2">
+            <label className="text-xs font-bold text-slate-800 flex items-center justify-between">
+              <span className="flex items-center gap-1.5">
+                <Camera className="w-4 h-4 text-[#006338]" />
+                2. Foto Tampak Belakang*
+              </span>
+              <span className="text-[10px] text-slate-400 font-normal">Foto dari belakang / aktivitas</span>
+            </label>
+
+            {fotoBelakang ? (
+              <div className="relative rounded-2xl overflow-hidden border border-slate-200 shadow-xs group">
+                <img
+                  src={typeof fotoBelakang === 'string' ? fotoBelakang : fotoBelakang.url}
+                  alt="Foto Tampak Belakang"
+                  className="w-full h-48 object-cover"
+                />
+                {/* Geotag Watermark Overlay (Mockup Hal 16) */}
+                <div className="absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-black/90 via-black/60 to-transparent text-white">
+                  <p className="text-xs font-bold tracking-tight text-emerald-300">
+                    {typeof fotoBelakang === 'string' ? districtName : fotoBelakang.title}
+                  </p>
+                  <p className="text-[10px] font-mono opacity-90">
+                    {typeof fotoBelakang === 'string'
+                      ? `${dateString} • ${coords?.latitude ? `${coords.latitude.toFixed(6)}, ${coords.longitude.toFixed(6)} (±${coords?.accuracy ? coords.accuracy.toFixed(1) + 'm' : '10m'})` : 'Mendeteksi GPS...'}`
+                      : fotoBelakang.meta}
+                  </p>
+                </div>
+
+                {/* Retake Button */}
+                <button
+                  type="button"
+                  onClick={() => openCamera('belakang')}
+                  className="absolute top-2.5 right-2.5 p-2 rounded-full bg-black/60 hover:bg-black/80 text-white backdrop-blur-md transition-colors"
+                  title="Ambil Ulang Foto"
+                >
+                  <RefreshCw className="w-4 h-4" />
+                </button>
+              </div>
+            ) : (
+              <div
                 onClick={() => openCamera('belakang')}
-                className="absolute top-2.5 right-2.5 p-2 rounded-full bg-black/60 hover:bg-black/80 text-white backdrop-blur-md transition-colors"
-                title="Ambil Ulang Foto"
+                className="border-2 border-dashed border-emerald-300/80 bg-emerald-50/30 hover:bg-emerald-50/60 rounded-2xl p-6 text-center transition-colors cursor-pointer"
               >
-                <RefreshCw className="w-4 h-4" />
-              </button>
-            </div>
-          ) : (
-            <div
-              onClick={() => openCamera('belakang')}
-              className="border-2 border-dashed border-emerald-300/80 bg-emerald-50/30 hover:bg-emerald-50/60 rounded-2xl p-6 text-center transition-colors cursor-pointer"
-            >
-              <div className="w-12 h-12 rounded-full bg-emerald-100 text-[#006338] flex items-center justify-center mx-auto mb-2 shadow-2xs">
-                <Camera className="w-6 h-6 stroke-[2]" />
+                <div className="w-12 h-12 rounded-full bg-emerald-100 text-[#006338] flex items-center justify-center mx-auto mb-2 shadow-2xs">
+                  <Camera className="w-6 h-6 stroke-[2]" />
+                </div>
+                <p className="text-xs font-bold text-slate-800">Buka Kamera Belakang</p>
+                <p className="text-[11px] text-slate-500 mt-0.5">
+                  Foto situasi penugasan dari belakang terlihat jelas di kamera
+                </p>
               </div>
-              <p className="text-xs font-bold text-slate-800">Buka Kamera Belakang</p>
-              <p className="text-[11px] text-slate-500 mt-0.5">
-                Foto situasi penugasan dari belakang terlihat jelas di kamera
-              </p>
-            </div>
-          )}
+            )}
+          </div>
         </div>
 
         {/* FIELD 3: RINCIAN & KETERANGAN (Mockup Hal 16) */}

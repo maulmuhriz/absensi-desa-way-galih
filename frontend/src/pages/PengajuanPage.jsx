@@ -116,7 +116,7 @@ export default function PengajuanPage() {
   };
 
   return (
-    <div className="p-5 space-y-5 animate-in fade-in duration-200">
+    <div className="p-4 sm:p-6 lg:p-8 space-y-6 max-w-3xl mx-auto animate-in fade-in duration-200">
       {/* Header (Mockup Hal 14) */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
@@ -128,7 +128,7 @@ export default function PengajuanPage() {
             <ArrowLeft className="w-5 h-5 stroke-[2.2]" />
           </button>
           <div>
-            <h2 className="text-base font-bold text-slate-900 tracking-tight">
+            <h2 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight">
               Pengajuan Izin & Cuti
             </h2>
             <p className="text-xs text-slate-500 font-medium">
@@ -142,13 +142,13 @@ export default function PengajuanPage() {
         </span>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-5">
+      <form onSubmit={handleSubmit} className="space-y-6 bg-white md:p-6 md:rounded-2xl md:border md:border-slate-100 md:shadow-xs">
         {/* SECTION 1: PILIHAN JENIS PENGAJUAN (Mockup Hal 14) */}
         <div className="space-y-2">
           <label className="text-xs font-bold text-slate-800">
             Jenis Pengajuan *
           </label>
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
             {JENIS_PENGAJUAN.map((item) => {
               const Icon = item.icon;
               const isSelected = selectedJenis === item.id;
@@ -156,7 +156,7 @@ export default function PengajuanPage() {
                 <div
                   key={item.id}
                   onClick={() => setSelectedJenis(item.id)}
-                  className={`p-3.5 rounded-2xl border transition-all cursor-pointer flex items-center gap-3 select-none ${
+                  className={`p-3.5 rounded-2xl border transition-all cursor-pointer flex flex-col sm:items-start items-center text-center sm:text-left gap-2.5 select-none ${
                     isSelected
                       ? 'bg-emerald-50/70 border-[#006338] shadow-xs'
                       : 'bg-white border-slate-200/80 hover:border-slate-300'

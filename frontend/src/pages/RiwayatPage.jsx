@@ -70,7 +70,7 @@ export default function RiwayatPage() {
   }, [activeTab]);
 
   return (
-    <div className="p-5 space-y-4 animate-in fade-in duration-200">
+    <div className="p-4 sm:p-6 lg:p-8 space-y-5 max-w-5xl mx-auto animate-in fade-in duration-200">
       {/* Tab Switcher */}
       <div className="flex items-center gap-2 p-1 bg-slate-100 rounded-2xl border border-slate-200/80">
         <button

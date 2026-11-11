@@ -15,7 +15,7 @@ export default function BottomNavbar() {
   const isHistoryActive = location.pathname === '/riwayat';
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-40 max-w-md mx-auto bg-white/95 backdrop-blur-md border-t border-slate-100 shadow-[0_-4px_20px_rgba(0,0,0,0.04)] px-8 pt-2 pb-3 select-none">
+    <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 max-w-md mx-auto bg-white/95 backdrop-blur-md border-t border-slate-100 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] px-8 pt-2 pb-3 select-none">
       <div className="flex items-end justify-around relative">
         {/* Nav 1: Beranda / Halaman Utama Presensi */}
         <button
