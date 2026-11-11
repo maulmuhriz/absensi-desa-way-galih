@@ -96,10 +96,10 @@ export function getDaysInMonth(year, monthIndex) {
  * Mengambil daftar 12 bulan dalam setahun (Januari s.d. Desember)
  * Ditandai apakah bulan tersebut sudah lewat, sedang berjalan, atau belum dilalui (masa depan)
  */
-export function getDaftarBulanTersedia(year = 2026) {
+export function getDaftarBulanTersedia(year = new Date().getFullYear()) {
   const now = new Date();
-  const nowMonth = now.getMonth(); // 10 untuk November
-  const nowYear = now.getFullYear(); // 2026
+  const nowMonth = now.getMonth();
+  const nowYear = now.getFullYear();
 
   const result = [];
   for (let m = 0; m < 12; m++) {

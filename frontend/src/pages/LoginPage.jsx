@@ -53,7 +53,7 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen bg-[#f4f6fa] flex flex-col justify-center items-center p-4">
-      {/* Centered Login Card (Mockup Hal 11) */}
+      {/* Centered Login Card */}
       <div className="w-full max-w-sm bg-white rounded-3xl shadow-xl shadow-slate-200/60 p-7 text-center border border-slate-100/90 relative">
         {/* Village Emblem / Logo */}
         <div className="flex justify-center mb-4">
@@ -71,7 +71,7 @@ export default function LoginPage() {
           Kecamatan Tanjung Bintang, Lampung Selatan
         </p>
 
-        {/* Google Sign-In Action (Mockup Hal 8 & 11) */}
+        {/* Google Sign-In Action */}
         <div className="mt-7">
           <button
             onClick={handleGoogleLogin}
@@ -119,7 +119,7 @@ export default function LoginPage() {
 
         {/* Footer Copyright */}
         <p className="mt-6 text-[10px] text-slate-400 font-medium">
-          Pemerintah Desa Way Galih © 2026. Hak Cipta Dilindungi.
+          Pemerintah Desa Way Galih © {new Date().getFullYear()}. Hak Cipta Dilindungi.
         </p>
       </div>
 

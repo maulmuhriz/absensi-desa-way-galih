@@ -135,14 +135,17 @@ export default function Header() {
                 {firstRole}
               </p>
             </div>
-            <img
-              src={
-                user?.avatar ||
-                'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80'
-              }
-              alt={user?.name || 'Profil Pegawai'}
-              className="w-9 h-9 rounded-full object-cover ring-2 ring-[#006338]/30 shadow-xs"
-            />
+            {user?.avatar ? (
+              <img
+                src={user.avatar}
+                alt={user?.name || 'Profil Pegawai'}
+                className="w-9 h-9 rounded-full object-cover ring-2 ring-[#006338]/30 shadow-xs"
+              />
+            ) : (
+              <div className="w-9 h-9 rounded-full bg-[#006338] text-white flex items-center justify-center font-bold text-xs shadow-xs ring-2 ring-[#006338]/30">
+                {(user?.name || 'A').charAt(0)}
+              </div>
+            )}
           </button>
         </div>
       </header>
@@ -164,7 +167,7 @@ export default function Header() {
               <p className="text-[11px] text-slate-600 mt-0.5">
                 Jam presensi masuk kantor dibuka pukul 07.30 - 08.00 WIB. Pastikan berada di area balai desa.
               </p>
-              <span className="text-[10px] text-slate-400 mt-1 block">Hari ini, 07:15 WIB</span>
+              <span className="text-[10px] text-slate-400 mt-1 block">Sistem Otomatis Desa Way Galih</span>
             </div>
           </div>
 
@@ -177,7 +180,7 @@ export default function Header() {
               <p className="text-[11px] text-slate-600 mt-0.5">
                 Email Anda terdaftar resmi dalam daftar aparatur Pemerintah Desa Way Galih.
               </p>
-              <span className="text-[10px] text-slate-400 mt-1 block">Kemarin, 14:00 WIB</span>
+              <span className="text-[10px] text-slate-400 mt-1 block">Otoritas Sekdes Way Galih</span>
             </div>
           </div>
         </div>
@@ -193,14 +196,17 @@ export default function Header() {
         <div className="space-y-5">
           {/* User Card */}
           <div className="flex items-center gap-4 p-4 bg-slate-50 rounded-2xl border border-slate-100">
-            <img
-              src={
-                user?.avatar ||
-                'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80'
-              }
-              alt={user?.name}
-              className="w-14 h-14 rounded-full object-cover ring-2 ring-[#006338]"
-            />
+            {user?.avatar ? (
+              <img
+                src={user.avatar}
+                alt={user?.name}
+                className="w-14 h-14 rounded-full object-cover ring-2 ring-[#006338]"
+              />
+            ) : (
+              <div className="w-14 h-14 rounded-full bg-[#006338] text-white flex items-center justify-center font-bold text-xl shadow-xs ring-2 ring-[#006338]">
+                {(user?.name || 'A').charAt(0)}
+              </div>
+            )}
             <div>
               <h4 className="text-base font-bold text-slate-900">{user?.name || 'Aparatur Desa'}</h4>
               <p className="text-xs text-slate-500 font-medium">

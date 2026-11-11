@@ -88,7 +88,11 @@ export default function AdminDashboardPage() {
   const terlambat = stats?.terlambat ?? 0;
   const tugasLuar = stats?.tugas_luar ?? 0;
   const pengajuanMenunggu = stats?.pengajuan_menunggu ?? 0;
-  const radiusKantor = stats?.office?.radius_meter || 50;
+  const radiusKantor = stats?.office?.radius_meter || 150;
+  const officeLat = stats?.office?.latitude ? parseFloat(stats.office.latitude).toFixed(4) : '-5.3591';
+  const officeLng = stats?.office?.longitude ? parseFloat(stats.office.longitude).toFixed(4) : '105.3001';
+  const jamMasuk = stats?.office?.jam_masuk ? stats.office.jam_masuk.slice(0, 5) + ' WIB' : '08:00 WIB';
+  const jamPulang = stats?.office?.jam_pulang ? stats.office.jam_pulang.slice(0, 5) + ' WIB' : '16:00 WIB';
 
   return (
     <div className="space-y-6">
@@ -517,7 +521,7 @@ export default function AdminDashboardPage() {
                     {radiusKantor}m Buffer
                   </span>
                   <span className="text-[9px] font-mono text-emerald-700 leading-tight">
-                    -5.3721°, 105.3289°
+                    {officeLat}°, {officeLng}°
                   </span>
                 </div>
               </div>
@@ -527,11 +531,11 @@ export default function AdminDashboardPage() {
             <div className="grid grid-cols-2 gap-3 pt-3 border-t border-slate-100 text-xs">
               <div>
                 <p className="text-[10px] text-slate-400 font-semibold">Jadwal Masuk</p>
-                <p className="font-bold text-slate-800 text-sm mt-0.5">08:00 WIB</p>
+                <p className="font-bold text-slate-800 text-sm mt-0.5">{jamMasuk}</p>
               </div>
               <div>
                 <p className="text-[10px] text-slate-400 font-semibold">Jadwal Pulang</p>
-                <p className="font-bold text-slate-800 text-sm mt-0.5">15:30 WIB</p>
+                <p className="font-bold text-slate-800 text-sm mt-0.5">{jamPulang}</p>
               </div>
             </div>
           </div>

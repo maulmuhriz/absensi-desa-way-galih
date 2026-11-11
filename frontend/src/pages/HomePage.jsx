@@ -100,9 +100,9 @@ export default function HomePage() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
         {/* Left Column: Greeting & Presensi Hari Ini */}
         <div className="lg:col-span-7 space-y-5">
-          {/* 1. GREETING & DIGITAL CLOCK CARD (Mockup Hal 12) */}
+          {/* 1. GREETING & DIGITAL CLOCK CARD */}
           <div className="bg-gradient-to-br from-emerald-50/70 via-white to-slate-50 border border-emerald-100/80 rounded-3xl p-5 sm:p-6 shadow-xs relative overflow-hidden">
-            {/* Radar / Target Watermark background decoration matching mockup */}
+            {/* Radar / Target Watermark background decoration */}
             <div className="absolute -right-6 -bottom-6 w-36 h-36 opacity-10 pointer-events-none text-[#006338]">
               <svg viewBox="0 0 100 100" fill="currentColor">
                 <circle cx="50" cy="50" r="48" fill="none" stroke="currentColor" strokeWidth="2" strokeDasharray="4 4" />
@@ -140,7 +140,7 @@ export default function HomePage() {
             </div>
           </div>
 
-          {/* 2. PRESENSI HARI INI CARD (Mockup Hal 12) */}
+          {/* 2. PRESENSI HARI INI CARD */}
           <div className="bg-white rounded-3xl p-5 sm:p-6 border border-slate-100/90 shadow-sm space-y-4">
             {/* Title & Status Badge Header */}
             <div className="flex items-center justify-between pb-1 flex-wrap gap-2">
@@ -164,21 +164,21 @@ export default function HomePage() {
               {todayStatus.status === 'PRESENT_ON_TIME' && (
                 <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-900 whitespace-nowrap">
                   <span className="w-2 h-2 rounded-full bg-emerald-600"></span>
-                  Hadir ({todayStatus.checkInTime || '07:45 WIB'})
+                  Hadir {todayStatus.checkInTime ? `(${todayStatus.checkInTime})` : ''}
                 </span>
               )}
 
               {todayStatus.status === 'PRESENT_LATE' && (
                 <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-900 whitespace-nowrap">
                   <span className="w-2 h-2 rounded-full bg-orange-500"></span>
-                  Terlambat ({todayStatus.checkInTime || '08:12 WIB'})
+                  Terlambat {todayStatus.checkInTime ? `(${todayStatus.checkInTime})` : ''}
                 </span>
               )}
 
               {todayStatus.status === 'DUTY_OUTSIDE' && (
                 <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-900 whitespace-nowrap">
                   <span className="w-2 h-2 rounded-full bg-blue-600"></span>
-                  Tugas Luar ({todayStatus.checkInTime || '08:42 WIB'})
+                  Tugas Luar {todayStatus.checkInTime ? `(${todayStatus.checkInTime})` : ''}
                 </span>
               )}
 
@@ -190,7 +190,7 @@ export default function HomePage() {
               )}
             </div>
 
-            {/* 3 Main Action Buttons (Mockup Hal 12) */}
+            {/* 3 Main Action Buttons */}
             <div className="space-y-3 pt-1">
               {/* 1. Primary Action: Pindai QR Code Masuk */}
               <button

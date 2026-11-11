@@ -14,7 +14,7 @@ export default function MonthPickerModal({
       isOpen={isOpen}
       onClose={onClose}
       title="Pilih Bulan Presensi"
-      subtitle="Tahun 2026 (Januari s.d. Desember)"
+      subtitle={`Tahun ${new Date().getFullYear()} (Januari s.d. Desember)`}
     >
       <div className="space-y-2.5 max-h-[60vh] overflow-y-auto pr-1">
         {availableMonths.map((m) => {
