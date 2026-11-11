@@ -290,20 +290,20 @@ export default function RiwayatPage() {
                         <div className="flex items-center gap-2 flex-wrap">
                           <h4 className="font-bold text-sm text-slate-900">{jenisLabel}</h4>
                           {isMenunggu && (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[10px] font-bold bg-amber-50 text-amber-900 border border-amber-200/90 whitespace-nowrap">
+                            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-900 whitespace-nowrap">
                               <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse shrink-0" />
                               <span>Menunggu Persetujuan</span>
                             </span>
                           )}
                           {isDisetujui && (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[10px] font-bold bg-emerald-50 text-emerald-900 border border-emerald-200/90 whitespace-nowrap">
-                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
+                            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-950 whitespace-nowrap">
+                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 shrink-0" />
                               <span>Disetujui</span>
                             </span>
                           )}
                           {isDitolak && (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[10px] font-bold bg-rose-50 text-rose-900 border border-rose-200/90 whitespace-nowrap">
-                              <span className="w-1.5 h-1.5 rounded-full bg-rose-500 shrink-0" />
+                            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-rose-950 whitespace-nowrap">
+                              <span className="w-1.5 h-1.5 rounded-full bg-rose-600 shrink-0" />
                               <span>Ditolak</span>
                             </span>
                           )}
