@@ -4,7 +4,6 @@ import {
   ArrowLeft,
   Camera,
   RotateCcw,
-  CheckCircle2,
   ShieldCheck,
   Send,
   X,
@@ -15,6 +14,7 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { useAttendance } from '../context/AttendanceContext';
 import { useGeolocation } from '../hooks/useGeolocation';
+import { getFreshDeviceCoordinates } from '../utils/geo';
 import { useLiveClock } from '../hooks/useLiveClock';
 import { useToast } from '../context/ToastContext';
 import Button from '../components/ui/Button';
@@ -62,11 +62,14 @@ export default function TugasLuarPage() {
   const fileInputDepanRef = useRef(null);
   const fileInputBelakangRef = useRef(null);
 
-  // Check if user already attended today with Tugas Luar
+  // Guard: Jika user sudah presensi hari ini (QR, Tugas Luar, atau Pengajuan), kunci akses
   useEffect(() => {
-    if (todayStatus.status === 'DUTY_OUTSIDE') {
-      showToast('Anda sudah mengirim presensi Tugas Luar hari ini (Maks. 1 kali).', 'info');
-      navigate('/');
+    if (todayStatus.status !== 'NOT_CHECKED_IN') {
+      showToast(
+        `Anda sudah melakukan presensi hari ini (${todayStatus.method || 'QR/Tugas Luar'} pukul ${todayStatus.checkInTime || ''}). Presensi hanya dapat dilakukan 1 kali sehari.`,
+        'info'
+      );
+      navigate('/', { replace: true });
     }
   }, [todayStatus, navigate, showToast]);
 
@@ -120,9 +123,7 @@ export default function TugasLuarPage() {
   // Start live camera stream
   const openCamera = async (type) => {
     setActiveCamera(type);
-    if (!coords?.latitude) {
-      fetchLocation();
-    }
+    fetchLocation(); // Selalu picu pembaruan koordinat GPS perangkat terkini saat membuka kamera
     try {
       const facing = type === 'depan' ? 'user' : 'environment';
       const stream = await navigator.mediaDevices.getUserMedia({
@@ -155,7 +156,7 @@ export default function TugasLuarPage() {
   };
 
   // Capture photo from live video and burn watermark
-  const capturePhoto = () => {
+  const capturePhoto = async () => {
     if (!videoRef.current) return;
     const canvas = document.createElement('canvas');
     canvas.width = videoRef.current.videoWidth || 640;
@@ -172,16 +173,24 @@ export default function TugasLuarPage() {
     ctx.fillStyle = grad;
     ctx.fillRect(0, canvas.height - 100, canvas.width, 100);
 
-    // Stamp Watermark text
+    // Stamp Watermark text dengan koordinat satelit terkini
+    let currentCoords = coords;
+    try {
+      const fresh = await getFreshDeviceCoordinates(3000);
+      if (fresh?.latitude) currentCoords = fresh;
+    } catch {
+      // fallback
+    }
+
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 16px sans-serif';
     const tag = activeCamera === 'depan' ? 'WAY GALIH - PRESENSI TUGAS LUAR' : districtName;
     ctx.fillText(tag, 16, canvas.height - 40);
 
     ctx.font = '12px monospace';
-    const lat = coords?.latitude ? coords.latitude.toFixed(6) : '-';
-    const lon = coords?.longitude ? coords.longitude.toFixed(6) : '-';
-    const akurasiM = coords?.accuracy ? `(±${coords.accuracy.toFixed(1)}m)` : '';
+    const lat = currentCoords?.latitude ? currentCoords.latitude.toFixed(6) : '-';
+    const lon = currentCoords?.longitude ? currentCoords.longitude.toFixed(6) : '-';
+    const akurasiM = currentCoords?.accuracy ? `(±${currentCoords.accuracy.toFixed(1)}m)` : '';
     const info = `${dateString} ${timeString} • ${lat}, ${lon} ${akurasiM}`;
     ctx.fillText(info, 16, canvas.height - 18);
 
@@ -215,6 +224,15 @@ export default function TugasLuarPage() {
     setSubmitting(true);
 
     try {
+      // Selalu paksa pembacaan GPS hardware perangkat terkini seketika (anti stale & anti cache)
+      let activeCoords = coords;
+      try {
+        const fresh = await getFreshDeviceCoordinates(4000);
+        if (fresh?.latitude) activeCoords = fresh;
+      } catch {
+        // fallback
+      }
+
       // Helper dataURL to blob (menerima string dataURL langsung dari kamera atau object url)
       const toBlob = (photo) => {
         const dataUrl = typeof photo === 'string' ? photo : photo?.url;
@@ -229,9 +247,9 @@ export default function TugasLuarPage() {
 
       const formData = new FormData();
       formData.append('deskripsi', keterangan);
-      if (coords?.latitude) formData.append('latitude', coords.latitude);
-      if (coords?.longitude) formData.append('longitude', coords.longitude);
-      if (coords?.accuracy) formData.append('akurasi_meter', coords.accuracy);
+      if (activeCoords?.latitude) formData.append('latitude', activeCoords.latitude);
+      if (activeCoords?.longitude) formData.append('longitude', activeCoords.longitude);
+      if (activeCoords?.accuracy) formData.append('akurasi_meter', activeCoords.accuracy);
 
       const blobDepan = toBlob(fotoDepan);
       if (blobDepan) {
@@ -255,8 +273,8 @@ export default function TugasLuarPage() {
         notes: keterangan.slice(0, 45) + (keterangan.length > 45 ? '...' : ''),
         dutyDetails: {
           keterangan,
-          latitude: coords?.latitude || null,
-          longitude: coords?.longitude || null,
+          latitude: activeCoords?.latitude || null,
+          longitude: activeCoords?.longitude || null,
           submittedAt: new Date().toISOString(),
         },
       });
@@ -317,19 +335,22 @@ export default function TugasLuarPage() {
         {/* Real-time GPS location chip */}
         <div
           onClick={fetchLocation}
-          className={`mt-2.5 flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-semibold border cursor-pointer transition-all ${
+          className={`mt-2.5 flex items-center justify-between gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-semibold border cursor-pointer transition-all ${
             coords?.latitude
-              ? 'bg-emerald-100/70 border-emerald-300 text-emerald-900'
+              ? 'bg-emerald-100/70 border-emerald-300 text-emerald-900 hover:bg-emerald-100'
               : 'bg-amber-100/70 border-amber-300 text-amber-900 animate-pulse'
           }`}
-          title="Klik untuk menyegarkan koordinat GPS"
+          title="Klik untuk menyegarkan koordinat GPS perangkat terkini"
         >
-          <MapPin className="w-3.5 h-3.5 shrink-0 text-[#006338]" />
-          <span>
-            {coords?.latitude
-              ? `GPS Aktif: ${coords.latitude.toFixed(6)}, ${coords.longitude.toFixed(6)} (Akurasi: ±${coords.accuracy ? coords.accuracy.toFixed(1) + 'm' : '10m'})`
-              : 'Mendeteksi titik koordinat GPS... (Klik jika belum aktif)'}
-          </span>
+          <div className="flex items-center gap-1.5 truncate">
+            <MapPin className="w-3.5 h-3.5 shrink-0 text-[#006338]" />
+            <span className="truncate">
+              {coords?.latitude
+                ? `GPS Aktif: ${coords.latitude.toFixed(6)}, ${coords.longitude.toFixed(6)} (±${coords.accuracy ? coords.accuracy.toFixed(1) + 'm' : '10m'})`
+                : 'Mendeteksi titik koordinat GPS... (Klik untuk segarkan)'}
+            </span>
+          </div>
+          <RotateCcw className="w-3 h-3 text-[#006338] shrink-0 ml-1" />
         </div>
       </div>
 

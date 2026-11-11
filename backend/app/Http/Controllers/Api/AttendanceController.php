@@ -59,14 +59,23 @@ class AttendanceController extends Controller
             ], 422);
         }
 
-        // 2. Cek apakah sudah pernah presensi QR hari ini
-        if ($this->attendanceService->hasAttendedToday($user->id, 'qr', $today)) {
+        // 2. Cek apakah sudah pernah presensi hari ini (apapun metodenya: QR, Tugas Luar, atau Manual)
+        $existingAttendance = $this->attendanceService->getTodayAttendance($user->id, $today);
+        if ($existingAttendance) {
+            $metodeLabel = match ($existingAttendance->metode) {
+                'tugas_luar' => 'Tugas Luar Kantor',
+                'qr' => 'Pindai QR Code Kantor',
+                'manual' => 'Presensi Manual',
+                default => $existingAttendance->metode,
+            };
+            $waktuFormatted = $existingAttendance->waktu_server?->timezone('Asia/Jakarta')->format('H:i') . ' WIB';
+
             $this->attendanceService->logAttempt(
                 userId: $user->id,
                 lokasiKantorId: $office->id,
                 metode: 'qr',
                 hasil: 'gagal',
-                alasanGagal: 'Sudah melakukan presensi QR hari ini.',
+                alasanGagal: "Sudah melakukan presensi hari ini melalui {$metodeLabel} ({$waktuFormatted}).",
                 lat: $lat,
                 lng: $lng,
                 akurasi: $akurasi,
@@ -76,7 +85,7 @@ class AttendanceController extends Controller
 
             return response()->json([
                 'success' => false,
-                'message' => 'Anda sudah melakukan presensi QR hari ini.',
+                'message' => "Anda sudah melakukan presensi hari ini melalui {$metodeLabel} pukul {$waktuFormatted}. Presensi hanya dapat dilakukan 1 kali per hari.",
             ], 409);
         }
 
@@ -231,11 +240,20 @@ class AttendanceController extends Controller
         $now = Carbon::now();
         $today = $now->toDateString();
 
-        // 1. Cek apakah sudah pernah mengajukan Tugas Luar hari ini
-        if ($this->attendanceService->hasAttendedToday($user->id, 'tugas_luar', $today)) {
+        // 1. Cek apakah sudah pernah melakukan presensi hari ini (apapun metodenya: QR, Tugas Luar, atau Manual)
+        $existingAttendance = $this->attendanceService->getTodayAttendance($user->id, $today);
+        if ($existingAttendance) {
+            $metodeLabel = match ($existingAttendance->metode) {
+                'qr' => 'Pindai QR Code Kantor',
+                'tugas_luar' => 'Tugas Luar Kantor',
+                'manual' => 'Presensi Manual',
+                default => $existingAttendance->metode,
+            };
+            $waktuFormatted = $existingAttendance->waktu_server?->timezone('Asia/Jakarta')->format('H:i') . ' WIB';
+
             return response()->json([
                 'success' => false,
-                'message' => 'Anda sudah melakukan presensi Tugas Luar hari ini.',
+                'message' => "Anda sudah melakukan presensi hari ini melalui {$metodeLabel} pukul {$waktuFormatted}. Presensi hanya dapat dilakukan 1 kali per hari.",
             ], 409);
         }
 
@@ -326,11 +344,12 @@ class AttendanceController extends Controller
 
         $absensiList = Absensi::with(['lokasiKantor', 'fotoTugasLuar'])
             ->where('user_id', $user->id)
-            ->where('tanggal', $today)
+            ->whereDate('tanggal', $today)
             ->get();
 
         $scanQr = $absensiList->firstWhere('metode', 'qr');
         $tugasLuar = $absensiList->firstWhere('metode', 'tugas_luar');
+        $manual = $absensiList->firstWhere('metode', 'manual');
 
         return response()->json([
             'success' => true,
@@ -354,6 +373,12 @@ class AttendanceController extends Controller
                         'tipe' => $f->tipe_foto,
                         'url' => str_starts_with($f->file_path, 'http') ? $f->file_path : Storage::disk('public')->url($f->file_path),
                     ]),
+                ] : null,
+                'manual' => $manual ? [
+                    'id' => $manual->id,
+                    'status' => $manual->status,
+                    'waktu' => $manual->waktu_server?->timezone('Asia/Jakarta')->format('H:i:s'),
+                    'alasan' => $manual->alasan_manual,
                 ] : null,
             ],
         ]);

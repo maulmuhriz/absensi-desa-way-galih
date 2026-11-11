@@ -12,7 +12,6 @@ import {
   CheckCircle2,
   AlertCircle,
   FileText,
-  Sparkles,
   ChevronDown,
   Calendar,
   Eye,
@@ -29,7 +28,7 @@ import { getFullStorageUrl } from '../utils/url';
 import { formatRentangTanggal } from '../utils/date';
 
 export default function HomePage() {
-  const { user, hasRole } = useAuth();
+  const { user } = useAuth();
   const {
     todayStatus,
     monthlySummary,
@@ -80,6 +79,14 @@ export default function HomePage() {
       setShowAlreadyCheckedModal(true);
     } else {
       navigate('/scan');
+    }
+  };
+
+  const handleTugasLuarClick = () => {
+    if (isCheckedIn) {
+      setShowAlreadyCheckedModal(true);
+    } else {
+      navigate('/tugas-luar');
     }
   };
 
@@ -207,12 +214,18 @@ export default function HomePage() {
 
               {/* 2. Secondary Action: Tugas Luar Kantor */}
               <button
-                onClick={() => navigate('/tugas-luar')}
+                onClick={handleTugasLuarClick}
                 type="button"
-                className="w-full flex items-center justify-center gap-3 py-3.5 px-4 bg-emerald-50/40 hover:bg-emerald-50/80 active:bg-emerald-100/70 border border-emerald-200/80 rounded-2xl font-bold text-sm text-slate-800 transition-all transform active:scale-[0.98] cursor-pointer shadow-2xs"
+                className={`w-full flex items-center justify-center gap-3 py-3.5 px-4 rounded-2xl font-bold text-sm transition-all transform active:scale-[0.98] cursor-pointer shadow-2xs ${
+                  isCheckedIn
+                    ? 'bg-slate-50 border border-slate-200 text-slate-500 hover:bg-slate-100/70'
+                    : 'bg-emerald-50/40 hover:bg-emerald-50/80 active:bg-emerald-100/70 border border-emerald-200/80 text-slate-800'
+                }`}
               >
-                <Compass className="w-5 h-5 text-[#006338] stroke-[2]" />
-                <span>Tugas Luar Kantor</span>
+                <Compass className={`w-5 h-5 stroke-[2] ${isCheckedIn ? 'text-slate-400' : 'text-[#006338]'}`} />
+                <span>
+                  {isCheckedIn ? 'Tugas Luar (Presensi Terpenuhi)' : 'Tugas Luar Kantor'}
+                </span>
               </button>
 
               {/* 3. Tertiary Action: Pengajuan Cuti / Izin */}

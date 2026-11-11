@@ -83,7 +83,8 @@ export function useGeolocation(autoFetch = false, liveWatch = true) {
             accuracy: position.coords.accuracy,
             heading: position.coords.heading,
             speed: position.coords.speed,
-            timestamp: position.timestamp,
+            timestamp: position.timestamp || Date.now(),
+            freshAt: Date.now(),
           };
           setCoords(pos);
           const dist = calculateDistance(
@@ -160,7 +161,8 @@ export function useGeolocation(autoFetch = false, liveWatch = true) {
           accuracy: position.coords.accuracy,
           heading: position.coords.heading,
           speed: position.coords.speed,
-          timestamp: position.timestamp,
+          timestamp: position.timestamp || Date.now(),
+          freshAt: Date.now(),
         };
         setCoords(pos);
         updateDistance(pos);

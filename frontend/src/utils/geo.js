@@ -52,7 +52,8 @@ export function getCurrentPosition(options = {}) {
           accuracy: position.coords.accuracy,
           heading: position.coords.heading,
           speed: position.coords.speed,
-          timestamp: position.timestamp,
+          timestamp: position.timestamp || Date.now(),
+          freshAt: Date.now(),
         });
       },
       (error) => {
@@ -74,6 +75,19 @@ export function getCurrentPosition(options = {}) {
       },
       defaultOptions
     );
+  });
+}
+
+/**
+ * Memaksa browser meminta koordinat satelit GPS fisik terbaru dari perangkat (Bukan cache lama).
+ * - maximumAge: 0 (Mematikan cache GPS peramban, memaksa hardware chip GPS membaca posisi seketika)
+ * - enableHighAccuracy: true (Mengaktifkan sensor satelit GPS akurasi tinggi)
+ */
+export async function getFreshDeviceCoordinates(timeoutMs = 10000) {
+  return getCurrentPosition({
+    enableHighAccuracy: true,
+    timeout: timeoutMs,
+    maximumAge: 0,
   });
 }
 

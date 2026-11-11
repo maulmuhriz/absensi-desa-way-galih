@@ -17,15 +17,30 @@ export function AttendanceProvider({ children }) {
 
   // Status Presensi Hari Ini
   const [todayStatus, setTodayStatus] = useState(() => {
-    const saved = localStorage.getItem('today_attendance');
-    return saved
-      ? JSON.parse(saved)
-      : {
-          status: 'NOT_CHECKED_IN',
-          checkInTime: null,
-          method: null,
-          notes: null,
-        };
+    try {
+      const saved = localStorage.getItem('today_attendance');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        // Validasi ketat tanggal: pastikan cache hanya berlaku untuk hari kalender yang sama
+        if (parsed?.date) {
+          const savedDate = new Date(parsed.date).toDateString();
+          const todayDate = new Date().toDateString();
+          if (savedDate === todayDate) {
+            return parsed;
+          }
+        }
+      }
+    } catch {
+      // Abaikan jika gagal parse
+    }
+    localStorage.removeItem('today_attendance');
+    return {
+      status: 'NOT_CHECKED_IN',
+      checkInTime: null,
+      method: null,
+      notes: null,
+      date: new Date().toISOString(),
+    };
   });
 
   // Bulan yang sedang dipilih (Default = Bulan berjalan saat ini: November 2026)
@@ -71,9 +86,14 @@ export function AttendanceProvider({ children }) {
             checkInTime = data.tugas_luar.waktu ? data.tugas_luar.waktu.slice(0, 5) + ' WIB' : null;
             method = 'Tugas Luar Kantor';
             notes = 'Tugas Luar';
+          } else if (data.manual) {
+            status = data.manual.status === 'terlambat' ? 'PRESENT_LATE' : 'PRESENT_ON_TIME';
+            checkInTime = data.manual.waktu ? data.manual.waktu.slice(0, 5) + ' WIB' : null;
+            method = 'Presensi Manual Admin';
+            notes = data.manual.alasan || 'Input Manual Admin';
           }
 
-          const formatted = { status, checkInTime, method, notes };
+          const formatted = { status, checkInTime, method, notes, date: new Date().toISOString() };
           setTodayStatus(formatted);
           localStorage.setItem('today_attendance', JSON.stringify(formatted));
         } else {
@@ -82,6 +102,7 @@ export function AttendanceProvider({ children }) {
             checkInTime: null,
             method: null,
             notes: null,
+            date: new Date().toISOString(),
           };
           setTodayStatus(initial);
           localStorage.setItem('today_attendance', JSON.stringify(initial));

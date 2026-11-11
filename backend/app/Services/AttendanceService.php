@@ -95,8 +95,34 @@ class AttendanceService
         $date = $tanggal ?? Carbon::today()->toDateString();
 
         return Absensi::where('user_id', $userId)
-            ->where('tanggal', $date)
+            ->whereDate('tanggal', $date)
             ->where('metode', $metode)
+            ->exists();
+    }
+
+    /**
+     * Mendapatkan data presensi user hari ini (jika sudah ada, apapun metodenya).
+     * Memastikan aturan integritas: 1 pegawai hanya dapat presensi 1 kali per hari.
+     */
+    public function getTodayAttendance(int $userId, ?string $tanggal = null): ?Absensi
+    {
+        $date = $tanggal ?? Carbon::today()->toDateString();
+
+        return Absensi::with('lokasiKantor')
+            ->where('user_id', $userId)
+            ->whereDate('tanggal', $date)
+            ->first();
+    }
+
+    /**
+     * Mengecek apakah user sudah melakukan absensi (apapun metodenya) hari ini.
+     */
+    public function hasAnyAttendanceToday(int $userId, ?string $tanggal = null): bool
+    {
+        $date = $tanggal ?? Carbon::today()->toDateString();
+
+        return Absensi::where('user_id', $userId)
+            ->whereDate('tanggal', $date)
             ->exists();
     }
 

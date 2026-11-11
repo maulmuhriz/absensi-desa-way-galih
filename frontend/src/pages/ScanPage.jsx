@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Html5Qrcode } from 'html5-qrcode';
 import { ArrowLeft, MapPin, Zap, CheckCircle2, AlertTriangle, QrCode, RotateCw } from 'lucide-react';
 import { useGeolocation } from '../hooks/useGeolocation';
+import { getFreshDeviceCoordinates } from '../utils/geo';
 import { useAttendance } from '../context/AttendanceContext';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -19,7 +20,6 @@ export default function ScanPage() {
   const [scanSuccess, setScanSuccess] = useState(false);
   const [torchOn, setTorchOn] = useState(false);
   const [cameraError, setCameraError] = useState(null);
-  const [isScanning, setIsScanning] = useState(false);
   const [calibrating, setCalibrating] = useState(false);
 
   const scannerRef = useRef(null);
@@ -35,35 +35,37 @@ export default function ScanPage() {
     officeRef.current = office;
   }, [office]);
 
+  // Guard: Jika pegawai sudah melakukan presensi hari ini (apapun metodenya), kunci akses dan kembalikan ke beranda
+  useEffect(() => {
+    if (todayStatus.status !== 'NOT_CHECKED_IN') {
+      showToast(
+        `Anda sudah melakukan presensi hari ini (${todayStatus.method || 'QR/Tugas Luar'} pukul ${todayStatus.checkInTime || ''}). Presensi hanya dapat dilakukan 1 kali sehari.`,
+        'info'
+      );
+      navigate('/', { replace: true });
+    }
+  }, [todayStatus, navigate, showToast]);
+
   // Handle successful attendance entry murni via server backend (Tanpa mock / fallback seed)
   const handleAttendanceSuccess = async (qrContent = 'WAY-GALIH-PRESENSI-2026') => {
     if (scanSuccess) return;
 
-    // Ambil koordinat GPS riil perangkat terkini (anti stale-closure & anti-fallback seed)
-    let activeCoords = coordsRef.current;
-    if (!activeCoords?.latitude || !activeCoords?.longitude) {
-      try {
-        const freshPos = await new Promise((resolve, reject) => {
-          if (!navigator.geolocation) return reject(new Error('GPS tidak didukung'));
-          navigator.geolocation.getCurrentPosition(
-            (pos) => resolve(pos.coords),
-            (err) => reject(err),
-            { enableHighAccuracy: true, timeout: 5000, maximumAge: 0 }
-          );
-        });
-        activeCoords = {
-          latitude: freshPos.latitude,
-          longitude: freshPos.longitude,
-          accuracy: freshPos.accuracy,
-        };
-      } catch {
-        showToast('Menunggu sinyal GPS perangkat Anda. Pastikan izin lokasi browser aktif.', 'error');
-        return;
+    // Selalu minta pembacaan GPS hardware perangkat terkini seketika (anti stale-closure & anti cache lama)
+    let activeCoords = null;
+    try {
+      activeCoords = await getFreshDeviceCoordinates(6000);
+    } catch {
+      // Jika hardware satellite fix timeout sesaat, gunakan coordsRef jika usianya masih fresh (< 25 detik)
+      const now = Date.now();
+      if (coordsRef.current?.latitude && coordsRef.current?.freshAt && (now - coordsRef.current.freshAt < 25000)) {
+        activeCoords = coordsRef.current;
+      } else if (coordsRef.current?.latitude) {
+        activeCoords = coordsRef.current;
       }
     }
 
     if (!activeCoords?.latitude || !activeCoords?.longitude) {
-      showToast('Posisi GPS belum terdeteksi. Izinkan akses GPS untuk mencatat presensi.', 'error');
+      showToast('Posisi GPS belum terdeteksi. Izinkan akses GPS dan pastikan lokasi perangkat aktif.', 'error');
       return;
     }
 
@@ -122,7 +124,9 @@ export default function ScanPage() {
     }
   };
 
-  handleScanRef.current = handleAttendanceSuccess;
+  useEffect(() => {
+    handleScanRef.current = handleAttendanceSuccess;
+  });
 
   // Quick calibration for Admin or local testing from anywhere
   const handleCalibrateOffice = async () => {
@@ -176,8 +180,7 @@ export default function ScanPage() {
             // Frame callback (ignore silent frame failures)
           }
         );
-        setIsScanning(true);
-      } catch (err) {
+      } catch {
         setCameraError(
           'Tidak dapat mengakses kamera belakang. Izinkan akses kamera pada browser Anda.'
         );
@@ -331,10 +334,18 @@ export default function ScanPage() {
         </div>
 
         {/* Viewfinder Guidance Label (Mockup Hal 7 & 13) */}
-        <div className="mt-6 px-6 py-2 rounded-2xl bg-black/60 backdrop-blur-md border border-white/10 text-center max-w-xs">
+        <div className="mt-5 px-5 py-2.5 rounded-2xl bg-black/60 backdrop-blur-md border border-white/10 text-center max-w-xs space-y-1">
           <p className="text-xs text-slate-200 font-medium leading-relaxed">
             Posisikan QR Code presensi masuk di dalam kotak
           </p>
+          <div className="flex items-center justify-center gap-1.5 text-[10px] text-emerald-400 font-mono">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+            <span>
+              {coords?.latitude
+                ? `GPS: ${coords.latitude.toFixed(6)}, ${coords.longitude.toFixed(6)}`
+                : 'Mendeteksi sinyal GPS...'}
+            </span>
+          </div>
         </div>
 
         {/* Quick Calibration Action for Admin or Localhost Testing */}
