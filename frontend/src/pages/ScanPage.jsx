@@ -50,17 +50,16 @@ export default function ScanPage() {
   const handleAttendanceSuccess = async (qrContent = 'WAY-GALIH-PRESENSI-2026') => {
     if (scanSuccess) return;
 
-    // Selalu minta pembacaan GPS hardware perangkat terkini seketika (anti stale-closure & anti cache lama)
-    let activeCoords = null;
-    try {
-      activeCoords = await getFreshDeviceCoordinates(6000);
-    } catch {
-      // Jika hardware satellite fix timeout sesaat, gunakan coordsRef jika usianya masih fresh (< 25 detik)
-      const now = Date.now();
-      if (coordsRef.current?.latitude && coordsRef.current?.freshAt && now - coordsRef.current.freshAt < 25000) {
-        activeCoords = coordsRef.current;
-      } else if (coordsRef.current?.latitude) {
-        activeCoords = coordsRef.current;
+    // Selalu utamakan koordinat live yang sedang aktif ditampilkan di layar bawah (coordsRef.current)
+    // Hindari memanggil getCurrentPosition baru saat scanning karena di mobile dapat mengembalikan cache BTS lama!
+    let activeCoords = coordsRef.current;
+
+    // Jika belum ada koordinat live yang terkunci, baru lakukan pengambilan instan
+    if (!activeCoords?.latitude || !activeCoords?.longitude) {
+      try {
+        activeCoords = await getFreshDeviceCoordinates(5000);
+      } catch (err) {
+        console.warn('Gagal membaca GPS cadangan:', err);
       }
     }
 
@@ -340,19 +339,25 @@ export default function ScanPage() {
           </div>
         </div>
 
-        {/* Quick Calibration Action for Admin or Localhost */}
-        {(hasRole('Admin') || (typeof window !== 'undefined' && window.location.hostname === 'localhost')) && coords && (
-          <div className="mt-3 px-3.5 py-2 rounded-xl bg-slate-900/90 text-center max-w-xs flex items-center justify-between gap-2">
-            <span className="text-slate-300 text-[11px] text-left leading-tight">
-              {isLocValid ? `Radius ${officeRadius}m aktif` : `Jarak ${distLabel} dari pusat kantor`}
-            </span>
+        {/* Quick Calibration Action for Admin, Testing, or when out of radius */}
+        {coords && (!isLocValid || hasRole('Admin') || (typeof window !== 'undefined' && window.location.hostname === 'localhost')) && (
+          <div className="mt-3 px-3.5 py-2.5 rounded-xl bg-slate-900/90 text-center max-w-xs flex items-center justify-between gap-2 shadow-lg border border-slate-800">
+            <div className="text-left">
+              <span className="text-slate-300 text-[11px] block font-medium">
+                {isLocValid ? `Radius ${officeRadius}m aktif` : `Jarak ${distLabel} dari kantor`}
+              </span>
+              <span className="text-[10px] text-slate-400 font-mono block">
+                Target: {office?.latitude ? Number(office.latitude).toFixed(4) : '-'}, {office?.longitude ? Number(office.longitude).toFixed(4) : '-'}
+              </span>
+            </div>
             <button
               type="button"
               onClick={handleCalibrateOffice}
               disabled={calibrating}
-              className="px-2.5 py-1 bg-[#006338] hover:bg-[#004d2b] active:scale-95 text-white font-semibold rounded-lg text-[10px] shrink-0 cursor-pointer disabled:opacity-50 transition-all"
+              className="px-2.5 py-1.5 bg-[#006338] hover:bg-[#004d2b] active:scale-95 text-white font-semibold rounded-lg text-[10px] shrink-0 cursor-pointer disabled:opacity-50 transition-all shadow-xs"
+              title="Perbarui titik koordinat Balai Desa di database ke lokasi Anda saat ini"
             >
-              {calibrating ? 'Menstabilkan...' : 'Kalibrasi Titik Kantor'}
+              {calibrating ? 'Menyimpan...' : 'Sinkronkan Titik'}
             </button>
           </div>
         )}
