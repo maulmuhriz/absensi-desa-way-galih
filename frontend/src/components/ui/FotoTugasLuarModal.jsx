@@ -1,12 +1,94 @@
-import { useState } from 'react';
-import { X, ExternalLink, Image as ImageIcon, MapPin, Clock, Camera } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { X, ExternalLink, Image as ImageIcon, MapPin, Clock, Camera, CheckCircle2, XCircle, RotateCcw, Loader2 } from 'lucide-react';
 import { getFullStorageUrl } from '../../utils/url';
+import adminService from '../../services/adminService';
 
-export default function FotoTugasLuarModal({ isOpen, onClose, data }) {
+export default function FotoTugasLuarModal({ isOpen, onClose, data, onStatusUpdated }) {
   const [selectedPhotoIndex, setSelectedPhotoIndex] = useState(0);
   const [failedImages, setFailedImages] = useState({});
+  const [statusVerifikasi, setStatusVerifikasi] = useState('disetujui');
+  const [alasanPenolakan, setAlasanPenolakan] = useState('');
+  const [showRejectForm, setShowRejectForm] = useState(false);
+  const [rejectReasonInput, setRejectReasonInput] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [actionError, setActionError] = useState(null);
+
+  useEffect(() => {
+    if (data) {
+      setStatusVerifikasi(data.status_verifikasi || 'disetujui');
+      setAlasanPenolakan(data.alasan_penolakan || '');
+      setShowRejectForm(false);
+      setRejectReasonInput('');
+      setActionError(null);
+    }
+  }, [data]);
 
   if (!isOpen || !data) return null;
+
+  const handleReject = async (e) => {
+    e.preventDefault();
+    if (!rejectReasonInput.trim()) {
+      setActionError('Alasan penolakan wajib diisi agar pegawai mengetahui alasannya.');
+      return;
+    }
+
+    setIsSubmitting(true);
+    setActionError(null);
+
+    try {
+      const res = await adminService.verifikasiTugasLuar(data.id, {
+        action: 'tolak',
+        alasan_penolakan: rejectReasonInput.trim(),
+      });
+
+      setStatusVerifikasi('ditolak');
+      setAlasanPenolakan(rejectReasonInput.trim());
+      setShowRejectForm(false);
+
+      if (onStatusUpdated) {
+        onStatusUpdated({
+          ...data,
+          status: 'tidak_hadir',
+          status_verifikasi: 'ditolak',
+          alasan_penolakan: rejectReasonInput.trim(),
+          diverifikasi_oleh_nama: res.data?.diverifikasi_oleh_nama,
+        });
+      }
+    } catch (err) {
+      setActionError(err.response?.data?.message || 'Gagal menolak presensi tugas luar.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleApprove = async () => {
+    setIsSubmitting(true);
+    setActionError(null);
+
+    try {
+      const res = await adminService.verifikasiTugasLuar(data.id, {
+        action: 'setujui',
+      });
+
+      setStatusVerifikasi('disetujui');
+      setAlasanPenolakan('');
+      setShowRejectForm(false);
+
+      if (onStatusUpdated) {
+        onStatusUpdated({
+          ...data,
+          status: 'hadir',
+          status_verifikasi: 'disetujui',
+          alasan_penolakan: null,
+          diverifikasi_oleh_nama: res.data?.diverifikasi_oleh_nama,
+        });
+      }
+    } catch (err) {
+      setActionError(err.response?.data?.message || 'Gagal menyetujui presensi tugas luar.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
   // Normalise photos list
   const photos = [];
@@ -177,6 +259,111 @@ export default function FotoTugasLuarModal({ isOpen, onClose, data }) {
               <p className="text-slate-600 leading-relaxed">{data.alasan_manual}</p>
             </div>
           )}
+
+          {/* Verification Status & Admin Control Section */}
+          <div className="pt-2 border-t border-slate-100 space-y-3">
+            {/* Status Info Banner */}
+            {statusVerifikasi === 'ditolak' ? (
+              <div className="p-3.5 bg-rose-50 border border-rose-200 rounded-xl space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-rose-800">
+                    <XCircle className="w-4 h-4 text-rose-600 shrink-0" />
+                    <span className="text-xs font-bold">Status: Presensi Tugas Luar Ditolak</span>
+                  </div>
+                  <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-rose-100 text-rose-700">
+                    Tidak Hadir
+                  </span>
+                </div>
+                {alasanPenolakan && (
+                  <p className="text-xs text-rose-700 bg-white/70 p-2 rounded-lg border border-rose-100 leading-relaxed">
+                    <strong>Alasan Penolakan:</strong> {alasanPenolakan}
+                  </p>
+                )}
+                {onStatusUpdated && (
+                  <div className="pt-1 flex justify-end">
+                    <button
+                      type="button"
+                      onClick={handleApprove}
+                      disabled={isSubmitting}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:border-emerald-600 text-slate-700 hover:text-emerald-700 text-xs font-bold transition-all shadow-2xs cursor-pointer disabled:opacity-50"
+                    >
+                      {isSubmitting ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <RotateCcw className="w-3.5 h-3.5" />
+                      )}
+                      <span>Pulihkan / Terima Hadir</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <div>
+                    <p className="text-xs font-bold text-slate-800">Status Kehadiran: Hadir</p>
+                    <p className="text-[11px] text-slate-500">Auto-terima sistem saat aparatur mengunggah foto.</p>
+                  </div>
+                </div>
+
+                {onStatusUpdated && !showRejectForm && (
+                  <button
+                    type="button"
+                    onClick={() => setShowRejectForm(true)}
+                    disabled={isSubmitting}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition-colors cursor-pointer disabled:opacity-50"
+                  >
+                    <XCircle className="w-3.5 h-3.5" />
+                    <span>Tolak Presensi</span>
+                  </button>
+                )}
+              </div>
+            )}
+
+            {/* Form Input Alasan Penolakan */}
+            {showRejectForm && (
+              <form onSubmit={handleReject} className="p-3.5 bg-rose-50/50 border border-rose-200 rounded-xl space-y-2.5 animate-in fade-in duration-150">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-rose-900">
+                    Formulir Penolakan Presensi Tugas Luar
+                  </span>
+                  <span className="text-[10px] text-rose-600 font-semibold">* Wajib Diisi</span>
+                </div>
+                <textarea
+                  value={rejectReasonInput}
+                  onChange={(e) => setRejectReasonInput(e.target.value)}
+                  placeholder="Tuliskan catatan alasan penolakan (misal: Bukti foto tidak memperlihatkan kegiatan dinas / lokasi salah)..."
+                  rows={2}
+                  className="w-full text-xs p-2.5 rounded-lg border border-rose-300 bg-white text-slate-800 focus:outline-hidden focus:ring-1 focus:ring-rose-500 placeholder:text-slate-400"
+                />
+                {actionError && (
+                  <p className="text-[11px] font-semibold text-rose-600">{actionError}</p>
+                )}
+                <div className="flex items-center justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowRejectForm(false);
+                      setActionError(null);
+                    }}
+                    disabled={isSubmitting}
+                    className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-semibold cursor-pointer"
+                  >
+                    Batal
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={isSubmitting}
+                    className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-2xs transition-colors cursor-pointer disabled:opacity-50"
+                  >
+                    {isSubmitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                    <span>Konfirmasi Tolak</span>
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
         </div>
 
         {/* Footer */}

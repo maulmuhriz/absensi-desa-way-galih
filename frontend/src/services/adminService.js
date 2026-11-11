@@ -63,6 +63,11 @@ export const adminService = {
     return res.data;
   },
 
+  async verifikasiTugasLuar(id, data) {
+    const res = await api.patch(`/admin/absensi/${id}/verifikasi-tugas-luar`, data);
+    return res.data;
+  },
+
   async inputManual(data) {
     const res = await api.post('/admin/absensi/manual', data);
     return res.data;

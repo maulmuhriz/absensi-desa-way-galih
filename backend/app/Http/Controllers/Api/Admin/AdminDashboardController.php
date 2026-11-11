@@ -81,7 +81,7 @@ class AdminDashboardController extends Controller
     {
         $today = Carbon::today()->toDateString();
 
-        $absensi = Absensi::with(['user:id,name,email,avatar,unit_kerja', 'fotoTugasLuar'])
+        $absensi = Absensi::with(['user:id,name,email,avatar,unit_kerja', 'fotoTugasLuar', 'diverifikasiOleh:id,name'])
             ->where('tanggal', $today)
             ->orderBy('waktu_server', 'desc')
             ->limit(30)
@@ -109,11 +109,15 @@ class AdminDashboardController extends Controller
                 'waktu' => $waktuWib . ' WIB',
                 'metode' => $item->metode,
                 'status' => $item->status,
+                'status_verifikasi' => $item->status_verifikasi ?? 'disetujui',
+                'alasan_penolakan' => $item->alasan_penolakan,
+                'diverifikasi_oleh_nama' => $item->diverifikasiOleh?->name,
+                'waktu_verifikasi' => $item->waktu_verifikasi?->timezone('Asia/Jakarta')->format('H:i:s'),
                 'jarak_ke_kantor_m' => $item->jarak_ke_kantor_m,
                 'is_late' => $item->status === 'terlambat',
                 'keterangan' => match ($item->metode) {
                     'qr' => 'QR Kantor (Lobi)',
-                    'tugas_luar' => 'Tugas Luar Kantor',
+                    'tugas_luar' => $item->status_verifikasi === 'ditolak' ? 'Tugas Luar (Ditolak Admin)' : 'Tugas Luar Kantor',
                     'manual' => $item->alasan_manual ?? 'Input Manual Admin',
                     default => 'Presensi Mandiri'
                 },
@@ -234,5 +238,90 @@ class AdminDashboardController extends Controller
             'message' => 'Presensi manual berhasil dicatat.',
             'data' => $absensi,
         ], 201);
+    }
+
+    /**
+     * Verifikasi atau tolak presensi tugas luar kantor oleh Admin.
+     * Secara bawaan tugas luar auto-terima hadir, namun dapat ditolak manual oleh Admin jika bukti tidak valid.
+     * Endpoint: PATCH /api/admin/absensi/{id}/verifikasi-tugas-luar
+     */
+    public function verifikasiTugasLuar(Request $request, int $id): JsonResponse
+    {
+        $request->validate([
+            'action' => 'required|in:tolak,setujui',
+            'alasan_penolakan' => 'required_if:action,tolak|nullable|string|max:500',
+        ]);
+
+        $absensi = Absensi::with(['user:id,name,email', 'fotoTugasLuar'])->find($id);
+
+        if (!$absensi) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Data presensi tidak ditemukan.',
+            ], 404);
+        }
+
+        if ($absensi->metode !== 'tugas_luar') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Hanya presensi metode tugas luar yang dapat diverifikasi/ditolak melalui alur ini.',
+            ], 422);
+        }
+
+        $oldStatus = $absensi->status;
+        $oldVerifikasi = $absensi->status_verifikasi;
+        $admin = $request->user();
+
+        if ($request->input('action') === 'tolak') {
+            $absensi->status_verifikasi = 'ditolak';
+            $absensi->status = 'tidak_hadir';
+            $absensi->alasan_penolakan = $request->input('alasan_penolakan');
+            $absensi->diverifikasi_oleh = $admin->id;
+            $absensi->waktu_verifikasi = now();
+            $pesan = 'Presensi tugas luar berhasil ditolak.';
+        } else {
+            $absensi->status_verifikasi = 'disetujui';
+            $absensi->status = 'hadir';
+            $absensi->alasan_penolakan = null;
+            $absensi->diverifikasi_oleh = $admin->id;
+            $absensi->waktu_verifikasi = now();
+            $pesan = 'Presensi tugas luar berhasil disetujui / dipulihkan kembali.';
+        }
+
+        $absensi->save();
+
+        // Audit Trail
+        AuditLog::create([
+            'user_id' => $admin->id,
+            'aksi' => $request->input('action') === 'tolak' ? 'TOLAK_TUGAS_LUAR' : 'SETUJUI_TUGAS_LUAR',
+            'entitas' => 'absensi',
+            'entitas_id' => $absensi->id,
+            'nilai_lama' => [
+                'status' => $oldStatus,
+                'status_verifikasi' => $oldVerifikasi,
+            ],
+            'nilai_baru' => [
+                'status' => $absensi->status,
+                'status_verifikasi' => $absensi->status_verifikasi,
+                'alasan_penolakan' => $absensi->alasan_penolakan,
+                'diverifikasi_oleh' => $admin->id,
+            ],
+            'ip_address' => $request->ip(),
+            'user_agent' => $request->userAgent(),
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => $pesan,
+            'data' => [
+                'id' => $absensi->id,
+                'status' => $absensi->status,
+                'status_verifikasi' => $absensi->status_verifikasi,
+                'alasan_penolakan' => $absensi->alasan_penolakan,
+                'diverifikasi_oleh' => $admin->id,
+                'diverifikasi_oleh_nama' => $admin->name,
+                'waktu_verifikasi' => $absensi->waktu_verifikasi?->timezone('Asia/Jakarta')->format('H:i:s'),
+            ],
+        ]);
     }
 }

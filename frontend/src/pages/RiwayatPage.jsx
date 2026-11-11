@@ -172,6 +172,8 @@ export default function RiwayatPage() {
                   dotColor = 'bg-amber-500';
                 } else if (item.status === 'IZIN') {
                   dotColor = 'bg-blue-600';
+                } else if (item.status === 'DITOLAK' || item.status_verifikasi === 'ditolak') {
+                  dotColor = 'bg-rose-600';
                 }
 
                 return (
@@ -362,19 +364,42 @@ export default function RiwayatPage() {
       >
         {selectedRecord && (
           <div className="space-y-4">
-            <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-2xl flex items-center justify-between">
+            <div className={`p-4 rounded-2xl flex items-center justify-between border ${
+              selectedRecord.status === 'DITOLAK' || selectedRecord.status_verifikasi === 'ditolak'
+                ? 'bg-rose-50 border-rose-200'
+                : 'bg-emerald-50 border-emerald-200'
+            }`}>
               <div>
-                <p className="text-xs font-bold text-emerald-950">
+                <p className={`text-xs font-bold ${
+                  selectedRecord.status === 'DITOLAK' || selectedRecord.status_verifikasi === 'ditolak'
+                    ? 'text-rose-950'
+                    : 'text-emerald-950'
+                }`}>
                   {selectedRecord.tanggal}
                 </p>
-                <p className="text-xs text-emerald-800 mt-0.5">
+                <p className={`text-xs mt-0.5 ${
+                  selectedRecord.status === 'DITOLAK' || selectedRecord.status_verifikasi === 'ditolak'
+                    ? 'text-rose-800'
+                    : 'text-emerald-800'
+                }`}>
                   Waktu Masuk: <span className="font-bold font-mono">{selectedRecord.jam}</span>
                 </p>
               </div>
-              <span className="px-3 py-1 rounded-lg text-xs font-bold bg-[#006338] text-white">
+              <span className={`px-3 py-1 rounded-lg text-xs font-bold ${
+                selectedRecord.status === 'DITOLAK' || selectedRecord.status_verifikasi === 'ditolak'
+                  ? 'bg-rose-600 text-white'
+                  : 'bg-[#006338] text-white'
+              }`}>
                 {selectedRecord.status}
               </span>
             </div>
+
+            {selectedRecord.alasan_penolakan && (
+              <div className="p-3.5 bg-rose-50 border border-rose-200 rounded-2xl text-xs space-y-1">
+                <span className="font-bold text-rose-900 block">Catatan Penolakan Admin:</span>
+                <p className="text-rose-700 leading-relaxed">{selectedRecord.alasan_penolakan}</p>
+              </div>
+            )}
 
             <div className="space-y-3 text-xs bg-slate-50 p-4 rounded-2xl border border-slate-100">
               <div className="flex justify-between py-1 border-b border-slate-200/60">

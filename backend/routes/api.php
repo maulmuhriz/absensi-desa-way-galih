@@ -64,6 +64,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/today-presensi', [AdminDashboardController::class, 'todayPresensi']);
         Route::patch('/office-settings', [AdminDashboardController::class, 'updateOfficeSettings']);
         Route::post('/absensi/manual', [AdminDashboardController::class, 'inputManual']);
+        Route::patch('/absensi/{id}/verifikasi-tugas-luar', [AdminDashboardController::class, 'verifikasiTugasLuar']);
 
         // Kelola Pegawai & Whitelist Akun Google SSO
         Route::get('/users', [AdminUserController::class, 'index']);

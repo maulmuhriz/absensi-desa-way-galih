@@ -18,7 +18,7 @@ class AdminLaporanController extends Controller
      */
     public function presensi(Request $request): JsonResponse
     {
-        $query = Absensi::with(['user:id,name,email,avatar,unit_kerja', 'fotoTugasLuar'])
+        $query = Absensi::with(['user:id,name,email,avatar,unit_kerja', 'fotoTugasLuar', 'diverifikasiOleh:id,name'])
             ->orderBy('tanggal', 'desc')
             ->orderBy('waktu_server', 'desc');
 
@@ -95,7 +95,13 @@ class AdminLaporanController extends Controller
                 'metode_label' => $metodeLabel,
                 'lokasi_label' => $lokasiLabel,
                 'jarak_meter' => $jarak,
-                'status' => $row->metode === 'tugas_luar' ? 'tugas_luar' : $row->status,
+                'status' => $row->metode === 'tugas_luar'
+                    ? ($row->status_verifikasi === 'ditolak' ? 'tidak_hadir' : 'tugas_luar')
+                    : $row->status,
+                'status_verifikasi' => $row->status_verifikasi ?? 'disetujui',
+                'alasan_penolakan' => $row->alasan_penolakan,
+                'diverifikasi_oleh_nama' => $row->diverifikasiOleh?->name,
+                'waktu_verifikasi' => $row->waktu_verifikasi?->timezone('Asia/Jakarta')->format('d/m/Y H:i'),
                 'is_late' => $row->status === 'terlambat',
                 'foto_selfie_url' => $row->foto_selfie_url,
                 'foto_tugas_luar' => $fotoList,
