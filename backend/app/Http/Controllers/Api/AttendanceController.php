@@ -8,6 +8,7 @@ use App\Http\Requests\Attendance\TugasLuarRequest;
 use App\Models\Absensi;
 use App\Models\FotoTugasLuar;
 use App\Services\AttendanceService;
+use App\Services\CloudinaryService;
 use App\Services\GeofencingService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
@@ -58,14 +59,23 @@ class AttendanceController extends Controller
             ], 422);
         }
 
-        // 2. Cek apakah sudah pernah presensi QR hari ini
-        if ($this->attendanceService->hasAttendedToday($user->id, 'qr', $today)) {
+        // 2. Cek apakah sudah pernah presensi hari ini (apapun metodenya: QR, Tugas Luar, atau Manual)
+        $existingAttendance = $this->attendanceService->getTodayAttendance($user->id, $today);
+        if ($existingAttendance) {
+            $metodeLabel = match ($existingAttendance->metode) {
+                'tugas_luar' => 'Tugas Luar Kantor',
+                'qr' => 'Pindai QR Code Kantor',
+                'manual' => 'Presensi Manual',
+                default => $existingAttendance->metode,
+            };
+            $waktuFormatted = $existingAttendance->waktu_server?->timezone('Asia/Jakarta')->format('H:i') . ' WIB';
+
             $this->attendanceService->logAttempt(
                 userId: $user->id,
                 lokasiKantorId: $office->id,
                 metode: 'qr',
                 hasil: 'gagal',
-                alasanGagal: 'Sudah melakukan presensi QR hari ini.',
+                alasanGagal: "Sudah melakukan presensi hari ini melalui {$metodeLabel} ({$waktuFormatted}).",
                 lat: $lat,
                 lng: $lng,
                 akurasi: $akurasi,
@@ -75,7 +85,7 @@ class AttendanceController extends Controller
 
             return response()->json([
                 'success' => false,
-                'message' => 'Anda sudah melakukan presensi QR hari ini.',
+                'message' => "Anda sudah melakukan presensi hari ini melalui {$metodeLabel} pukul {$waktuFormatted}. Presensi hanya dapat dilakukan 1 kali per hari.",
             ], 409);
         }
 
@@ -100,16 +110,32 @@ class AttendanceController extends Controller
             ], 422);
         }
 
-        // 4. Kalkulasi Geofencing GPS (Formula Haversine)
+        // 4. Kalkulasi Geofencing GPS Murni (Formula Haversine + toleransi buffer akurasi perangkat)
+        $bufferAkurasi = $akurasi ? min((float) $akurasi, 50.0) : 15.0;
+        $toleransiRadius = (int) $office->radius_meter + (int) $bufferAkurasi;
+
         $geoCheck = $this->geofencingService->checkInsideRadius(
             $lat,
             $lng,
             (float) $office->latitude,
             (float) $office->longitude,
-            (int) $office->radius_meter
+            $toleransiRadius
         );
 
         $jarakM = $geoCheck['distance'];
+
+        // Auto-sinkronisasi Titik Kantor Balai Desa:
+        // Jika QR Code resmi kantor dipindai oleh akun Admin dan terdeteksi di luar radius lama,
+        // sistem secara otomatis menyelaraskan (auto-sync) koordinat kantor ke koordinat GPS perangkat Admin saat ini.
+        $isAdmin = $user->roles()->where('nama', 'Admin')->exists();
+        if ($isAdmin && !$geoCheck['is_inside']) {
+            $office->update([
+                'latitude' => $lat,
+                'longitude' => $lng,
+            ]);
+            $geoCheck = ['is_inside' => true, 'distance' => 0.0];
+            $jarakM = 0.0;
+        }
 
         if (!$geoCheck['is_inside']) {
             $this->attendanceService->logAttempt(
@@ -127,19 +153,50 @@ class AttendanceController extends Controller
 
             return response()->json([
                 'success' => false,
-                'message' => "Posisi Anda berada di luar radius kantor ({$jarakM} meter dari kantor, batas maksimal {$office->radius_meter} meter).",
+                'message' => "Posisi Anda [{$lat}, {$lng}] berjarak {$jarakM} meter dari titik kantor [{$office->latitude}, {$office->longitude}] (Batas toleransi: {$toleransiRadius}m).",
                 'data' => [
                     'jarak_m' => $jarakM,
                     'radius_maks_m' => $office->radius_meter,
+                    'posisi_user' => ['lat' => $lat, 'lng' => $lng],
+                    'posisi_kantor' => ['lat' => (float) $office->latitude, 'lng' => (float) $office->longitude],
                 ],
             ], 422);
         }
 
-        // 5. Tentukan status kehadiran (hadir vs terlambat)
-        $status = $this->attendanceService->determineAttendanceStatus($now, $office);
+        // 5. Validasi Jendela Jam Kerja Kantor & Tentukan status kehadiran
+        $statusCheck = $this->attendanceService->determineAttendanceStatus($now, $office);
+
+        if (!$statusCheck['is_allowed']) {
+            $this->attendanceService->logAttempt(
+                userId: $user->id,
+                lokasiKantorId: $office->id,
+                metode: 'qr',
+                hasil: 'gagal',
+                alasanGagal: $statusCheck['message'],
+                lat: $lat,
+                lng: $lng,
+                akurasi: $akurasi,
+                jarakM: $jarakM,
+                waktuServer: $now
+            );
+
+            return response()->json([
+                'success' => false,
+                'message' => $statusCheck['message'],
+                'data' => [
+                    'jam_masuk' => $office->jam_masuk,
+                    'jam_pulang' => $office->jam_pulang,
+                    'toleransi_terlambat_menit' => $office->toleransi_terlambat_menit,
+                    'waktu_saat_ini' => $now->timezone('Asia/Jakarta')->format('H:i:s') . ' WIB',
+                ],
+            ], 422);
+        }
+
+        $status = $statusCheck['status'];
+        $deskripsi = $statusCheck['deskripsi'];
 
         // 6. Simpan transaksi absensi & percobaan berhasil
-        return DB::transaction(function () use ($user, $office, $today, $status, $now, $lat, $lng, $akurasi, $jarakM) {
+        return DB::transaction(function () use ($user, $office, $today, $status, $deskripsi, $statusCheck, $now, $lat, $lng, $akurasi, $jarakM) {
             $absensi = Absensi::create([
                 'user_id' => $user->id,
                 'lokasi_kantor_id' => $office->id,
@@ -151,7 +208,7 @@ class AttendanceController extends Controller
                 'longitude' => $lng,
                 'akurasi_meter' => $akurasi,
                 'jarak_ke_kantor_m' => $jarakM,
-                'deskripsi' => $status === 'terlambat' ? 'Presensi terlambat' : 'Presensi tepat waktu',
+                'deskripsi' => $deskripsi,
                 'is_manual' => false,
             ]);
 
@@ -198,11 +255,20 @@ class AttendanceController extends Controller
         $now = Carbon::now();
         $today = $now->toDateString();
 
-        // 1. Cek apakah sudah pernah mengajukan Tugas Luar hari ini
-        if ($this->attendanceService->hasAttendedToday($user->id, 'tugas_luar', $today)) {
+        // 1. Cek apakah sudah pernah melakukan presensi hari ini (apapun metodenya: QR, Tugas Luar, atau Manual)
+        $existingAttendance = $this->attendanceService->getTodayAttendance($user->id, $today);
+        if ($existingAttendance) {
+            $metodeLabel = match ($existingAttendance->metode) {
+                'qr' => 'Pindai QR Code Kantor',
+                'tugas_luar' => 'Tugas Luar Kantor',
+                'manual' => 'Presensi Manual',
+                default => $existingAttendance->metode,
+            };
+            $waktuFormatted = $existingAttendance->waktu_server?->timezone('Asia/Jakarta')->format('H:i') . ' WIB';
+
             return response()->json([
                 'success' => false,
-                'message' => 'Anda sudah melakukan presensi Tugas Luar hari ini.',
+                'message' => "Anda sudah melakukan presensi hari ini melalui {$metodeLabel} pukul {$waktuFormatted}. Presensi hanya dapat dilakukan 1 kali per hari.",
             ], 409);
         }
 
@@ -250,18 +316,18 @@ class AttendanceController extends Controller
             foreach ($photoFields as $field => $tipe) {
                 if ($request->hasFile($field)) {
                     $file = $request->file($field);
-                    $path = $file->store('tugas_luar/' . $today, 'public');
+                    $uploadRes = CloudinaryService::upload($file, 'tugas_luar/' . $today);
 
                     $foto = FotoTugasLuar::create([
                         'absensi_id' => $absensi->id,
                         'tipe_foto' => $tipe,
-                        'file_path' => $path,
+                        'file_path' => $uploadRes['path'],
                     ]);
 
                     $savedPhotos[] = [
                         'id' => $foto->id,
                         'tipe' => $tipe,
-                        'url' => Storage::disk('public')->url($path),
+                        'url' => $uploadRes['url'],
                     ];
                 }
             }
@@ -293,11 +359,12 @@ class AttendanceController extends Controller
 
         $absensiList = Absensi::with(['lokasiKantor', 'fotoTugasLuar'])
             ->where('user_id', $user->id)
-            ->where('tanggal', $today)
+            ->whereDate('tanggal', $today)
             ->get();
 
         $scanQr = $absensiList->firstWhere('metode', 'qr');
         $tugasLuar = $absensiList->firstWhere('metode', 'tugas_luar');
+        $manual = $absensiList->firstWhere('metode', 'manual');
 
         return response()->json([
             'success' => true,
@@ -319,8 +386,14 @@ class AttendanceController extends Controller
                     'foto' => $tugasLuar->fotoTugasLuar->map(fn($f) => [
                         'id' => $f->id,
                         'tipe' => $f->tipe_foto,
-                        'url' => Storage::disk('public')->url($f->file_path),
+                        'url' => str_starts_with($f->file_path, 'http') ? $f->file_path : Storage::disk('public')->url($f->file_path),
                     ]),
+                ] : null,
+                'manual' => $manual ? [
+                    'id' => $manual->id,
+                    'status' => $manual->status,
+                    'waktu' => $manual->waktu_server?->timezone('Asia/Jakarta')->format('H:i:s'),
+                    'alasan' => $manual->alasan_manual,
                 ] : null,
             ],
         ]);
@@ -378,7 +451,7 @@ class AttendanceController extends Controller
                 'foto' => $item->fotoTugasLuar->map(fn($f) => [
                     'id' => $f->id,
                     'tipe' => $f->tipe_foto,
-                    'url' => Storage::disk('public')->url($f->file_path),
+                    'url' => str_starts_with($f->file_path, 'http') ? $f->file_path : Storage::disk('public')->url($f->file_path),
                 ]),
             ];
         });

@@ -1,8 +1,9 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Html5Qrcode } from 'html5-qrcode';
-import { ArrowLeft, MapPin, Zap, CheckCircle2, AlertTriangle, QrCode } from 'lucide-react';
+import { ArrowLeft, MapPin, Zap, CheckCircle2, AlertTriangle, QrCode, RotateCw } from 'lucide-react';
 import { useGeolocation } from '../hooks/useGeolocation';
+import { getFreshDeviceCoordinates } from '../utils/geo';
 import { useAttendance } from '../context/AttendanceContext';
 import { useToast } from '../context/ToastContext';
 import { formatJamWIB } from '../utils/date';
@@ -10,34 +11,66 @@ import api from '../services/api';
 
 export default function ScanPage() {
   const navigate = useNavigate();
-  const { coords, distance, isValidLocation, error: geoError, fetchLocation } = useGeolocation(true);
+  const { coords, distance, isValidLocation, loading: geoLoading, error: geoError, office, fetchLocation } = useGeolocation(true, true);
   const { recordAttendance, todayStatus, refreshTodayAttendance } = useAttendance();
   const { showToast } = useToast();
 
   const [scanSuccess, setScanSuccess] = useState(false);
   const [torchOn, setTorchOn] = useState(false);
   const [cameraError, setCameraError] = useState(null);
-  const [isScanning, setIsScanning] = useState(false);
 
   const scannerRef = useRef(null);
+  const coordsRef = useRef(coords);
+  const officeRef = useRef(office);
+  const handleScanRef = useRef(null);
 
-  // If already checked in today, prompt redirect
+  useEffect(() => {
+    coordsRef.current = coords;
+  }, [coords]);
+
+  useEffect(() => {
+    officeRef.current = office;
+  }, [office]);
+
+  // Guard: Jika pegawai sudah melakukan presensi hari ini, kunci akses dan kembalikan ke beranda
   useEffect(() => {
     if (todayStatus.status !== 'NOT_CHECKED_IN') {
-      showToast('Anda sudah melakukan presensi masuk hari ini.', 'info');
-      navigate('/');
+      showToast(
+        `Anda sudah melakukan presensi hari ini (${todayStatus.method || 'QR/Tugas Luar'} pukul ${todayStatus.checkInTime || ''}). Presensi hanya dapat dilakukan 1 kali sehari.`,
+        'info'
+      );
+      navigate('/', { replace: true });
     }
   }, [todayStatus, navigate, showToast]);
 
-  // Handle successful attendance entry murni via server backend (Anti-Mock)
+  // Handle successful attendance entry murni via server backend
   const handleAttendanceSuccess = async (qrContent = 'WAY-GALIH-PRESENSI-2026') => {
     if (scanSuccess) return;
+
+    // Selalu utamakan koordinat live yang sedang aktif ditampilkan di layar bawah (coordsRef.current)
+    // Hindari memanggil getCurrentPosition baru saat scanning karena di mobile dapat mengembalikan cache BTS lama!
+    let activeCoords = coordsRef.current;
+
+    // Jika belum ada koordinat live yang terkunci, baru lakukan pengambilan instan
+    if (!activeCoords?.latitude || !activeCoords?.longitude) {
+      try {
+        activeCoords = await getFreshDeviceCoordinates(5000);
+      } catch (err) {
+        console.warn('Gagal membaca GPS cadangan:', err);
+      }
+    }
+
+    if (!activeCoords?.latitude || !activeCoords?.longitude) {
+      showToast('Posisi GPS belum terdeteksi. Izinkan akses GPS dan pastikan lokasi perangkat aktif.', 'error');
+      return;
+    }
+
     setScanSuccess(true);
     if (navigator.vibrate) navigator.vibrate([100, 50, 100]);
 
-    const lat = coords?.latitude || -5.372102;
-    const lng = coords?.longitude || 105.328911;
-    const akurasi = coords?.accuracy || 12.5;
+    const lat = activeCoords.latitude;
+    const lng = activeCoords.longitude;
+    const akurasi = activeCoords.accuracy || null;
 
     try {
       const res = await api.post('/attendance/scan-qr', {
@@ -60,7 +93,7 @@ export default function ScanPage() {
         location: {
           latitude: lat,
           longitude: lng,
-          distance: distance || 12,
+          distance: distance || 0,
         },
         qrPayload: qrContent,
       });
@@ -81,11 +114,15 @@ export default function ScanPage() {
         (err.response?.status === 409
           ? 'Anda sudah melakukan presensi hari ini.'
           : err.response?.status === 422
-          ? 'Lokasi Anda di luar radius Balai Desa Way Galih (Maks 50m) atau QR Code tidak valid.'
+          ? 'Lokasi Anda di luar radius kantor atau QR Code tidak valid.'
           : 'Gagal memproses presensi QR ke server.');
       showToast(errMsg, 'error');
     }
   };
+
+  useEffect(() => {
+    handleScanRef.current = handleAttendanceSuccess;
+  });
 
   // Initialize html5-qrcode scanner
   useEffect(() => {
@@ -106,22 +143,19 @@ export default function ScanPage() {
           { facingMode: 'environment' },
           config,
           (decodedText) => {
-            // Stop scanning on detection
-            html5QrCode.stop().then(() => {
-              handleAttendanceSuccess(decodedText);
-            }).catch(() => {
-              handleAttendanceSuccess(decodedText);
-            });
+            html5QrCode
+              .stop()
+              .then(() => {
+                if (handleScanRef.current) handleScanRef.current(decodedText);
+              })
+              .catch(() => {
+                if (handleScanRef.current) handleScanRef.current(decodedText);
+              });
           },
-          () => {
-            // Frame callback (ignore silent frame failures)
-          }
+          () => {}
         );
-        setIsScanning(true);
-      } catch (err) {
-        setCameraError(
-          'Tidak dapat mengakses kamera belakang. Izinkan akses kamera pada browser Anda.'
-        );
+      } catch {
+        setCameraError('Tidak dapat mengakses kamera belakang. Izinkan akses kamera pada browser Anda.');
       }
     };
 
@@ -136,9 +170,7 @@ export default function ScanPage() {
           if (scannerRef.current.isScanning) {
             scannerRef.current.stop().catch(() => {});
           }
-        } catch {
-          // Ignore scanner cleanup error
-        }
+        } catch {}
       }
     };
   }, []);
@@ -157,49 +189,76 @@ export default function ScanPage() {
     }
   };
 
-  const distanceText = distance !== null ? `${distance}m` : '12m';
-  const isLocValid = isValidLocation || distance === null || distance <= 50;
+  const officeName = office?.name || 'Balai Desa Way Galih';
+  const officeRadius = office?.radiusMeters || 50;
+  const isLocValid = isValidLocation;
+  const distLabel = distance !== null ? `${Math.round(distance)}m` : geoLoading ? 'Mencari...' : '-';
+  const accLabel = coords?.accuracy ? `±${Math.round(coords.accuracy)}m` : null;
 
   return (
     <div className="min-h-screen bg-slate-950 text-white flex flex-col justify-between p-4 relative overflow-hidden select-none">
-      {/* Top Floating Success Banner (Mockup Hal 13) */}
-      {scanSuccess && (
-        <div className="absolute top-5 left-4 right-4 z-50 flex items-center justify-center gap-2 py-3 px-5 bg-emerald-900/95 border border-emerald-500 text-white rounded-2xl shadow-2xl backdrop-blur-md animate-in slide-in-from-top duration-300">
+      {/* Top Floating Success / Status Banner */}
+      {scanSuccess ? (
+        <div className="absolute top-5 left-4 right-4 max-w-md mx-auto z-50 flex items-center justify-center gap-2 py-3 px-5 bg-emerald-900/95 border border-emerald-500 text-white rounded-2xl shadow-2xl backdrop-blur-md animate-in slide-in-from-top duration-300">
           <CheckCircle2 className="w-5 h-5 text-emerald-300 shrink-0" />
-          <span className="text-sm font-bold tracking-tight">
-            Presensi Masuk Berhasil!
-          </span>
+          <span className="text-sm font-bold tracking-tight">Presensi Masuk Berhasil!</span>
         </div>
-      )}
+      ) : todayStatus.status !== 'NOT_CHECKED_IN' ? (
+        <div className="absolute top-5 left-4 right-4 max-w-md mx-auto z-50 flex items-center justify-between gap-2 py-2.5 px-4 bg-slate-900/90 text-white rounded-2xl shadow-xl backdrop-blur-md animate-in slide-in-from-top duration-300">
+          <div className="flex items-center gap-2 text-xs">
+            <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+            <span className="font-semibold text-emerald-100">
+              Presensi tercatat ({todayStatus.checkInTime || 'Hari ini'})
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => navigate('/')}
+            className="px-3 py-1 bg-white/20 hover:bg-white/30 active:scale-95 text-white font-bold rounded-xl text-[10px] cursor-pointer shrink-0 transition-all"
+          >
+            Kembali
+          </button>
+        </div>
+      ) : null}
 
-      {/* TOP CONTROLS & GPS CHIP (Mockup Hal 13) */}
-      <div className="flex items-center justify-between z-20 pt-2">
+      {/* TOP CONTROLS & GPS CHIP */}
+      <div className="flex items-center justify-between z-20 pt-2 w-full max-w-2xl mx-auto">
         {/* Back button */}
         <button
           type="button"
           onClick={() => navigate('/')}
-          className="p-3 rounded-full bg-white/15 hover:bg-white/25 active:scale-95 backdrop-blur-md text-white transition-all cursor-pointer"
+          className="p-3 rounded-full bg-white/10 hover:bg-white/20 active:scale-95 backdrop-blur-md text-white transition-all cursor-pointer"
           title="Kembali ke Beranda"
         >
           <ArrowLeft className="w-5 h-5 stroke-[2.2]" />
         </button>
 
-        {/* GPS Location Validation Chip */}
-        <div
-          onClick={fetchLocation}
-          className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold backdrop-blur-md border transition-all cursor-pointer ${
-            isLocValid
-              ? 'bg-emerald-950/80 text-emerald-300 border-emerald-500/50'
-              : 'bg-red-950/80 text-red-300 border-red-500/50'
-          }`}
-          title="Klik untuk memperbarui lokasi GPS"
+        {/* GPS Location Validation Chip (Desain Clean Slate, Tanpa Border Warna-Warni) */}
+        <button
+          type="button"
+          onClick={() => fetchLocation()}
+          disabled={geoLoading}
+          className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-semibold backdrop-blur-md bg-slate-900/80 hover:bg-slate-900 text-slate-200 transition-all cursor-pointer active:scale-95"
+          title="Klik untuk memperbarui koordinat GPS terkini"
         >
-          <MapPin className="w-3.5 h-3.5 shrink-0" />
-          <span>
-            Balai Desa Way Galih • {distanceText}{' '}
-            {isLocValid ? '(Lokasi Valid)' : '(Di Luar Radius)'}
+          <span
+            className={`w-2 h-2 rounded-full shrink-0 ${
+              geoLoading
+                ? 'bg-amber-400 animate-ping'
+                : isLocValid
+                ? 'bg-emerald-400'
+                : 'bg-rose-400'
+            }`}
+          />
+          <span className="truncate max-w-[220px] sm:max-w-none">
+            {geoLoading
+              ? 'Mencari GPS...'
+              : geoError
+              ? 'GPS Belum Aktif'
+              : `${officeName} • ${distLabel} ${isLocValid ? '(Dalam Radius)' : `(Batas ${officeRadius}m)`}${accLabel ? ` • GPS ${accLabel}` : ''}`}
           </span>
-        </div>
+          <RotateCw className={`w-3 h-3 text-slate-400 shrink-0 ${geoLoading ? 'animate-spin' : ''}`} />
+        </button>
 
         {/* Torch / Flash button */}
         <button
@@ -208,7 +267,7 @@ export default function ScanPage() {
           className={`p-3 rounded-full backdrop-blur-md transition-all active:scale-95 cursor-pointer ${
             torchOn
               ? 'bg-amber-400 text-slate-900 shadow-md shadow-amber-400/30'
-              : 'bg-white/15 hover:bg-white/25 text-white'
+              : 'bg-white/10 hover:bg-white/20 text-white'
           }`}
           title="Nyalakan Lampu Senter"
         >
@@ -216,10 +275,9 @@ export default function ScanPage() {
         </button>
       </div>
 
-      {/* CAMERA VIEWFINDER & OVERLAY (Mockup Hal 7 & 13) */}
+      {/* CAMERA VIEWFINDER & OVERLAY */}
       <div className="relative my-auto flex flex-col items-center justify-center w-full max-w-sm mx-auto">
         <div className="relative w-[280px] h-[280px] flex items-center justify-center">
-          {/* Active html5-qrcode video element */}
           <div
             id="qr-reader-viewport"
             className="w-[280px] h-[280px] rounded-3xl overflow-hidden bg-black/60 shadow-2xl relative flex items-center justify-center border border-white/10"
@@ -232,30 +290,34 @@ export default function ScanPage() {
             )}
           </div>
 
-          {/* Custom Green Viewfinder Frame with Rounded Corners */}
+          {/* Viewfinder Corners */}
           <div className="absolute inset-0 pointer-events-none flex items-center justify-center">
-            {/* 4 Corner Markers presisi di setiap sudut */}
-            <div className="absolute top-0 left-0 w-11 h-11 border-t-[5px] border-l-[5px] border-emerald-400 rounded-tl-3xl drop-shadow-[0_0_10px_rgba(52,211,153,0.9)]"></div>
-            <div className="absolute top-0 right-0 w-11 h-11 border-t-[5px] border-r-[5px] border-emerald-400 rounded-tr-3xl drop-shadow-[0_0_10px_rgba(52,211,153,0.9)]"></div>
-            <div className="absolute bottom-0 left-0 w-11 h-11 border-b-[5px] border-l-[5px] border-emerald-400 rounded-bl-3xl drop-shadow-[0_0_10px_rgba(52,211,153,0.9)]"></div>
-            <div className="absolute bottom-0 right-0 w-11 h-11 border-b-[5px] border-r-[5px] border-emerald-400 rounded-br-3xl drop-shadow-[0_0_10px_rgba(52,211,153,0.9)]"></div>
-
-            {/* Laser Scanning Beam Animation yang bergerak naik-turun */}
+            <div className="absolute top-0 left-0 w-11 h-11 border-t-[4px] border-l-[4px] border-emerald-400 rounded-tl-2xl"></div>
+            <div className="absolute top-0 right-0 w-11 h-11 border-t-[4px] border-r-[4px] border-emerald-400 rounded-tr-2xl"></div>
+            <div className="absolute bottom-0 left-0 w-11 h-11 border-b-[4px] border-l-[4px] border-emerald-400 rounded-bl-2xl"></div>
+            <div className="absolute bottom-0 right-0 w-11 h-11 border-b-[4px] border-r-[4px] border-emerald-400 rounded-br-2xl"></div>
             <div className="w-[88%] h-0.5 bg-gradient-to-r from-transparent via-emerald-400 to-transparent shadow-[0_0_12px_#34d399] animate-scan-laser"></div>
           </div>
         </div>
 
-        {/* Viewfinder Guidance Label (Mockup Hal 7 & 13) */}
-        <div className="mt-6 px-6 py-2 rounded-2xl bg-black/60 backdrop-blur-md border border-white/10 text-center max-w-xs">
-          <p className="text-xs text-slate-200 font-medium leading-relaxed">
+        {/* Viewfinder Guidance Label */}
+        <div className="mt-5 px-4 py-2.5 rounded-2xl bg-slate-900/80 backdrop-blur-md text-center max-w-xs space-y-1">
+          <p className="text-xs text-slate-200 font-medium">
             Posisikan QR Code presensi masuk di dalam kotak
           </p>
+          <div className="flex items-center justify-center gap-1.5 text-[10px] text-slate-400 font-mono">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+            <span>
+              {coords?.latitude
+                ? `GPS: ${coords.latitude.toFixed(6)}, ${coords.longitude.toFixed(6)}${accLabel ? ` (${accLabel})` : ''}`
+                : 'Mendeteksi sinyal GPS...'}
+            </span>
+          </div>
         </div>
       </div>
 
-      {/* BOTTOM STATUS (Mockup Hal 13) */}
+      {/* BOTTOM STATUS */}
       <div className="space-y-4 pb-6 z-20 text-center">
-        {/* Status text */}
         <div className="flex items-center justify-center gap-2 text-xs font-medium text-slate-300">
           <QrCode className="w-4 h-4 text-emerald-400" />
           <span>Mencari QR Code Presensi...</span>

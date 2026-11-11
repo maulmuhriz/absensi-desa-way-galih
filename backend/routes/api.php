@@ -1,7 +1,9 @@
 <?php
 
 use App\Http\Controllers\Api\Admin\AdminDashboardController;
+use App\Http\Controllers\Api\Admin\AdminLaporanController;
 use App\Http\Controllers\Api\Admin\AdminPengajuanController;
+use App\Http\Controllers\Api\Admin\AdminUserController;
 use App\Http\Controllers\Api\AttendanceController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\OfficeController;
@@ -24,7 +26,6 @@ Route::get('/health', function () {
 // Google Authentication (mendukung endpoint /auth/google dan alias /auth/google-login)
 Route::post('/auth/google', [AuthController::class, 'googleLogin']);
 Route::post('/auth/google-login', [AuthController::class, 'googleLogin']);
-Route::post('/auth/dev-login', [\App\Http\Controllers\Api\DevAuthController::class, 'devLogin']);
 
 /*
 |--------------------------------------------------------------------------
@@ -58,14 +59,24 @@ Route::middleware('auth:sanctum')->group(function () {
     |--------------------------------------------------------------------------
     */
     Route::middleware('role:Admin')->prefix('admin')->group(function () {
-        // Statistik Dashboard Admin
+        // Dasbor Utama & Pengaturan Kantor
         Route::get('/dashboard-stats', [AdminDashboardController::class, 'stats']);
+        Route::get('/today-presensi', [AdminDashboardController::class, 'todayPresensi']);
+        Route::patch('/office-settings', [AdminDashboardController::class, 'updateOfficeSettings']);
+        Route::post('/absensi/manual', [AdminDashboardController::class, 'inputManual']);
 
-        // Kelola & Review Pengajuan Pegawai
+        // Kelola Pegawai & Whitelist Akun Google SSO
+        Route::get('/users', [AdminUserController::class, 'index']);
+        Route::post('/users', [AdminUserController::class, 'store']);
+        Route::patch('/users/{id}/status', [AdminUserController::class, 'updateStatus']);
+
+        // Verifikasi Izin & Cuti Pegawai
         Route::get('/pengajuan', [AdminPengajuanController::class, 'index']);
         Route::patch('/pengajuan/{id}/status', [AdminPengajuanController::class, 'updateStatus']);
+        Route::post('/pengajuan/bulk-approve', [AdminPengajuanController::class, 'bulkApprove']);
 
-        // Presensi Manual Admin
-        Route::post('/absensi/manual', [AdminDashboardController::class, 'inputManual']);
+        // Laporan & Audit Log
+        Route::get('/laporan/presensi', [AdminLaporanController::class, 'presensi']);
+        Route::get('/audit-logs', [AdminLaporanController::class, 'auditLogs']);
     });
 });

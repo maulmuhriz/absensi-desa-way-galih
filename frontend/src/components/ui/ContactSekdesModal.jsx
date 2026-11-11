@@ -12,10 +12,10 @@ export default function ContactSekdesModal({ isOpen, onClose }) {
     >
       <div className="space-y-4">
         {/* Important notice */}
-        <div className="p-3.5 bg-amber-50/80 border border-amber-200/80 rounded-2xl flex items-start gap-3">
-          <ShieldAlert className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
-          <div className="text-xs text-amber-900 leading-relaxed">
-            <span className="font-bold">Ketentuan Whitelist:</span> Akun tidak dapat didaftarkan mandiri. Pendaftaran email Google hanya dilakukan oleh Operator Desa berdasarkan Surat Keputusan (SK) resmi aparatur desa.
+        <div className="p-3.5 bg-slate-50 border border-slate-200/80 rounded-2xl flex items-start gap-3">
+          <ShieldAlert className="w-5 h-5 text-slate-700 shrink-0 mt-0.5" />
+          <div className="text-xs text-slate-700 leading-relaxed">
+            <span className="font-bold text-slate-900">Ketentuan Whitelist:</span> Akun tidak dapat didaftarkan mandiri. Pendaftaran email Google hanya dilakukan oleh Operator Desa berdasarkan Surat Keputusan (SK) resmi aparatur desa.
           </div>
         </div>
 

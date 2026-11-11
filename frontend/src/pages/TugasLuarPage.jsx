@@ -4,7 +4,6 @@ import {
   ArrowLeft,
   Camera,
   RotateCcw,
-  CheckCircle2,
   ShieldCheck,
   Send,
   X,
@@ -15,6 +14,7 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { useAttendance } from '../context/AttendanceContext';
 import { useGeolocation } from '../hooks/useGeolocation';
+import { getFreshDeviceCoordinates } from '../utils/geo';
 import { useLiveClock } from '../hooks/useLiveClock';
 import { useToast } from '../context/ToastContext';
 import Button from '../components/ui/Button';
@@ -59,21 +59,71 @@ export default function TugasLuarPage() {
   const [activeCamera, setActiveCamera] = useState(null);
   const [cameraStream, setCameraStream] = useState(null);
   const videoRef = useRef(null);
+  const fileInputDepanRef = useRef(null);
+  const fileInputBelakangRef = useRef(null);
 
-  // Check if user already attended today with Tugas Luar
+  // Guard: Jika user sudah presensi hari ini (QR, Tugas Luar, atau Pengajuan), kunci akses
   useEffect(() => {
-    if (todayStatus.status === 'DUTY_OUTSIDE') {
-      showToast('Anda sudah mengirim presensi Tugas Luar hari ini (Maks. 1 kali).', 'info');
-      navigate('/');
+    if (todayStatus.status !== 'NOT_CHECKED_IN') {
+      showToast(
+        `Anda sudah melakukan presensi hari ini (${todayStatus.method || 'QR/Tugas Luar'} pukul ${todayStatus.checkInTime || ''}). Presensi hanya dapat dilakukan 1 kali sehari.`,
+        'info'
+      );
+      navigate('/', { replace: true });
     }
   }, [todayStatus, navigate, showToast]);
+
+  // Handle image uploaded via file picker fallback
+  const handleFileChange = (e, type) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = img.width || 800;
+        canvas.height = img.height || 600;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+        // Apply dark bottom gradient for watermark readability
+        const grad = ctx.createLinearGradient(0, canvas.height - 120, 0, canvas.height);
+        grad.addColorStop(0, 'rgba(0,0,0,0)');
+        grad.addColorStop(1, 'rgba(0,0,0,0.85)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, canvas.height - 120, canvas.width, 120);
+
+        // Stamp Watermark text
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 20px sans-serif';
+        const tag = type === 'depan' ? 'WAY GALIH - PRESENSI TUGAS LUAR' : districtName;
+        ctx.fillText(tag, 20, canvas.height - 50);
+
+        ctx.font = '14px monospace';
+        const lat = coords?.latitude ? coords.latitude.toFixed(6) : '-';
+        const lon = coords?.longitude ? coords.longitude.toFixed(6) : '-';
+        const akurasiM = coords?.accuracy ? `(±${coords.accuracy.toFixed(1)}m)` : '';
+        const info = `${dateString} ${timeString} • ${lat}, ${lon} ${akurasiM}`;
+        ctx.fillText(info, 20, canvas.height - 20);
+
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+        if (type === 'depan') {
+          setFotoDepan(dataUrl);
+        } else {
+          setFotoBelakang(dataUrl);
+        }
+      };
+      img.src = event.target.result;
+    };
+    reader.readAsDataURL(file);
+  };
 
   // Start live camera stream
   const openCamera = async (type) => {
     setActiveCamera(type);
-    if (!coords?.latitude) {
-      fetchLocation();
-    }
+    fetchLocation(); // Selalu picu pembaruan koordinat GPS perangkat terkini saat membuka kamera
     try {
       const facing = type === 'depan' ? 'user' : 'environment';
       const stream = await navigator.mediaDevices.getUserMedia({
@@ -85,10 +135,14 @@ export default function TugasLuarPage() {
         videoRef.current.srcObject = stream;
       }
     } catch {
-      // Fallback: If camera access is denied or not supported, provide preset mock photo
-      showToast('Kamera tidak dapat diakses langsung. Menggunakan simulasi tangkapan.', 'info');
-      captureSimulatedPhoto(type);
+      // Fallback: If camera access is denied or not supported, provide file / native camera picker
+      showToast('Kamera browser tidak terbuka. Silakan pilih foto / gunakan kamera perangkat.', 'info');
       setActiveCamera(null);
+      if (type === 'depan' && fileInputDepanRef.current) {
+        fileInputDepanRef.current.click();
+      } else if (type === 'belakang' && fileInputBelakangRef.current) {
+        fileInputBelakangRef.current.click();
+      }
     }
   };
 
@@ -102,7 +156,7 @@ export default function TugasLuarPage() {
   };
 
   // Capture photo from live video and burn watermark
-  const capturePhoto = () => {
+  const capturePhoto = async () => {
     if (!videoRef.current) return;
     const canvas = document.createElement('canvas');
     canvas.width = videoRef.current.videoWidth || 640;
@@ -119,16 +173,24 @@ export default function TugasLuarPage() {
     ctx.fillStyle = grad;
     ctx.fillRect(0, canvas.height - 100, canvas.width, 100);
 
-    // Stamp Watermark text
+    // Stamp Watermark text dengan koordinat satelit terkini
+    let currentCoords = coords;
+    try {
+      const fresh = await getFreshDeviceCoordinates(3000);
+      if (fresh?.latitude) currentCoords = fresh;
+    } catch {
+      // fallback
+    }
+
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 16px sans-serif';
     const tag = activeCamera === 'depan' ? 'WAY GALIH - PRESENSI TUGAS LUAR' : districtName;
     ctx.fillText(tag, 16, canvas.height - 40);
 
     ctx.font = '12px monospace';
-    const lat = coords?.latitude ? coords.latitude.toFixed(6) : '-5.372102';
-    const lon = coords?.longitude ? coords.longitude.toFixed(6) : '105.328911';
-    const akurasiM = coords?.accuracy ? `(±${coords.accuracy.toFixed(1)}m)` : '';
+    const lat = currentCoords?.latitude ? currentCoords.latitude.toFixed(6) : '-';
+    const lon = currentCoords?.longitude ? currentCoords.longitude.toFixed(6) : '-';
+    const akurasiM = currentCoords?.accuracy ? `(±${currentCoords.accuracy.toFixed(1)}m)` : '';
     const info = `${dateString} ${timeString} • ${lat}, ${lon} ${akurasiM}`;
     ctx.fillText(info, 16, canvas.height - 18);
 
@@ -141,27 +203,6 @@ export default function TugasLuarPage() {
     }
 
     closeCamera();
-  };
-
-  // Fallback simulated photo with precise mockup overlays
-  const captureSimulatedPhoto = (type) => {
-    const lat = coords?.latitude?.toFixed(6) || '-5.372102';
-    const lon = coords?.longitude?.toFixed(6) || '105.328911';
-
-    // Mock realistic activity photos with watermark
-    if (type === 'depan') {
-      setFotoDepan({
-        url: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=600&auto=format&fit=crop&q=80',
-        title: 'WAY GALIH - PRESENSI TUGAS LUAR',
-        meta: `24/10/2026 ${timeString} • ${lat}, ${lon}`,
-      });
-    } else {
-      setFotoBelakang({
-        url: 'https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?w=600&auto=format&fit=crop&q=80',
-        title: districtName,
-        meta: `24/10/2026 ${timeString} • Arah 142° SE • Akurasi 4.8m`,
-      });
-    }
   };
 
   const handleSubmit = async (e) => {
@@ -183,6 +224,15 @@ export default function TugasLuarPage() {
     setSubmitting(true);
 
     try {
+      // Selalu paksa pembacaan GPS hardware perangkat terkini seketika (anti stale & anti cache)
+      let activeCoords = coords;
+      try {
+        const fresh = await getFreshDeviceCoordinates(4000);
+        if (fresh?.latitude) activeCoords = fresh;
+      } catch {
+        // fallback
+      }
+
       // Helper dataURL to blob (menerima string dataURL langsung dari kamera atau object url)
       const toBlob = (photo) => {
         const dataUrl = typeof photo === 'string' ? photo : photo?.url;
@@ -197,9 +247,9 @@ export default function TugasLuarPage() {
 
       const formData = new FormData();
       formData.append('deskripsi', keterangan);
-      if (coords?.latitude) formData.append('latitude', coords.latitude);
-      if (coords?.longitude) formData.append('longitude', coords.longitude);
-      if (coords?.accuracy) formData.append('akurasi_meter', coords.accuracy);
+      if (activeCoords?.latitude) formData.append('latitude', activeCoords.latitude);
+      if (activeCoords?.longitude) formData.append('longitude', activeCoords.longitude);
+      if (activeCoords?.accuracy) formData.append('akurasi_meter', activeCoords.accuracy);
 
       const blobDepan = toBlob(fotoDepan);
       if (blobDepan) {
@@ -223,8 +273,8 @@ export default function TugasLuarPage() {
         notes: keterangan.slice(0, 45) + (keterangan.length > 45 ? '...' : ''),
         dutyDetails: {
           keterangan,
-          latitude: coords?.latitude || -5.372102,
-          longitude: coords?.longitude || 105.328911,
+          latitude: activeCoords?.latitude || null,
+          longitude: activeCoords?.longitude || null,
           submittedAt: new Date().toISOString(),
         },
       });
@@ -248,7 +298,7 @@ export default function TugasLuarPage() {
   };
 
   return (
-    <div className="p-5 space-y-5 animate-in fade-in duration-200">
+    <div className="p-4 sm:p-6 lg:p-8 space-y-5 max-w-4xl mx-auto animate-in fade-in duration-200">
       {/* Top Header (Mockup Hal 16) */}
       <div className="flex items-center gap-3">
         <button
@@ -266,8 +316,8 @@ export default function TugasLuarPage() {
         </div>
       </div>
 
-      {/* User Information Card (Mockup Hal 16) */}
-      <div className="bg-emerald-50/60 border border-emerald-100/90 rounded-2xl p-4 shadow-2xs">
+      {/* User Information Card (Clean Editorial Card) */}
+      <div className="bg-white border border-slate-200/80 rounded-2xl p-4 shadow-2xs">
         <span className="text-[10px] font-bold uppercase tracking-wider text-[#006338] block">
           ABSENSI TUGAS LUAR KANTOR
         </span>
@@ -275,141 +325,143 @@ export default function TugasLuarPage() {
           {user?.name || 'Aparatur Desa'}
         </h3>
         <p className="text-xs text-slate-600 font-medium">
-          {user?.roles?.[0] || 'Aparatur Desa'} • {user?.unitKerja || 'Pemerintah Desa Way Galih'}
+          {(typeof user?.roles?.[0] === 'string' ? user.roles[0] : user?.roles?.[0]?.nama || user?.roles?.[0]?.name) || 'Aparatur Desa'} • {user?.unitKerja || 'Pemerintah Desa Way Galih'}
         </p>
-        <p className="text-[11px] font-semibold text-emerald-800 mt-1.5 flex items-center gap-1.5">
+        <p className="text-[11px] font-semibold text-slate-700 mt-1.5 flex items-center gap-1.5">
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
           <span>{dateString} • {timeString}</span>
         </p>
 
-        {/* Real-time GPS location chip */}
+        {/* Real-time GPS location chip (Clean Slate Chip) */}
         <div
           onClick={fetchLocation}
-          className={`mt-2.5 flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-semibold border cursor-pointer transition-all ${
-            coords?.latitude
-              ? 'bg-emerald-100/70 border-emerald-300 text-emerald-900'
-              : 'bg-amber-100/70 border-amber-300 text-amber-900 animate-pulse'
-          }`}
-          title="Klik untuk menyegarkan koordinat GPS"
+          className="mt-2.5 flex items-center justify-between gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 cursor-pointer transition-all"
+          title="Klik untuk menyegarkan koordinat GPS perangkat terkini"
         >
-          <MapPin className="w-3.5 h-3.5 shrink-0 text-[#006338]" />
-          <span>
-            {coords?.latitude
-              ? `GPS Aktif: ${coords.latitude.toFixed(6)}, ${coords.longitude.toFixed(6)} (Akurasi: ±${coords.accuracy ? coords.accuracy.toFixed(1) + 'm' : '10m'})`
-              : 'Mendeteksi titik koordinat GPS... (Klik jika belum aktif)'}
-          </span>
+          <div className="flex items-center gap-1.5 truncate">
+            <MapPin className="w-3.5 h-3.5 shrink-0 text-[#006338]" />
+            <span className="truncate">
+              {coords?.latitude
+                ? `GPS Aktif: ${coords.latitude.toFixed(6)}, ${coords.longitude.toFixed(6)} (±${coords.accuracy ? coords.accuracy.toFixed(1) + 'm' : '10m'})`
+                : 'Mendeteksi titik koordinat GPS... (Klik untuk segarkan)'}
+            </span>
+          </div>
+          <RotateCcw className="w-3 h-3 text-slate-500 shrink-0 ml-1" />
         </div>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-5">
-        {/* FIELD 1: FOTO TAMPAK DEPAN (WAJAH) */}
-        <div className="space-y-2">
-          <label className="text-xs font-bold text-slate-800 flex items-center justify-between">
-            <span className="flex items-center gap-1.5">
-              <Camera className="w-4 h-4 text-[#006338]" />
-              1. Foto Tampak Depan (Wajah)*
-            </span>
-            <span className="text-[10px] text-slate-400 font-normal">Pastikan wajah tampak jelas</span>
-          </label>
+        {/* FOTO DOKUMENTASI GRID (Desktop: 2 cols, Mobile: 1 col) */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {/* FIELD 1: FOTO TAMPAK DEPAN (WAJAH) */}
+          <div className="space-y-2">
+            <label className="text-xs font-bold text-slate-800 flex items-center justify-between">
+              <span className="flex items-center gap-1.5">
+                <Camera className="w-4 h-4 text-[#006338]" />
+                1. Foto Tampak Depan (Wajah)*
+              </span>
+              <span className="text-[10px] text-slate-400 font-normal">Pastikan wajah tampak jelas</span>
+            </label>
 
-          {fotoDepan ? (
-            <div className="relative rounded-2xl overflow-hidden border border-slate-200 shadow-xs group">
-              <img
-                src={typeof fotoDepan === 'string' ? fotoDepan : fotoDepan.url}
-                alt="Foto Tampak Depan"
-                className="w-full h-48 object-cover"
-              />
-              {/* Geotag Watermark Overlay (Mockup Hal 16) */}
-              <div className="absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-black/90 via-black/60 to-transparent text-white">
-                <p className="text-xs font-bold tracking-tight text-emerald-300">
-                  {typeof fotoDepan === 'string' ? 'WAY GALIH - PRESENSI TUGAS LUAR' : fotoDepan.title}
-                </p>
-                <p className="text-[10px] font-mono opacity-90">
-                  {typeof fotoDepan === 'string'
-                    ? `${dateString} • ${coords?.latitude ? `${coords.latitude.toFixed(6)}, ${coords.longitude.toFixed(6)} (±${coords?.accuracy ? coords.accuracy.toFixed(1) + 'm' : '10m'})` : '-5.372102, 105.328911'}`
-                    : fotoDepan.meta}
-                </p>
+            {fotoDepan ? (
+              <div className="relative rounded-2xl overflow-hidden border border-slate-200 shadow-xs group">
+                <img
+                  src={typeof fotoDepan === 'string' ? fotoDepan : fotoDepan.url}
+                  alt="Foto Tampak Depan"
+                  className="w-full h-48 object-cover"
+                />
+                {/* Geotag Watermark Overlay (Mockup Hal 16) */}
+                <div className="absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-black/90 via-black/60 to-transparent text-white">
+                  <p className="text-xs font-bold tracking-tight text-emerald-300">
+                    {typeof fotoDepan === 'string' ? 'WAY GALIH - PRESENSI TUGAS LUAR' : fotoDepan.title}
+                  </p>
+                  <p className="text-[10px] font-mono opacity-90">
+                    {typeof fotoDepan === 'string'
+                      ? `${dateString} • ${coords?.latitude ? `${coords.latitude.toFixed(6)}, ${coords.longitude.toFixed(6)} (±${coords?.accuracy ? coords.accuracy.toFixed(1) + 'm' : '10m'})` : 'Mendeteksi GPS...'}`
+                      : fotoDepan.meta}
+                  </p>
+                </div>
+
+                {/* Retake Button */}
+                <button
+                  type="button"
+                  onClick={() => openCamera('depan')}
+                  className="absolute top-2.5 right-2.5 p-2 rounded-full bg-black/60 hover:bg-black/80 text-white backdrop-blur-md transition-colors"
+                  title="Ambil Ulang Foto"
+                >
+                  <RefreshCw className="w-4 h-4" />
+                </button>
               </div>
-
-              {/* Retake Button */}
-              <button
-                type="button"
+            ) : (
+              <div
                 onClick={() => openCamera('depan')}
-                className="absolute top-2.5 right-2.5 p-2 rounded-full bg-black/60 hover:bg-black/80 text-white backdrop-blur-md transition-colors"
-                title="Ambil Ulang Foto"
+                className="border-2 border-dashed border-emerald-300/80 bg-emerald-50/30 hover:bg-emerald-50/60 rounded-2xl p-6 text-center transition-colors cursor-pointer"
               >
-                <RefreshCw className="w-4 h-4" />
-              </button>
-            </div>
-          ) : (
-            <div
-              onClick={() => openCamera('depan')}
-              className="border-2 border-dashed border-emerald-300/80 bg-emerald-50/30 hover:bg-emerald-50/60 rounded-2xl p-6 text-center transition-colors cursor-pointer"
-            >
-              <div className="w-12 h-12 rounded-full bg-emerald-100 text-[#006338] flex items-center justify-center mx-auto mb-2 shadow-2xs">
-                <Camera className="w-6 h-6 stroke-[2]" />
-              </div>
-              <p className="text-xs font-bold text-slate-800">Buka Kamera Depan</p>
-              <p className="text-[11px] text-slate-500 mt-0.5">
-                Pastikan wajah tampak jelas di depan kamera
-              </p>
-            </div>
-          )}
-        </div>
-
-        {/* FIELD 2: FOTO TAMPAK BELAKANG / AKTIVITAS */}
-        <div className="space-y-2">
-          <label className="text-xs font-bold text-slate-800 flex items-center justify-between">
-            <span className="flex items-center gap-1.5">
-              <Camera className="w-4 h-4 text-[#006338]" />
-              2. Foto Tampak Belakang*
-            </span>
-            <span className="text-[10px] text-slate-400 font-normal">Foto dari belakang / aktivitas</span>
-          </label>
-
-          {fotoBelakang ? (
-            <div className="relative rounded-2xl overflow-hidden border border-slate-200 shadow-xs group">
-              <img
-                src={typeof fotoBelakang === 'string' ? fotoBelakang : fotoBelakang.url}
-                alt="Foto Tampak Belakang"
-                className="w-full h-48 object-cover"
-              />
-              {/* Geotag Watermark Overlay (Mockup Hal 16) */}
-              <div className="absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-black/90 via-black/60 to-transparent text-white">
-                <p className="text-xs font-bold tracking-tight text-emerald-300">
-                  {typeof fotoBelakang === 'string' ? districtName : fotoBelakang.title}
-                </p>
-                <p className="text-[10px] font-mono opacity-90">
-                  {typeof fotoBelakang === 'string'
-                    ? `${dateString} • ${coords?.latitude ? `${coords.latitude.toFixed(6)}, ${coords.longitude.toFixed(6)} (±${coords?.accuracy ? coords.accuracy.toFixed(1) + 'm' : '10m'})` : '-5.372102, 105.328911'}`
-                    : fotoBelakang.meta}
+                <div className="w-12 h-12 rounded-full bg-emerald-100 text-[#006338] flex items-center justify-center mx-auto mb-2 shadow-2xs">
+                  <Camera className="w-6 h-6 stroke-[2]" />
+                </div>
+                <p className="text-xs font-bold text-slate-800">Buka Kamera Depan</p>
+                <p className="text-[11px] text-slate-500 mt-0.5">
+                  Pastikan wajah tampak jelas di depan kamera
                 </p>
               </div>
+            )}
+          </div>
 
-              {/* Retake Button */}
-              <button
-                type="button"
+          {/* FIELD 2: FOTO TAMPAK BELAKANG / AKTIVITAS */}
+          <div className="space-y-2">
+            <label className="text-xs font-bold text-slate-800 flex items-center justify-between">
+              <span className="flex items-center gap-1.5">
+                <Camera className="w-4 h-4 text-[#006338]" />
+                2. Foto Tampak Belakang*
+              </span>
+              <span className="text-[10px] text-slate-400 font-normal">Foto dari belakang / aktivitas</span>
+            </label>
+
+            {fotoBelakang ? (
+              <div className="relative rounded-2xl overflow-hidden border border-slate-200 shadow-xs group">
+                <img
+                  src={typeof fotoBelakang === 'string' ? fotoBelakang : fotoBelakang.url}
+                  alt="Foto Tampak Belakang"
+                  className="w-full h-48 object-cover"
+                />
+                {/* Geotag Watermark Overlay (Mockup Hal 16) */}
+                <div className="absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-black/90 via-black/60 to-transparent text-white">
+                  <p className="text-xs font-bold tracking-tight text-emerald-300">
+                    {typeof fotoBelakang === 'string' ? districtName : fotoBelakang.title}
+                  </p>
+                  <p className="text-[10px] font-mono opacity-90">
+                    {typeof fotoBelakang === 'string'
+                      ? `${dateString} • ${coords?.latitude ? `${coords.latitude.toFixed(6)}, ${coords.longitude.toFixed(6)} (±${coords?.accuracy ? coords.accuracy.toFixed(1) + 'm' : '10m'})` : 'Mendeteksi GPS...'}`
+                      : fotoBelakang.meta}
+                  </p>
+                </div>
+
+                {/* Retake Button */}
+                <button
+                  type="button"
+                  onClick={() => openCamera('belakang')}
+                  className="absolute top-2.5 right-2.5 p-2 rounded-full bg-black/60 hover:bg-black/80 text-white backdrop-blur-md transition-colors"
+                  title="Ambil Ulang Foto"
+                >
+                  <RefreshCw className="w-4 h-4" />
+                </button>
+              </div>
+            ) : (
+              <div
                 onClick={() => openCamera('belakang')}
-                className="absolute top-2.5 right-2.5 p-2 rounded-full bg-black/60 hover:bg-black/80 text-white backdrop-blur-md transition-colors"
-                title="Ambil Ulang Foto"
+                className="border-2 border-dashed border-emerald-300/80 bg-emerald-50/30 hover:bg-emerald-50/60 rounded-2xl p-6 text-center transition-colors cursor-pointer"
               >
-                <RefreshCw className="w-4 h-4" />
-              </button>
-            </div>
-          ) : (
-            <div
-              onClick={() => openCamera('belakang')}
-              className="border-2 border-dashed border-emerald-300/80 bg-emerald-50/30 hover:bg-emerald-50/60 rounded-2xl p-6 text-center transition-colors cursor-pointer"
-            >
-              <div className="w-12 h-12 rounded-full bg-emerald-100 text-[#006338] flex items-center justify-center mx-auto mb-2 shadow-2xs">
-                <Camera className="w-6 h-6 stroke-[2]" />
+                <div className="w-12 h-12 rounded-full bg-emerald-100 text-[#006338] flex items-center justify-center mx-auto mb-2 shadow-2xs">
+                  <Camera className="w-6 h-6 stroke-[2]" />
+                </div>
+                <p className="text-xs font-bold text-slate-800">Buka Kamera Belakang</p>
+                <p className="text-[11px] text-slate-500 mt-0.5">
+                  Foto situasi penugasan dari belakang terlihat jelas di kamera
+                </p>
               </div>
-              <p className="text-xs font-bold text-slate-800">Buka Kamera Belakang</p>
-              <p className="text-[11px] text-slate-500 mt-0.5">
-                Foto situasi penugasan dari belakang terlihat jelas di kamera
-              </p>
-            </div>
-          )}
+            )}
+          </div>
         </div>
 
         {/* FIELD 3: RINCIAN & KETERANGAN (Mockup Hal 16) */}
@@ -432,13 +484,31 @@ export default function TugasLuarPage() {
           />
         </div>
 
-        {/* SECURITY & GPS LOG ENCRYPTION NOTICE (Mockup Hal 16) */}
-        <div className="p-3.5 bg-emerald-50/70 border border-emerald-200/80 rounded-2xl flex items-start gap-3">
+        {/* SECURITY & GPS LOG ENCRYPTION NOTICE */}
+        <div className="p-3.5 bg-slate-50 border border-slate-200/80 rounded-2xl flex items-start gap-3">
           <ShieldCheck className="w-5 h-5 text-[#006338] shrink-0 mt-0.5" />
           <p className="text-[11px] text-slate-700 leading-relaxed font-medium">
             Data presensi penugasan luar ini akan langsung tercatat pada Sistem Informasi Manajemen Aparatur Desa Way Galih beserta log GPS dan foto geotagging terenkripsi.
           </p>
         </div>
+
+        {/* Hidden native camera / file pickers */}
+        <input
+          type="file"
+          ref={fileInputDepanRef}
+          accept="image/*"
+          capture="user"
+          className="hidden"
+          onChange={(e) => handleFileChange(e, 'depan')}
+        />
+        <input
+          type="file"
+          ref={fileInputBelakangRef}
+          accept="image/*"
+          capture="environment"
+          className="hidden"
+          onChange={(e) => handleFileChange(e, 'belakang')}
+        />
 
         {/* SUBMIT ACTIONS (Mockup Hal 16) */}
         <div className="space-y-2 pt-2">
@@ -456,9 +526,10 @@ export default function TugasLuarPage() {
           <button
             type="button"
             onClick={() => navigate('/')}
-            className="w-full py-2.5 text-xs font-bold text-slate-500 hover:text-slate-800 transition-colors"
+            className="w-full py-2.5 text-xs font-bold text-slate-500 hover:text-slate-800 transition-colors flex items-center justify-center gap-1.5"
           >
-            ✕ Batal / Kembali ke Beranda
+            <X className="w-3.5 h-3.5" />
+            <span>Batal / Kembali ke Beranda</span>
           </button>
         </div>
       </form>

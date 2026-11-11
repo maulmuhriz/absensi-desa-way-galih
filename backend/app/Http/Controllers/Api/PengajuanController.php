@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\Pengajuan;
+use App\Services\CloudinaryService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -20,7 +21,38 @@ class PengajuanController extends Controller
         $leaves = Pengajuan::with('diprosesOleh:id,name')
             ->where('user_id', $request->user()->id)
             ->orderBy('created_at', 'desc')
-            ->get();
+            ->get()
+            ->map(function ($item) {
+                $lampiranUrl = null;
+                $downloadUrl = null;
+                if ($item->lampiran_path) {
+                    if (str_starts_with($item->lampiran_path, 'http')) {
+                        $lampiranUrl = \App\Services\CloudinaryService::getPreviewUrl($item->lampiran_path);
+                        $downloadUrl = \App\Services\CloudinaryService::getSignedDownloadUrl($item->lampiran_path, true);
+                    } else {
+                        $lampiranUrl = Storage::disk('public')->url($item->lampiran_path);
+                        $downloadUrl = $lampiranUrl;
+                    }
+                }
+                $item->url_lampiran = $lampiranUrl;
+                $item->download_url = $downloadUrl;
+
+                try {
+                    $start = \Carbon\Carbon::parse($item->tanggal_mulai);
+                    $end = \Carbon\Carbon::parse($item->tanggal_selesai);
+                    $startStr = $start->locale('id')->isoFormat('D MMM Y');
+                    $endStr = $end->locale('id')->isoFormat('D MMM Y');
+                    $item->rentang_label = $startStr === $endStr ? $startStr : "{$startStr} s/d {$endStr}";
+                    $days = $start->diffInDays($end) + 1;
+                    $item->durasi_hari = $days;
+                    $item->durasi_label = "{$days} Hari";
+                } catch (\Exception $e) {
+                    $item->rentang_label = "{$item->tanggal_mulai} s/d {$item->tanggal_selesai}";
+                    $item->durasi_label = '1 Hari';
+                }
+
+                return $item;
+            });
 
         return response()->json([
             'success' => true,
@@ -64,7 +96,8 @@ class PengajuanController extends Controller
 
         $lampiranPath = null;
         if ($request->hasFile('lampiran')) {
-            $lampiranPath = $request->file('lampiran')->store('lampiran_pengajuan', 'public');
+            $uploadRes = CloudinaryService::upload($request->file('lampiran'), 'lampiran_pengajuan');
+            $lampiranPath = $uploadRes['path'];
         }
 
         $pengajuan = Pengajuan::create([

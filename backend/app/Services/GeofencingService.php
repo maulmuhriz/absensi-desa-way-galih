@@ -5,9 +5,9 @@ namespace App\Services;
 class GeofencingService
 {
     /**
-     * Radius bumi dalam satuan meter.
+     * Radius bumi rata-rata geodesik IUGG (WGS-84 Mean Earth Radius) dalam satuan meter.
      */
-    private const EARTH_RADIUS_METERS = 6371000;
+    private const EARTH_RADIUS_METERS = 6371008.8;
 
     /**
      * Menghitung jarak antara dua koordinat GPS (latitude & longitude) menggunakan Formula Haversine.
@@ -35,7 +35,7 @@ class GeofencingService
     }
 
     /**
-     * Mengecek apakah koordinat pengguna berada dalam radius kantor.
+     * Mengecek apakah koordinat pengguna berada dalam radius kantor dengan toleransi.
      *
      * @param float $userLat
      * @param float $userLon

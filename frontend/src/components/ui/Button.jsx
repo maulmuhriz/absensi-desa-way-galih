@@ -22,9 +22,9 @@ export default function Button({
         'bg-[#006338] hover:bg-[#004d2b] text-white shadow-md shadow-[#006338]/20 border border-transparent';
       break;
     case 'secondary':
-      // Soft emerald tinted button
+      // Clean neutral secondary button
       variantStyle =
-        'bg-emerald-50/80 hover:bg-emerald-100/70 text-slate-800 border border-emerald-200/80 shadow-xs';
+        'bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200/80 shadow-2xs';
       break;
     case 'outline':
       // Crisp outline

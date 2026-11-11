@@ -12,145 +12,42 @@ export const AVAILABLE_MONTHS = getDaftarBulanTersedia(2026);
 const CURRENT_MONTH_DEFAULT =
   AVAILABLE_MONTHS.find((m) => m.isCurrentMonth) || AVAILABLE_MONTHS[10];
 
-// Rekapitulasi per bulan
-const MOCK_MONTHLY_RECAPS = {
-  // Bulan Berjalan (November 2026 - Tanggal 1 s.d. 6 Nov)
-  '2026-11': { totalHadir: 5, totalTerlambat: 1, totalTugasLuar: 1, totalIzinCuti: 0 },
-  // Bulan-bulan yang sudah lewat
-  '2026-10': { totalHadir: 20, totalTerlambat: 2, totalTugasLuar: 3, totalIzinCuti: 1 },
-  '2026-09': { totalHadir: 21, totalTerlambat: 1, totalTugasLuar: 2, totalIzinCuti: 0 },
-  '2026-08': { totalHadir: 19, totalTerlambat: 3, totalTugasLuar: 2, totalIzinCuti: 1 },
-  '2026-07': { totalHadir: 22, totalTerlambat: 0, totalTugasLuar: 3, totalIzinCuti: 0 },
-  '2026-06': { totalHadir: 18, totalTerlambat: 2, totalTugasLuar: 3, totalIzinCuti: 1 },
-  '2026-05': { totalHadir: 20, totalTerlambat: 1, totalTugasLuar: 4, totalIzinCuti: 0 },
-  '2026-04': { totalHadir: 19, totalTerlambat: 2, totalTugasLuar: 2, totalIzinCuti: 2 },
-  '2026-03': { totalHadir: 21, totalTerlambat: 1, totalTugasLuar: 1, totalIzinCuti: 1 },
-  '2026-02': { totalHadir: 18, totalTerlambat: 0, totalTugasLuar: 2, totalIzinCuti: 0 },
-  '2026-01': { totalHadir: 20, totalTerlambat: 2, totalTugasLuar: 1, totalIzinCuti: 1 },
-  // Bulan masa depan (Desember 2026) belum ada data
-  '2026-12': { totalHadir: 0, totalTerlambat: 0, totalTugasLuar: 0, totalIzinCuti: 0 },
-};
-
-// Data riwayat presensi per bulan
-export const MOCK_HISTORY_BY_MONTH = {
-  // Bulan November 2026 (Sekarang)
-  '2026-11': [
-    {
-      id: 1101,
-      tanggal: '05 Nov 2026',
-      jam: '07:25 WIB',
-      status: 'HADIR',
-      keterangan: 'Tepat Waktu',
-      metode: 'QR Code Kantor',
-      lokasi: 'Balai Desa Way Galih (Radius 10m)',
-    },
-    {
-      id: 1102,
-      tanggal: '04 Nov 2026',
-      jam: '08:10 WIB',
-      status: 'TERLAMBAT',
-      keterangan: 'Terlambat 10 Mnt',
-      metode: 'QR Code Kantor',
-      lokasi: 'Balai Desa Way Galih (Radius 14m)',
-    },
-    {
-      id: 1103,
-      tanggal: '03 Nov 2026',
-      jam: '08:00 WIB',
-      status: 'HADIR',
-      keterangan: 'Tugas Luar Kantor',
-      metode: 'Tugas Luar',
-      lokasi: 'Kec. Tanjung Bintang',
-      detailTugas: 'Koordinasi penataan administrasi batas desa',
-    },
-    {
-      id: 1104,
-      tanggal: '02 Nov 2026',
-      jam: '07:42 WIB',
-      status: 'HADIR',
-      keterangan: 'Tepat Waktu',
-      metode: 'QR Code Kantor',
-      lokasi: 'Balai Desa Way Galih',
-    },
-  ],
-  // Bulan Oktober 2026
-  '2026-10': [
-    {
-      id: 1001,
-      tanggal: '31 Okt 2026',
-      jam: '07:35 WIB',
-      status: 'HADIR',
-      keterangan: 'Tepat Waktu',
-      metode: 'QR Code Kantor',
-      lokasi: 'Balai Desa Way Galih',
-    },
-    {
-      id: 1002,
-      tanggal: '30 Okt 2026',
-      jam: '07:40 WIB',
-      status: 'HADIR',
-      keterangan: 'Tepat Waktu',
-      metode: 'QR Code Kantor',
-      lokasi: 'Balai Desa Way Galih',
-    },
-  ],
-  // Bulan Juni 2026 (sesuai data mockup PRD)
-  '2026-06': [
-    {
-      id: 601,
-      tanggal: '21 Jun 2026',
-      jam: '07:28 WIB',
-      status: 'HADIR',
-      keterangan: 'Tepat Waktu',
-      metode: 'QR Code Kantor',
-      lokasi: 'Balai Desa Way Galih (Radius 12m)',
-    },
-    {
-      id: 602,
-      tanggal: '20 Jun 2026',
-      jam: '08:12 WIB',
-      status: 'TERLAMBAT',
-      keterangan: 'Terlambat 12 Mnt',
-      metode: 'QR Code Kantor',
-      lokasi: 'Balai Desa Way Galih (Radius 18m)',
-    },
-    {
-      id: 603,
-      tanggal: '19 Jun 2026',
-      jam: '08:00 WIB',
-      status: 'HADIR',
-      keterangan: 'Tugas Luar Kantor',
-      metode: 'Tugas Luar',
-      lokasi: 'Kec. Tanjung Bintang',
-      detailTugas: 'Menghadiri rapat koordinasi musrenbang kecamatan',
-      fotoUrl: 'https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?w=600&auto=format&fit=crop&q=80',
-    },
-  ],
-  // Bulan Desember 2026 (Masa Depan) sengaja dikosongkan untuk menguji pesan "Belum ada Riwayat Absensi"
-  '2026-12': [],
-};
-
 export function AttendanceProvider({ children }) {
   const { user } = useAuth();
 
   // Status Presensi Hari Ini
   const [todayStatus, setTodayStatus] = useState(() => {
-    const saved = localStorage.getItem('today_attendance');
-    return saved
-      ? JSON.parse(saved)
-      : {
-          status: 'NOT_CHECKED_IN',
-          checkInTime: null,
-          method: null,
-          notes: null,
-        };
+    try {
+      const saved = localStorage.getItem('today_attendance');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        // Validasi ketat tanggal: pastikan cache hanya berlaku untuk hari kalender yang sama
+        if (parsed?.date) {
+          const savedDate = new Date(parsed.date).toDateString();
+          const todayDate = new Date().toDateString();
+          if (savedDate === todayDate) {
+            return parsed;
+          }
+        }
+      }
+    } catch {
+      // Abaikan jika gagal parse
+    }
+    localStorage.removeItem('today_attendance');
+    return {
+      status: 'NOT_CHECKED_IN',
+      checkInTime: null,
+      method: null,
+      notes: null,
+      date: new Date().toISOString(),
+    };
   });
 
   // Bulan yang sedang dipilih (Default = Bulan berjalan saat ini: November 2026)
   const [selectedMonth, setSelectedMonth] = useState(CURRENT_MONTH_DEFAULT);
 
-  const [monthlyRecaps, setMonthlyRecaps] = useState(MOCK_MONTHLY_RECAPS);
-  const [historyByMonth, setHistoryByMonth] = useState(MOCK_HISTORY_BY_MONTH);
+  const [monthlyRecaps, setMonthlyRecaps] = useState({});
+  const [historyByMonth, setHistoryByMonth] = useState({});
   const [loading, setLoading] = useState(false);
 
   // Ambil rekap untuk bulan yang dipilih
@@ -189,9 +86,14 @@ export function AttendanceProvider({ children }) {
             checkInTime = data.tugas_luar.waktu ? data.tugas_luar.waktu.slice(0, 5) + ' WIB' : null;
             method = 'Tugas Luar Kantor';
             notes = 'Tugas Luar';
+          } else if (data.manual) {
+            status = data.manual.status === 'terlambat' ? 'PRESENT_LATE' : 'PRESENT_ON_TIME';
+            checkInTime = data.manual.waktu ? data.manual.waktu.slice(0, 5) + ' WIB' : null;
+            method = 'Presensi Manual Admin';
+            notes = data.manual.alasan || 'Input Manual Admin';
           }
 
-          const formatted = { status, checkInTime, method, notes };
+          const formatted = { status, checkInTime, method, notes, date: new Date().toISOString() };
           setTodayStatus(formatted);
           localStorage.setItem('today_attendance', JSON.stringify(formatted));
         } else {
@@ -200,6 +102,7 @@ export function AttendanceProvider({ children }) {
             checkInTime: null,
             method: null,
             notes: null,
+            date: new Date().toISOString(),
           };
           setTodayStatus(initial);
           localStorage.setItem('today_attendance', JSON.stringify(initial));
@@ -285,18 +188,6 @@ export function AttendanceProvider({ children }) {
     });
   };
 
-  // Reset status presensi hari ini
-  const resetTodayAttendance = () => {
-    const initial = {
-      status: 'NOT_CHECKED_IN',
-      checkInTime: null,
-      method: null,
-      notes: null,
-    };
-    setTodayStatus(initial);
-    localStorage.removeItem('today_attendance');
-  };
-
   return (
     <AttendanceContext.Provider
       value={{
@@ -310,7 +201,6 @@ export function AttendanceProvider({ children }) {
         fetchMonthlyHistory,
         loading,
         recordAttendance,
-        resetTodayAttendance,
         refreshTodayAttendance,
       }}
     >

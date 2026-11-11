@@ -31,5 +31,9 @@ Thumbs.db
 .idea/
 .vscode/
 
+# Local agent skills and configurations (dikecualikan dari git)
+.agents/
+.agent/
+
 # Local integration testing sandbox (dikecualikan dari git)
 local_integration_test/
