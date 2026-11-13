@@ -46,7 +46,7 @@ export default function RiwayatPage() {
   const [loadingLeaves, setLoadingLeaves] = useState(false);
   const [previewFile, setPreviewFile] = useState(null);
 
-  // Ambil data riwayat murni dari database backend (Anti-Mock)
+  // Ambil data riwayat presensi dari database backend
   const historyList = historyByMonth?.[selectedMonth?.key] || [];
 
   const fetchMyLeaves = async () => {
@@ -129,7 +129,7 @@ export default function RiwayatPage() {
               title="Klik untuk memilih bulan"
             >
               <Calendar className="w-3.5 h-3.5 text-[#006338]" />
-              <span>{selectedMonth?.label || 'November 2026'}</span>
+              <span>{selectedMonth?.label || new Date().toLocaleDateString('id-ID', { month: 'long', year: 'numeric' })}</span>
               <ChevronDown className="w-3 h-3 text-slate-400" />
             </button>
           </div>

@@ -153,12 +153,13 @@ class AttendanceController extends Controller
 
             return response()->json([
                 'success' => false,
-                'message' => "Posisi Anda [{$lat}, {$lng}] berjarak {$jarakM} meter dari titik kantor [{$office->latitude}, {$office->longitude}] (Batas toleransi: {$toleransiRadius}m).",
+                'message' => "Posisi Anda berada di luar radius kantor ({$jarakM} meter dari kantor, batas maksimal {$office->radius_meter} meter).",
                 'data' => [
                     'jarak_m' => $jarakM,
                     'radius_maks_m' => $office->radius_meter,
                     'posisi_user' => ['lat' => $lat, 'lng' => $lng],
                     'posisi_kantor' => ['lat' => (float) $office->latitude, 'lng' => (float) $office->longitude],
+                    'updated_at' => $office->updated_at?->toIso8601String(),
                 ],
             ], 422);
         }

@@ -50,9 +50,10 @@ export default function PengajuanPage() {
   const navigate = useNavigate();
   const { showToast } = useToast();
 
+  const todayStr = new Date().toISOString().slice(0, 10);
   const [selectedJenis, setSelectedJenis] = useState('IZIN_PRIBADI');
-  const [tglMulai, setTglMulai] = useState('2026-10-27');
-  const [tglSelesai, setTglSelesai] = useState('2026-10-28');
+  const [tglMulai, setTglMulai] = useState(todayStr);
+  const [tglSelesai, setTglSelesai] = useState(todayStr);
   const [alasan, setAlasan] = useState('');
   const [lampiran, setLampiran] = useState(null);
   const [submitting, setSubmitting] = useState(false);
@@ -117,7 +118,7 @@ export default function PengajuanPage() {
 
   return (
     <div className="p-4 sm:p-6 lg:p-8 space-y-6 max-w-3xl mx-auto animate-in fade-in duration-200">
-      {/* Header (Mockup Hal 14) */}
+      {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
           <button
@@ -138,12 +139,12 @@ export default function PengajuanPage() {
         </div>
 
         <span className="px-3 py-1 rounded-lg text-xs font-bold bg-slate-100 text-slate-600 border border-slate-200">
-          Tahun 2026
+          Tahun {new Date().getFullYear()}
         </span>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-6 bg-white md:p-6 md:rounded-2xl md:border md:border-slate-100 md:shadow-xs">
-        {/* SECTION 1: PILIHAN JENIS PENGAJUAN (Mockup Hal 14) */}
+        {/* SECTION 1: PILIHAN JENIS PENGAJUAN */}
         <div className="space-y-2">
           <label className="text-xs font-bold text-slate-800">
             Jenis Pengajuan *
@@ -189,7 +190,7 @@ export default function PengajuanPage() {
           </div>
         </div>
 
-        {/* SECTION 2: RENTANG WAKTU (Mockup Hal 14) */}
+        {/* SECTION 2: RENTANG WAKTU */}
         <div className="space-y-2">
           <div className="flex items-center justify-between">
             <label className="text-xs font-bold text-slate-800">
@@ -239,12 +240,12 @@ export default function PengajuanPage() {
             <Clock className="w-3.5 h-3.5 text-[#006338] shrink-0" />
             <span>
               Kembali bertugas normal pada{' '}
-              <strong className="text-slate-900">{hariKembali || 'Kamis, 29 Oktober 2026'}</strong>
+              <strong className="text-slate-900">{hariKembali || '-'}</strong>
             </span>
           </div>
         </div>
 
-        {/* SECTION 3: KETERANGAN / ALASAN LENGKAP (Mockup Hal 14) */}
+        {/* SECTION 3: KETERANGAN / ALASAN LENGKAP */}
         <div className="space-y-1.5">
           <div className="flex items-center justify-between">
             <label className="text-xs font-bold text-slate-800">
@@ -264,7 +265,7 @@ export default function PengajuanPage() {
           />
         </div>
 
-        {/* SECTION 4: LAMPIRAN SURAT / DOKUMEN PENDUKUNG (Mockup Hal 14) */}
+        {/* SECTION 4: LAMPIRAN SURAT / DOKUMEN PENDUKUNG */}
         <div className="space-y-1.5">
           <label className="text-xs font-bold text-slate-800 block">
             Lampiran Surat / Dokumen Pendukung*
@@ -307,7 +308,7 @@ export default function PengajuanPage() {
           </label>
         </div>
 
-        {/* SUBMIT ACTIONS (Mockup Hal 14) */}
+        {/* SUBMIT ACTIONS */}
         <div className="space-y-2 pt-2">
           <Button
             type="submit"

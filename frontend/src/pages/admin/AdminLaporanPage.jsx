@@ -1,4 +1,6 @@
 import { useState, useEffect } from 'react';
+import jsPDF from 'jspdf';
+import autoTable from 'jspdf-autotable';
 import {
   FileSpreadsheet,
   Download,
@@ -63,7 +65,170 @@ export default function AdminLaporanPage() {
     fetchReports();
   }, [statusFilter, jabatanFilter]);
 
-  // Client-side export helper
+  // Ekspor dokumen PDF resmi Rekapitulasi Presensi Desa Way Galih
+  const handleExportPDF = () => {
+    try {
+      const doc = new jsPDF({
+        orientation: 'landscape',
+        unit: 'mm',
+        format: 'a4',
+      });
+
+      const pageWidth = doc.internal.pageSize.getWidth();
+      const pageHeight = doc.internal.pageSize.getHeight();
+      const todayStr = new Date().toLocaleDateString('id-ID', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+      });
+
+      // 1. KOP SURAT RESMI PEMERINTAH DESA WAY GALIH
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(13);
+      doc.setTextColor(30, 41, 59);
+      doc.text('PEMERINTAH KABUPATEN LAMPUNG SELATAN', pageWidth / 2, 14, { align: 'center' });
+      doc.setFontSize(11);
+      doc.text('KECAMATAN TANJUNG BINTANG', pageWidth / 2, 19.5, { align: 'center' });
+      doc.setFontSize(14);
+      doc.setTextColor(0, 77, 43); // #004d2b
+      doc.text('KANTOR KEPALA DESA WAY GALIH', pageWidth / 2, 25.5, { align: 'center' });
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8.5);
+      doc.setTextColor(100, 116, 139);
+      doc.text('Jl. Raya Way Galih No. 12, Kec. Tanjung Bintang, Kab. Lampung Selatan • Kode Pos 35361', pageWidth / 2, 30.5, { align: 'center' });
+
+      // Garis Pembatas KOP Surat Ganda (Formal Double Line)
+      doc.setDrawColor(0, 77, 43);
+      doc.setLineWidth(0.8);
+      doc.line(14, 33.5, pageWidth - 14, 33.5);
+      doc.setLineWidth(0.25);
+      doc.line(14, 35, pageWidth - 14, 35);
+
+      // 2. JUDUL DOKUMEN & PARAMETER LAPORAN
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(11);
+      doc.setTextColor(15, 23, 42);
+      doc.text('LAPORAN REKAPITULASI PRESENSI APARATUR DESA', pageWidth / 2, 42, { align: 'center' });
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8.5);
+      doc.setTextColor(100, 116, 139);
+      const filterDesc = `Periode Cetak: ${todayStr}  |  Kategori Status: ${statusFilter.toUpperCase()}  |  Unit Kerja: ${jabatanFilter.toUpperCase()}`;
+      doc.text(filterDesc, pageWidth / 2, 47, { align: 'center' });
+
+      // 3. TABEL DATA PRESENSI
+      const tableData = presensiData.map((row, idx) => {
+        let statusText = 'Hadir';
+        if (row.metode === 'tugas_luar') {
+          statusText = row.status_verifikasi === 'ditolak' ? 'Ditolak (Tugas Luar)' : 'Hadir (Tugas Luar)';
+        } else if (row.status === 'terlambat' || row.is_late) {
+          statusText = 'Terlambat';
+        }
+
+        return [
+          idx + 1,
+          row.tanggal_formatted || row.tanggal,
+          row.user?.name || 'Aparatur Desa',
+          row.user?.unit_kerja || 'Pemerintah Desa Way Galih',
+          row.jam_masuk || '-',
+          row.metode_label || (row.metode === 'tugas_luar' ? 'Foto & GPS' : 'QR Balai Desa'),
+          row.lokasi_label || 'Balai Desa',
+          statusText,
+        ];
+      });
+
+      autoTable(doc, {
+        startY: 51,
+        head: [['No', 'Tanggal', 'Nama Pegawai', 'Jabatan / Unit Kerja', 'Jam Masuk', 'Metode Presensi', 'Lokasi Presensi', 'Status Kehadiran']],
+        body: tableData.length > 0 ? tableData : [['-', '-', 'Belum ada catatan presensi pada filter ini', '-', '-', '-', '-', '-']],
+        theme: 'grid',
+        headStyles: {
+          fillColor: [0, 77, 43], // #004d2b
+          textColor: [255, 255, 255],
+          fontStyle: 'bold',
+          fontSize: 8,
+          halign: 'center',
+          valign: 'middle',
+        },
+        bodyStyles: {
+          fontSize: 8,
+          textColor: [30, 41, 59],
+          cellPadding: 2.2,
+          valign: 'middle',
+        },
+        columnStyles: {
+          0: { halign: 'center', cellWidth: 10 },
+          1: { halign: 'center', cellWidth: 32 },
+          2: { cellWidth: 44, fontStyle: 'bold' },
+          3: { cellWidth: 44 },
+          4: { halign: 'center', cellWidth: 22 },
+          5: { cellWidth: 28 },
+          6: { cellWidth: 47 },
+          7: { halign: 'center', cellWidth: 35 },
+        },
+        alternateRowStyles: {
+          fillColor: [248, 250, 252],
+        },
+        margin: { left: 14, right: 14 },
+        didDrawPage: (data) => {
+          // Footer Halaman
+          const totalPages = doc.internal.getNumberOfPages();
+          doc.setFontSize(7.5);
+          doc.setFont('helvetica', 'normal');
+          doc.setTextColor(148, 163, 184);
+          doc.text(
+            `Halaman ${data.pageNumber} dari ${totalPages}`,
+            pageWidth - 30,
+            pageHeight - 7
+          );
+          doc.text(
+            'Sistem Informasi Presensi Digital Desa Way Galih • Terotentikasi dan Sah Digunakan untuk SPJ Kedinasan',
+            14,
+            pageHeight - 7
+          );
+        },
+      });
+
+      // 4. LEMBAR TANDA TANGAN LEGALITAS (KADES & SEKDES)
+      let finalY = doc.lastAutoTable?.finalY || 140;
+      if (finalY > pageHeight - 48) {
+        doc.addPage();
+        finalY = 20;
+      }
+
+      const signY = finalY + 8;
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8.5);
+      doc.setTextColor(30, 41, 59);
+
+      // Kiri: Sekretaris Desa
+      doc.text('Mengetahui / Memverifikasi,', 25, signY);
+      doc.setFont('helvetica', 'bold');
+      doc.text('Sekretaris Desa Way Galih', 25, signY + 5);
+      doc.setFont('helvetica', 'normal');
+      doc.text('( ..................................................... )', 25, signY + 26);
+      doc.text('NIPD. ..........................................', 25, signY + 31);
+
+      // Kanan: Kepala Desa
+      doc.text(`Way Galih, ${todayStr}`, pageWidth - 85, signY);
+      doc.setFont('helvetica', 'bold');
+      doc.text('Kepala Desa Way Galih', pageWidth - 85, signY + 5);
+      doc.setFont('helvetica', 'normal');
+      doc.text('( ..................................................... )', pageWidth - 85, signY + 26);
+      doc.text('NIPD. ..........................................', pageWidth - 85, signY + 31);
+
+      // Download file PDF
+      const fileName = `Rekap_Presensi_Way_Galih_${new Date().toISOString().slice(0, 10)}.pdf`;
+      doc.save(fileName);
+    } catch (err) {
+      console.error('Gagal mencetak dokumen PDF:', err);
+      // Fallback ke window.print() jika runtime browser mengalami kendala
+      window.print();
+    }
+  };
+
+  // Client-side export helper (Excel / CSV)
   const handleExportCSV = () => {
     const headers = ['Tanggal', 'Nama Pegawai', 'Jabatan', 'Jam Masuk', 'Metode', 'Lokasi', 'Status'];
     const rows = presensiData.map((p) => [
@@ -83,7 +248,7 @@ export default function AdminLaporanPage() {
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement('a');
     link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `Laporan_Presensi_Way_Galih_${new Date().toISOString().slice(0, 10)}.csv`);
+    link.setAttribute('download', `Rekap_Presensi_Way_Galih_${new Date().toISOString().slice(0, 10)}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -120,15 +285,15 @@ export default function AdminLaporanPage() {
             className="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer shadow-2xs transition-colors"
           >
             <FileSpreadsheet className="w-3.5 h-3.5" />
-            <span>Ekspor Excel (.xlsx)</span>
+            <span>Ekspor Excel (.csv)</span>
           </button>
 
           <button
             type="button"
-            onClick={handleExportCSV}
+            onClick={handleExportPDF}
             className="px-3.5 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-2xs transition-colors"
           >
-            <Download className="w-3.5 h-3.5" />
+            <Download className="w-3.5 h-3.5 text-rose-600" />
             <span>Unduh PDF Rekap</span>
           </button>
 
@@ -352,26 +517,10 @@ export default function AdminLaporanPage() {
           </table>
         </div>
 
-        {/* Pagination */}
+        {/* Table Footer / Counter */}
         <div className="p-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-          <span>Menampilkan 1 - {displayedPresensi.length} dari {displayedPresensi.length} Pegawai</span>
-          <div className="flex items-center gap-1">
-            <button className="px-2.5 py-1 rounded-lg border border-slate-200 text-slate-400" disabled>
-              &lt;
-            </button>
-            <button className="px-2.5 py-1 rounded-lg bg-[#004d2b] text-white font-bold">
-              1
-            </button>
-            <button className="px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-50">
-              2
-            </button>
-            <button className="px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-50">
-              3
-            </button>
-            <button className="px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-50">
-              &gt;
-            </button>
-          </div>
+          <span>Menampilkan <strong>{displayedPresensi.length}</strong> data presensi tercatat</span>
+          <span className="text-[11px] font-medium text-slate-400">Pemerintah Desa Way Galih</span>
         </div>
       </div>
 

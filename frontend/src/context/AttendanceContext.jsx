@@ -5,12 +5,12 @@ import { getDaftarBulanTersedia, formatTeksPeriode } from '../utils/date';
 
 const AttendanceContext = createContext(null);
 
-// Daftar 12 bulan penuh tahun 2026
-export const AVAILABLE_MONTHS = getDaftarBulanTersedia(2026);
+// Daftar 12 bulan penuh tahun berjalan
+export const AVAILABLE_MONTHS = getDaftarBulanTersedia(new Date().getFullYear());
 
-// Cari bulan berjalan saat ini (November 2026)
+// Cari bulan berjalan saat ini
 const CURRENT_MONTH_DEFAULT =
-  AVAILABLE_MONTHS.find((m) => m.isCurrentMonth) || AVAILABLE_MONTHS[10];
+  AVAILABLE_MONTHS.find((m) => m.isCurrentMonth) || AVAILABLE_MONTHS[new Date().getMonth()] || AVAILABLE_MONTHS[0];
 
 export function AttendanceProvider({ children }) {
   const { user } = useAuth();
@@ -43,7 +43,7 @@ export function AttendanceProvider({ children }) {
     };
   });
 
-  // Bulan yang sedang dipilih (Default = Bulan berjalan saat ini: November 2026)
+  // Bulan yang sedang dipilih (Default = Bulan berjalan saat ini)
   const [selectedMonth, setSelectedMonth] = useState(CURRENT_MONTH_DEFAULT);
 
   const [monthlyRecaps, setMonthlyRecaps] = useState({});

@@ -299,7 +299,7 @@ export default function TugasLuarPage() {
 
   return (
     <div className="p-4 sm:p-6 lg:p-8 space-y-5 max-w-4xl mx-auto animate-in fade-in duration-200">
-      {/* Top Header (Mockup Hal 16) */}
+      {/* Top Header */}
       <div className="flex items-center gap-3">
         <button
           type="button"
@@ -370,7 +370,7 @@ export default function TugasLuarPage() {
                   alt="Foto Tampak Depan"
                   className="w-full h-48 object-cover"
                 />
-                {/* Geotag Watermark Overlay (Mockup Hal 16) */}
+                {/* Geotag Watermark Overlay */}
                 <div className="absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-black/90 via-black/60 to-transparent text-white">
                   <p className="text-xs font-bold tracking-tight text-emerald-300">
                     {typeof fotoDepan === 'string' ? 'WAY GALIH - PRESENSI TUGAS LUAR' : fotoDepan.title}
@@ -425,7 +425,7 @@ export default function TugasLuarPage() {
                   alt="Foto Tampak Belakang"
                   className="w-full h-48 object-cover"
                 />
-                {/* Geotag Watermark Overlay (Mockup Hal 16) */}
+                {/* Geotag Watermark Overlay */}
                 <div className="absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-black/90 via-black/60 to-transparent text-white">
                   <p className="text-xs font-bold tracking-tight text-emerald-300">
                     {typeof fotoBelakang === 'string' ? districtName : fotoBelakang.title}
@@ -464,7 +464,7 @@ export default function TugasLuarPage() {
           </div>
         </div>
 
-        {/* FIELD 3: RINCIAN & KETERANGAN (Mockup Hal 16) */}
+        {/* FIELD 3: RINCIAN & KETERANGAN */}
         <div className="space-y-1.5">
           <div className="flex items-center justify-between">
             <label className="text-xs font-bold text-slate-800">
@@ -510,7 +510,7 @@ export default function TugasLuarPage() {
           onChange={(e) => handleFileChange(e, 'belakang')}
         />
 
-        {/* SUBMIT ACTIONS (Mockup Hal 16) */}
+        {/* SUBMIT ACTIONS */}
         <div className="space-y-2 pt-2">
           <Button
             type="submit"

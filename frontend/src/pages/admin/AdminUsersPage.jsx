@@ -275,26 +275,10 @@ export default function AdminUsersPage() {
           </table>
         </div>
 
-        {/* Bottom Pagination */}
+        {/* Bottom Status Footer */}
         <div className="p-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-          <span>Menampilkan {displayedUsers.length > 0 ? 1 : 0} - {displayedUsers.length} dari {summary.total ?? displayedUsers.length} aparatur desa</span>
-          <div className="flex items-center gap-1">
-            <button className="px-2.5 py-1 rounded-lg border border-slate-200 text-slate-400 hover:bg-slate-50 disabled:opacity-40" disabled>
-              &lt;
-            </button>
-            <button className="px-2.5 py-1 rounded-lg bg-[#004d2b] text-white font-bold">
-              1
-            </button>
-            <button className="px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-50">
-              2
-            </button>
-            <button className="px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-50">
-              3
-            </button>
-            <button className="px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-50">
-              &gt;
-            </button>
-          </div>
+          <span>Menampilkan <strong>{displayedUsers.length}</strong> dari <strong>{summary.total ?? displayedUsers.length}</strong> aparatur desa</span>
+          <span className="text-[11px] font-medium text-slate-400">Pemerintah Desa Way Galih</span>
         </div>
       </div>
 
