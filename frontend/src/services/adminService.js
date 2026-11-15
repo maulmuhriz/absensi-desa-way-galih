@@ -33,6 +33,11 @@ export const adminService = {
     return res.data;
   },
 
+  async deleteUser(id) {
+    const res = await api.delete(`/admin/users/${id}`);
+    return res.data;
+  },
+
   // Verifikasi Izin & Cuti
   async getPengajuan(params = {}) {
     const res = await api.get('/admin/pengajuan', { params });
