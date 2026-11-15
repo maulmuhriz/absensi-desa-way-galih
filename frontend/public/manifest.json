@@ -1,0 +1,24 @@
+{
+  "name": "Sistem Presensi Desa Way Galih",
+  "short_name": "Presensi Desa",
+  "description": "Aplikasi Sistem Presensi Aparatur Pemerintah Desa Way Galih, Kec. Tanjung Bintang, Kab. Lampung Selatan",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#004024",
+  "theme_color": "#006338",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/logo-lampung-selatan.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/logo-lampung-selatan.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
