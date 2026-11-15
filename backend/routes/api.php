@@ -70,6 +70,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/users', [AdminUserController::class, 'index']);
         Route::post('/users', [AdminUserController::class, 'store']);
         Route::patch('/users/{id}/status', [AdminUserController::class, 'updateStatus']);
+        Route::delete('/users/{id}', [AdminUserController::class, 'destroy']);
 
         // Verifikasi Izin & Cuti Pegawai
         Route::get('/pengajuan', [AdminPengajuanController::class, 'index']);

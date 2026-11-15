@@ -8,6 +8,7 @@ use App\Models\Role;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
 class AdminUserController extends Controller
@@ -146,6 +147,67 @@ class AdminUserController extends Controller
             'success' => true,
             'message' => "Status akun {$user->name} berhasil diubah menjadi {$user->status_akun}.",
             'data' => $user->load('roles'),
+        ]);
+    }
+
+    /**
+     * Menghapus aparatur / email dari whitelist SSO.
+     * Endpoint: DELETE /api/admin/users/{id}
+     */
+    public function destroy(Request $request, int $id): JsonResponse
+    {
+        $adminUser = $request->user();
+
+        // 1. Proteksi Anti-Self-Delete (Admin tidak boleh menghapus akunnya sendiri yang sedang login)
+        if ($adminUser->id === $id) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Anda tidak dapat menghapus akun Anda sendiri yang sedang digunakan.',
+            ], 400);
+        }
+
+        $user = User::find($id);
+
+        if (!$user) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Data pegawai/akun tidak ditemukan di whitelist.',
+            ], 404);
+        }
+
+        // Simpan info user sebelum dihapus untuk keperluan catatan audit
+        $deletedInfo = [
+            'id' => $user->id,
+            'name' => $user->name,
+            'email' => $user->email,
+            'unit_kerja' => $user->unit_kerja,
+            'status_akun' => $user->status_akun,
+            'roles' => $user->roles()->pluck('nama')->toArray(),
+        ];
+
+        DB::transaction(function () use ($user, $adminUser, $deletedInfo, $request) {
+            // 2. Lepaskan relasi roles terlebih dahulu
+            $user->roles()->detach();
+
+            // 3. Catat ke AuditLog sebelum/saat proses delete
+            AuditLog::create([
+                'user_id' => $adminUser->id,
+                'aksi' => 'HAPUS_WHITELIST',
+                'entitas' => 'users',
+                'entitas_id' => $deletedInfo['id'],
+                'nilai_lama' => $deletedInfo,
+                'nilai_baru' => null,
+                'ip_address' => $request->ip(),
+                'user_agent' => $request->userAgent(),
+            ]);
+
+            // 4. Hapus user dari database
+            $user->delete();
+        });
+
+        return response()->json([
+            'success' => true,
+            'message' => "Akun pegawai {$deletedInfo['name']} ({$deletedInfo['email']}) berhasil dihapus dari whitelist.",
         ]);
     }
 }
