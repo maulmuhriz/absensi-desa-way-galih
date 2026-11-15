@@ -9,11 +9,15 @@ import {
   ArrowRight,
   Filter,
   Check,
+  Trash2,
+  AlertTriangle,
 } from 'lucide-react';
 import adminService from '../../services/adminService';
 import AddUserModal from '../../components/admin/AddUserModal';
+import { useToast } from '../../context/ToastContext';
 
 export default function AdminUsersPage() {
+  const { showToast } = useToast?.() || {};
   const [users, setUsers] = useState([]);
   const [summary, setSummary] = useState({
     total: 0,
@@ -28,6 +32,8 @@ export default function AdminUsersPage() {
   const [statusFilter, setStatusFilter] = useState(''); // '', 'Aktif', 'Nonaktif'
   const [showAddModal, setShowAddModal] = useState(false);
   const [togglingId, setTogglingId] = useState(null);
+  const [userToDelete, setUserToDelete] = useState(null);
+  const [deleting, setDeleting] = useState(false);
 
   const fetchUsers = async () => {
     setLoading(true);
@@ -68,10 +74,53 @@ export default function AdminUsersPage() {
       setUsers((prev) =>
         prev.map((u) => (u.id === user.id ? { ...u, status_akun: newStatus } : u))
       );
+      if (showToast) {
+        showToast(`Status akun ${user.name} berhasil diubah jadi ${newStatus}`, 'success');
+      }
     } catch (err) {
       console.error('Error toggling user status:', err);
+      const msg = err.response?.data?.message || 'Gagal mengubah status akun.';
+      if (showToast) showToast(msg, 'error');
     } finally {
       setTogglingId(null);
+    }
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!userToDelete) return;
+    setDeleting(true);
+    try {
+      const res = await adminService.deleteUser(userToDelete.id);
+      const deletedId = userToDelete.id;
+      const wasAktif = userToDelete.status_akun === 'Aktif';
+
+      // 1. Update state list lokal
+      setUsers((prev) => prev.filter((u) => u.id !== deletedId));
+
+      // 2. Update summary statistiknya
+      setSummary((prev) => ({
+        ...prev,
+        total: Math.max(0, (prev.total || 0) - 1),
+        aktif_count: wasAktif ? Math.max(0, (prev.aktif_count || 0) - 1) : prev.aktif_count,
+        nonaktif_count: !wasAktif ? Math.max(0, (prev.nonaktif_count || 0) - 1) : prev.nonaktif_count,
+      }));
+
+      // 3. Tampilkan pesan feedback sukses
+      const successMsg = res?.message || `Akun ${userToDelete.name} berhasil dihapus dari whitelist.`;
+      if (showToast) {
+        showToast(successMsg, 'success');
+      }
+
+      // 4. Tutup modal
+      setUserToDelete(null);
+    } catch (err) {
+      console.error('Error deleting user:', err);
+      const errMsg = err.response?.data?.message || 'Gagal menghapus akun pegawai dari whitelist.';
+      if (showToast) {
+        showToast(errMsg, 'error');
+      }
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -179,12 +228,13 @@ export default function AdminUsersPage() {
                 <th className="py-3.5 px-6 whitespace-nowrap">EMAIL GOOGLE SSO</th>
                 <th className="py-3.5 px-6 whitespace-nowrap">PERAN & HAK AKSES</th>
                 <th className="py-3.5 px-6 whitespace-nowrap">STATUS AKUN</th>
+                <th className="py-3.5 px-6 whitespace-nowrap text-right">AKSI</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {displayedUsers.length === 0 ? (
                 <tr>
-                  <td colSpan="4" className="py-10 text-center text-slate-400 font-medium">
+                  <td colSpan="5" className="py-10 text-center text-slate-400 font-medium">
                     Belum ada data pegawai yang terdaftar di whitelist.
                   </td>
                 </tr>
@@ -267,6 +317,18 @@ export default function AdminUsersPage() {
                           <span>{isAktif ? 'Aktif' : 'Dinonaktifkan'}</span>
                         </button>
                       </td>
+
+                      {/* Aksi Hapus */}
+                      <td className="py-4 px-6 text-right">
+                        <button
+                          type="button"
+                          onClick={() => setUserToDelete(user)}
+                          className="inline-flex items-center justify-center p-2 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
+                          title={`Hapus ${user.name} dari whitelist`}
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </td>
                     </tr>
                   );
                 })
@@ -315,6 +377,56 @@ export default function AdminUsersPage() {
           setUsers((prev) => [newUser, ...prev]);
         }}
       />
+
+      {/* Delete Confirmation Modal */}
+      {userToDelete && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs animate-in fade-in duration-200">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-100 space-y-4">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-red-100 text-red-600 flex items-center justify-center shrink-0">
+                <AlertTriangle className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-base font-bold text-slate-900">
+                  Hapus dari Whitelist?
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Tindakan ini akan mencabut akses login akun ini.
+                </p>
+              </div>
+            </div>
+
+            <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-100 text-xs space-y-1">
+              <p className="font-semibold text-slate-800">{userToDelete.name}</p>
+              <p className="text-slate-500 font-mono text-[11px]">{userToDelete.email}</p>
+              <p className="text-slate-400 text-[11px]">{userToDelete.unit_kerja || 'Kantor Desa Way Galih'}</p>
+            </div>
+
+            <p className="text-xs text-slate-600 leading-relaxed">
+              Apakah Anda yakin ingin menghapus akun pegawai ini dari sistem Whitelist Google SSO? Pegawai ini tidak akan dapat login ke aplikasi presensi.
+            </p>
+
+            <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={() => setUserToDelete(null)}
+                disabled={deleting}
+                className="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmDelete}
+                disabled={deleting}
+                className="px-4 py-2 text-xs font-bold text-white bg-red-600 hover:bg-red-700 disabled:opacity-50 rounded-xl transition-all shadow-xs cursor-pointer flex items-center gap-1.5"
+              >
+                {deleting ? 'Menghapus...' : 'Ya, Hapus Akun'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
