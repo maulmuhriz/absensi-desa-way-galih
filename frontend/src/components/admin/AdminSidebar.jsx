@@ -138,7 +138,7 @@ export default function AdminSidebar({ isOpen, onClose }) {
         <div className="p-4 border-t border-white/10 bg-[#004024] text-[11px] text-emerald-200/80">
           <div className="flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-            <span className="font-semibold text-white">Sistem Presensi V2.4</span>
+            <span className="font-semibold text-white">Sistem Presensi</span>
           </div>
           <p className="text-[10px] text-emerald-300/70 mt-1 pl-4">
             Kec. Tanjung Bintang
