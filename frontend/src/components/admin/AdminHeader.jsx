@@ -35,6 +35,7 @@ export default function AdminHeader({ onToggleMobileSidebar }) {
     if (location.pathname.startsWith('/admin/pegawai')) return 'Kelola Pegawai & Whitelist';
     if (location.pathname.startsWith('/admin/verifikasi')) return 'Verifikasi Izin & Cuti';
     if (location.pathname.startsWith('/admin/laporan')) return 'Laporan & Audit Log';
+    if (location.pathname.startsWith('/admin/pengaturan')) return 'Pengaturan Pejabat Desa';
     return 'Admin Presensi';
   };
 

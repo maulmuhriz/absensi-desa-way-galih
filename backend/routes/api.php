@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\Admin\AdminDashboardController;
 use App\Http\Controllers\Api\Admin\AdminLaporanController;
 use App\Http\Controllers\Api\Admin\AdminPengajuanController;
+use App\Http\Controllers\Api\Admin\AdminPengaturanController;
 use App\Http\Controllers\Api\Admin\AdminUserController;
 use App\Http\Controllers\Api\AttendanceController;
 use App\Http\Controllers\Api\AuthController;
@@ -49,6 +50,15 @@ Route::middleware('auth:sanctum')->group(function () {
     // Lokasi Kantor Aktif (Peta & Geofencing)
     Route::get('/office/active', [OfficeController::class, 'active']);
 
+    // Pengaturan Pejabat Desa (dipakai untuk kop & tanda tangan PDF rekap).
+    // Bisa dibaca semua pegawai karena PDF dibuat di sisi klien.
+    Route::get('/pengaturan-desa', function () {
+        return response()->json([
+            'success' => true,
+            'data' => \App\Models\PengaturanDesa::pejabat(),
+        ]);
+    });
+
     // Modul Pengajuan (Izin / Sakit / Cuti / Dinas Luar) - Pegawai
     Route::get('/pengajuan/my', [PengajuanController::class, 'myLeaves']);
     Route::post('/pengajuan', [PengajuanController::class, 'store']);
@@ -80,5 +90,9 @@ Route::middleware('auth:sanctum')->group(function () {
         // Laporan & Audit Log
         Route::get('/laporan/presensi', [AdminLaporanController::class, 'presensi']);
         Route::get('/audit-logs', [AdminLaporanController::class, 'auditLogs']);
+
+        // Pengaturan Pejabat Desa (Kades/Sekdes untuk tanda tangan PDF)
+        Route::get('/pengaturan-desa', [AdminPengaturanController::class, 'index']);
+        Route::patch('/pengaturan-desa', [AdminPengaturanController::class, 'update']);
     });
 });
