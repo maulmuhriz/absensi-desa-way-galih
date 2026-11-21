@@ -490,6 +490,7 @@ export default function HomePage() {
 
       {/* File Preview Modal */}
       <FilePreviewModal
+        key={previewFile?.url || 'closed'}
         isOpen={Boolean(previewFile)}
         onClose={() => setPreviewFile(null)}
         fileUrl={previewFile?.url}

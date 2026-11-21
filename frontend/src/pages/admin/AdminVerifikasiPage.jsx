@@ -582,6 +582,7 @@ export default function AdminVerifikasiPage() {
 
       {/* File Preview Modal */}
       <FilePreviewModal
+        key={previewFile?.url || 'closed'}
         isOpen={Boolean(previewFile)}
         onClose={() => setPreviewFile(null)}
         fileUrl={previewFile?.url}

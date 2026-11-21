@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { X, ExternalLink, Download, FileText, ZoomIn, ZoomOut, Image as ImageIcon } from 'lucide-react';
+import { X, ExternalLink, Download, FileText, ZoomIn, ZoomOut } from 'lucide-react';
 import { getFullStorageUrl } from '../../utils/url';
 
 export default function FilePreviewModal({
@@ -13,6 +13,11 @@ export default function FilePreviewModal({
   const [zoom, setZoom] = useState(1);
   const [loadError, setLoadError] = useState(false);
 
+  // Catatan: status error & zoom di-reset oleh pemanggil melalui prop `key`
+  // yang berubah mengikuti URL berkas. Ini menghindari setState di dalam
+  // useEffect (dilarang aturan React 19) sekaligus memastikan kegagalan
+  // memuat satu berkas tidak "mewarisi" berkas berikutnya.
+
   if (!isOpen || !fileUrl) return null;
 
   // Resolve url & downloadUrl
@@ -25,21 +30,24 @@ export default function FilePreviewModal({
   const isPdf = /\.pdf(\?.*)?$/i.test(fullUrl) || /format=pdf/i.test(fullUrl);
   const isImage = !isPdf && /\.(jpe?g|png|webp|gif|bmp|svg)(\?.*)?$/i.test(fullUrl);
 
-  // Cloudinary CDN URLs block raw PDF delivery (401 ACL failure) by default.
-  // Converting .pdf to .jpg lets Cloudinary render the document pages as high-resolution images cleanly.
+  // CATATAN PENTING (perbaikan bug "Pratinjau Berkas" rusak):
+  // Sebelumnya PDF Cloudinary dicoba dirender sebagai gambar dengan mengganti
+  // akhiran ".pdf" menjadi ".jpg". Trik itu SALAH: Cloudinary menjawab 404
+  // untuk URL tersebut, sehingga <img> menampilkan ikon gambar rusak.
+  // Yang benar: PDF dirender di dalam <iframe> memakai URL bertanda tangan
+  // dari server (Content-Disposition: inline, Content-Type: application/pdf).
   const isCloudinaryCdn = fullUrl.includes('res.cloudinary.com');
-  const cloudinaryDocImage = isCloudinaryCdn && isPdf
-    ? fullUrl.replace(/\.pdf(\?.*)?$/i, '.jpg$1')
-    : null;
 
   const handleDownload = () => {
     let target = fullDownloadUrl || fullUrl;
-    if (target.includes('api.cloudinary.com') && !target.includes('attachment=1')) {
-      target += '&attachment=1';
+    // Cloudinary: pakai URL bertanda tangan dengan attachment agar benar-benar terunduh.
+    if (isCloudinaryCdn && !target.includes('attachment=')) {
+      target += target.includes('?') ? '&attachment=1' : '?attachment=1';
     }
     const link = document.createElement('a');
     link.href = target;
     link.target = '_blank';
+    link.rel = 'noopener';
     link.download = title ? `${title.replace(/[^a-zA-Z0-9_-]/g, '_')}.pdf` : 'dokumen_lampiran.pdf';
     document.body.appendChild(link);
     link.click();
@@ -67,7 +75,7 @@ export default function FilePreviewModal({
           </div>
 
           <div className="flex items-center gap-2">
-            {(isImage || cloudinaryDocImage) && (
+            {isImage && (
               <div className="hidden sm:flex items-center gap-1 bg-white border border-slate-200 rounded-lg p-0.5 mr-2">
                 <button
                   type="button"
@@ -121,21 +129,7 @@ export default function FilePreviewModal({
 
         {/* Content Viewer */}
         <div className="flex-1 overflow-auto p-4 sm:p-6 bg-slate-100/50 flex items-center justify-center min-h-[350px]">
-          {cloudinaryDocImage ? (
-            /* Render Cloudinary PDF as high-resolution visual document image to avoid 401 ACL deny */
-            <div className="overflow-auto max-h-[70vh] flex flex-col items-center justify-center gap-2">
-              <img
-                src={cloudinaryDocImage}
-                alt="Pratinjau Dokumen PDF"
-                style={{ transform: `scale(${zoom})`, transformOrigin: 'center center' }}
-                className="max-h-[65vh] object-contain rounded-xl shadow-md border border-slate-200 transition-transform duration-150 bg-white"
-                onError={() => setLoadError(true)}
-              />
-              <span className="text-[10px] text-slate-400 font-medium">
-                Pratinjau dokumen terotentikasi • Klik Unduh untuk menyimpan berkas asli
-              </span>
-            </div>
-          ) : isImage ? (
+          {isImage ? (
             <div className="overflow-auto max-h-[70vh] flex items-center justify-center">
               <img
                 src={fullUrl}
@@ -149,22 +143,36 @@ export default function FilePreviewModal({
               />
             </div>
           ) : isPdf && !loadError ? (
-            <div className="w-full h-[65vh] rounded-xl overflow-hidden shadow-md border border-slate-200 bg-white">
+            <div className="w-full h-[65vh] rounded-xl overflow-hidden shadow-md border border-slate-200 bg-white relative">
               <iframe
-                src={`${fullUrl}#toolbar=1`}
+                src={`${fullUrl}#toolbar=1&navpanes=0&view=FitH`}
                 title="Pratinjau PDF"
                 className="w-full h-full border-0"
                 onError={() => setLoadError(true)}
               />
+              <div className="absolute bottom-2 right-2">
+                <button
+                  type="button"
+                  onClick={() => setLoadError(true)}
+                  className="px-2.5 py-1.5 bg-slate-900/80 hover:bg-slate-900 text-white text-[10px] font-semibold rounded-lg cursor-pointer backdrop-blur-sm"
+                  title="Jika pratinjau tidak muncul (mis. pembatasan browser), gunakan Unduh atau Buka Tab Baru"
+                >
+                  Pratinjau tidak muncul?
+                </button>
+              </div>
             </div>
           ) : (
             <div className="text-center p-8 bg-white border border-slate-200 rounded-2xl max-w-sm space-y-3 shadow-xs">
               <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-800 flex items-center justify-center mx-auto">
                 <FileText className="w-6 h-6" />
               </div>
-              <h4 className="font-bold text-slate-800 text-sm">Dokumen Terproteksi</h4>
+              <h4 className="font-bold text-slate-800 text-sm">
+                {loadError ? 'Pratinjau Tidak Tersedia' : 'Dokumen Terproteksi'}
+              </h4>
               <p className="text-xs text-slate-500">
-                Dokumen siap diunduh atau dibuka langsung melalui tautan aman terautentikasi server desa.
+                {loadError
+                  ? 'Berkas tidak dapat ditampilkan langsung di browser ini. Silakan unduh atau buka di tab baru.'
+                  : 'Dokumen siap diunduh atau dibuka langsung melalui tautan aman terautentikasi server desa.'}
               </p>
               <div className="flex items-center gap-2 pt-2">
                 <button

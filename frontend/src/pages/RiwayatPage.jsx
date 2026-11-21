@@ -438,6 +438,7 @@ export default function RiwayatPage() {
 
       {/* File Preview Modal */}
       <FilePreviewModal
+        key={previewFile?.url || 'closed'}
         isOpen={Boolean(previewFile)}
         onClose={() => setPreviewFile(null)}
         fileUrl={previewFile?.url}

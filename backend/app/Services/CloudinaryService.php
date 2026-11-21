@@ -58,15 +58,21 @@ class CloudinaryService
     /**
      * Unggah berkas ke Cloudinary. Jika belum dikonfigurasi, otomatis fallback ke local storage.
      *
-     * @return array{path: string, url: string, is_cloudinary: bool}
+     * PENTING soal Railway: disk lokal bersifat EPHEMERAL (hilang saat container
+     * restart/redeploy). Karena itu hasil fallback ditandai `is_ephemeral = true`
+     * agar pemanggil bisa memperingatkan operator bahwa berkas tidak persisten.
+     *
+     * @return array{path: string, url: string, local_path: ?string, is_cloudinary: bool, is_ephemeral: bool, ok: bool}
      */
     public static function upload(UploadedFile $file, string $folder = 'absensi_desa'): array
     {
         // Simpan salinan lokal disk public sebagai backup reliabel
         $localPath = null;
+        $localError = null;
         try {
             $localPath = $file->store($folder, 'public');
         } catch (\Throwable $e) {
+            $localError = $e->getMessage();
             Log::warning('Gagal menyimpan salinan lokal: ' . $e->getMessage());
         }
 
@@ -85,6 +91,8 @@ class CloudinaryService
                     'url'  => $secureUrl,
                     'local_path' => $localPath,
                     'is_cloudinary' => true,
+                    'is_ephemeral' => false,
+                    'ok' => true,
                 ];
             } catch (\Throwable $e) {
                 Log::error('Cloudinary upload error, falling back to local storage: ' . $e->getMessage());
@@ -99,6 +107,11 @@ class CloudinaryService
             'url'  => $url,
             'local_path' => $localPath,
             'is_cloudinary' => false,
+            // Tanpa Cloudinary, berkas hanya ada di disk lokal yang ephemeral.
+            'is_ephemeral' => true,
+            // ok = false berarti TIDAK ada berkas yang benar-benar tersimpan.
+            'ok' => !empty($localPath),
+            'error' => $localError,
         ];
     }
 
