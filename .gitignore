@@ -27,6 +27,13 @@ frontend/dist/
 .DS_Store
 Thumbs.db
 
+# Berkas debug/scratch sementara (jangan pernah di-commit)
+/_debug.mjs
+/_shots.mjs
+/backend/_tmp_*
+/backend/_*.php
+/frontend/_*.mjs
+
 # IDE settings
 .idea/
 .vscode/

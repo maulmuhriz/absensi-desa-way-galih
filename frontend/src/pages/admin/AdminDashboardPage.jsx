@@ -333,7 +333,7 @@ export default function AdminDashboardPage() {
                           </div>
                           <div>
                             <p className="font-bold text-slate-900">{userName}</p>
-                            <p className="text-[10px] text-slate-500">{item.user?.unit_kerja || 'Aparatur Desa'}</p>
+                            <p className="text-[10px] text-slate-500">{item.user?.jabatan || 'Aparatur Desa'}</p>
                           </div>
                         </div>
                       </td>
@@ -423,7 +423,7 @@ export default function AdminDashboardPage() {
                               </div>
                               <div>
                                 <p className="font-bold text-slate-900">{log.name}</p>
-                                <p className="text-[10px] text-slate-500">{log.unit_kerja || 'Aparatur Desa'}</p>
+                                <p className="text-[10px] text-slate-500">{log.jabatan || 'Aparatur Desa'}</p>
                               </div>
                             </div>
                           </td>

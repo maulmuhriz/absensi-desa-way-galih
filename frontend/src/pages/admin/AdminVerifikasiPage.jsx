@@ -323,7 +323,7 @@ export default function AdminVerifikasiPage() {
               ) : (
                 displayedList.map((item) => {
                   const userName = item.user?.name || 'Aparatur Desa';
-                  const userUnit = item.user?.unit_kerja || 'Pemerintah Desa Way Galih';
+                  const userUnit = item.user?.jabatan || 'Pemerintah Desa Way Galih';
                   const initials = (userName || 'P')
                     .split(' ')
                     .map((n) => n[0])

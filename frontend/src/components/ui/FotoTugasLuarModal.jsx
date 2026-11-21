@@ -133,7 +133,7 @@ export default function FotoTugasLuarModal({ isOpen, onClose, data, onStatusUpda
               </h3>
             </div>
             <p className="text-xs text-slate-500 font-medium mt-0.5">
-              {data.name || data.user?.name || 'Aparatur Desa'} • {data.unit_kerja || data.user?.unit_kerja || 'Pemerintah Desa Way Galih'}
+              {data.name || data.user?.name || 'Aparatur Desa'} • {data.jabatan || data.user?.jabatan || 'Pemerintah Desa Way Galih'}
             </p>
           </div>
 

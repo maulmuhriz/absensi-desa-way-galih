@@ -23,7 +23,7 @@ class DatabaseSeeder extends Seeder
             [
                 'name' => 'Ohyul',
                 'email' => 'kades@desawaygalih.id',
-                'unit_kerja' => 'Kantor Desa Way Galih',
+                'jabatan' => 'Kepala Desa',
                 'no_hp' => '081234567890',
                 'status_akun' => 'Aktif',
                 'avatar' => 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
@@ -32,7 +32,7 @@ class DatabaseSeeder extends Seeder
             [
                 'name' => 'Sekretaris Desa (Sekdes)',
                 'email' => 'sekdes@desawaygalih.id',
-                'unit_kerja' => 'Kantor Desa Way Galih',
+                'jabatan' => 'Sekretaris Desa',
                 'no_hp' => '081234567891',
                 'status_akun' => 'Aktif',
                 'avatar' => 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80',
@@ -41,7 +41,7 @@ class DatabaseSeeder extends Seeder
             [
                 'name' => 'Budi Santoso',
                 'email' => 'budi.santoso@desawaygalih.id',
-                'unit_kerja' => 'Kantor Desa Way Galih',
+                'jabatan' => 'Kaur Perencanaan',
                 'no_hp' => '081234567892',
                 'status_akun' => 'Aktif',
                 'avatar' => 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150&auto=format&fit=crop&q=80',

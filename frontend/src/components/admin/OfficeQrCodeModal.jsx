@@ -7,7 +7,7 @@ export default function OfficeQrCodeModal({ isOpen, onClose, office }) {
 
   if (!isOpen) return null;
 
-  const qrValue = office?.qr_code_value || 'WAY-GALIH-PRESENSI-2026';
+  const qrValue = office?.qr_code_value || '';
   const qrImageUrl = `https://api.qrserver.com/v1/create-qr-code/?size=350x350&margin=12&data=${encodeURIComponent(qrValue)}`;
 
   const handleCopy = () => {

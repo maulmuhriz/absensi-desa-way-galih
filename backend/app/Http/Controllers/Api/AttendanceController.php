@@ -7,6 +7,7 @@ use App\Http\Requests\Attendance\ScanQrRequest;
 use App\Http\Requests\Attendance\TugasLuarRequest;
 use App\Models\Absensi;
 use App\Models\FotoTugasLuar;
+use App\Models\Pengajuan;
 use App\Services\AttendanceService;
 use App\Services\CloudinaryService;
 use App\Services\GeofencingService;
@@ -110,32 +111,29 @@ class AttendanceController extends Controller
             ], 422);
         }
 
-        // 4. Kalkulasi Geofencing GPS Murni (Formula Haversine + toleransi buffer akurasi perangkat)
-        $bufferAkurasi = $akurasi ? min((float) $akurasi, 50.0) : 15.0;
-        $toleransiRadius = (int) $office->radius_meter + (int) $bufferAkurasi;
+        // 4. Kalkulasi Geofencing GPS (Formula Haversine)
+        // Kebijakan radius diambil dari AttendanceService::radiusEfektif() agar
+        // hanya ada SATU sumber kebenaran. Sebelumnya controller menghitung
+        // ulang (radius + 15) secara manual sementara frontend memakai aturan
+        // lain (radius + min(akurasi, 50)), sehingga keputusan di layar pegawai
+        // berbeda dengan keputusan server.
+        $radiusEfektif = $this->attendanceService->radiusEfektif($office);
 
         $geoCheck = $this->geofencingService->checkInsideRadius(
             $lat,
             $lng,
             (float) $office->latitude,
             (float) $office->longitude,
-            $toleransiRadius
+            $radiusEfektif
         );
 
         $jarakM = $geoCheck['distance'];
 
-        // Auto-sinkronisasi Titik Kantor Balai Desa:
-        // Jika QR Code resmi kantor dipindai oleh akun Admin dan terdeteksi di luar radius lama,
-        // sistem secara otomatis menyelaraskan (auto-sync) koordinat kantor ke koordinat GPS perangkat Admin saat ini.
-        $isAdmin = $user->roles()->where('nama', 'Admin')->exists();
-        if ($isAdmin && !$geoCheck['is_inside']) {
-            $office->update([
-                'latitude' => $lat,
-                'longitude' => $lng,
-            ]);
-            $geoCheck = ['is_inside' => true, 'distance' => 0.0];
-            $jarakM = 0.0;
-        }
+        // CATATAN: Auto-sync koordinat kantor dari scan Admin sudah DIHAPUS.
+        // Sebelumnya, satu kali scan admin di luar radius akan memindahkan titik
+        // kantor secara permanen ke posisi HP admin, tanpa audit log dan tanpa
+        // konfirmasi. Kalibrasi koordinat sekarang hanya lewat
+        // PATCH /api/admin/office-settings yang tercatat di AuditLog.
 
         if (!$geoCheck['is_inside']) {
             $this->attendanceService->logAttempt(
@@ -153,10 +151,13 @@ class AttendanceController extends Controller
 
             return response()->json([
                 'success' => false,
-                'message' => "Posisi Anda berada di luar radius kantor ({$jarakM} meter dari kantor, batas maksimal {$office->radius_meter} meter).",
+                'message' => "Posisi Anda berada di luar radius kantor ({$jarakM} meter dari kantor, batas maksimal {$radiusEfektif} meter).",
                 'data' => [
                     'jarak_m' => $jarakM,
-                    'radius_maks_m' => $office->radius_meter,
+                    'radius_maks_m' => $radiusEfektif,
+                    'radius_efektif_m' => $radiusEfektif,
+                    'radius_meter' => (int) $office->radius_meter,
+                    'buffer_meter' => AttendanceService::MAX_GPS_BUFFER_METERS,
                     'posisi_user' => ['lat' => $lat, 'lng' => $lng],
                     'posisi_kantor' => ['lat' => (float) $office->latitude, 'lng' => (float) $office->longitude],
                     'updated_at' => $office->updated_at?->toIso8601String(),
@@ -290,7 +291,71 @@ class AttendanceController extends Controller
         $lng = $request->filled('longitude') ? (float) $request->input('longitude') : null;
         $akurasi = $request->filled('akurasi_meter') ? (float) $request->input('akurasi_meter') : null;
 
-        return DB::transaction(function () use ($request, $user, $today, $now, $lat, $lng, $akurasi) {
+        // 2. Validasi Geofence: Tugas Luar WAJIB terbukti dilakukan DI LUAR radius kantor.
+        // Tanpa validasi ini, pegawai dapat memakai menu Tugas Luar untuk absen dari rumah
+        // dan seluruh sistem geofencing menjadi tidak berarti.
+        if ($lat === null || $lng === null) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Koordinat GPS wajib dikirim untuk presensi Tugas Luar, agar dapat dibuktikan Anda berada di luar kantor.',
+            ], 422);
+        }
+
+        $office = $this->attendanceService->getActiveOffice();
+        if (!$office) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Konfigurasi lokasi kantor aktif belum disetup oleh admin.',
+            ], 422);
+        }
+
+        $geoCheck = $this->attendanceService->checkOutsideRadius($lat, $lng, $office);
+
+        if (!$geoCheck['is_outside']) {
+            $jarak = $geoCheck['distance'];
+
+            $this->attendanceService->logAttempt(
+                userId: $user->id,
+                lokasiKantorId: $office->id,
+                metode: 'tugas_luar',
+                hasil: 'gagal',
+                alasanGagal: "Tugas luar ditolak: masih di dalam radius kantor ({$jarak} meter).",
+                lat: $lat,
+                lng: $lng,
+                akurasi: $akurasi,
+                jarakM: $jarak,
+                waktuServer: $now
+            );
+
+            return response()->json([
+                'success' => false,
+                'message' => "Presensi Tugas Luar ditolak. Anda terdeteksi masih berada di dalam radius kantor ({$jarak} meter dari kantor, batas {$geoCheck['radius_efektif']} meter). Gunakan pindai QR Code kantor untuk presensi di dalam kantor.",
+                'data' => [
+                    'jarak_m' => $jarak,
+                    'radius_maks_m' => $geoCheck['radius_efektif'],
+                    'radius_efektif_m' => $geoCheck['radius_efektif'],
+                    'radius_meter' => $geoCheck['radius'],
+                    'buffer_meter' => AttendanceService::MAX_GPS_BUFFER_METERS,
+                ],
+            ], 422);
+        }
+
+        return DB::transaction(function () use ($request, $user, $today, $now, $lat, $lng, $akurasi, $geoCheck) {
+            // Jika sudah ada baris Tugas Luar untuk hari ini, itu berarti baris
+            // tersebut sudah DITOLAK admin (kalau sah, sudah dicegah di atas oleh
+            // getTodayAttendance). Ganti baris lama agar pegawai bisa memperbaiki
+            // bukti tanpa melanggar unique index (user_id, tanggal, metode).
+            $existingTugasLuar = Absensi::where('user_id', $user->id)
+                ->whereDate('tanggal', $today)
+                ->where('metode', 'tugas_luar')
+                ->first();
+
+            if ($existingTugasLuar) {
+                // Hapus foto lama agar tidak menumpuk dengan bukti baru.
+                $existingTugasLuar->fotoTugasLuar()->delete();
+                $existingTugasLuar->delete();
+            }
+
             // 2. Buat record presensi (metode: tugas_luar, status: hadir)
             $absensi = Absensi::create([
                 'user_id' => $user->id,
@@ -303,6 +368,7 @@ class AttendanceController extends Controller
                 'latitude' => $lat,
                 'longitude' => $lng,
                 'akurasi_meter' => $akurasi,
+                'jarak_ke_kantor_m' => $geoCheck['distance'],
                 'deskripsi' => $request->input('deskripsi'),
                 'is_manual' => false,
             ]);
@@ -368,11 +434,36 @@ class AttendanceController extends Controller
         $tugasLuar = $absensiList->firstWhere('metode', 'tugas_luar');
         $manual = $absensiList->firstWhere('metode', 'manual');
 
+        // Presensi yang DITOLAK admin tidak dihitung sebagai kehadiran, tetapi
+        // datanya tetap dikirim agar UI bisa menampilkan alasan penolakan dan
+        // pegawai tahu bahwa ia masih boleh presensi ulang hari ini.
+        $sahList = $absensiList->filter(
+            fn($a) => ($a->status_verifikasi ?? null) !== 'ditolak'
+        );
+
+        // Cuti / izin yang sudah disetujui dan mencakup hari ini.
+        // Dipakai UI untuk menampilkan status "Izin / Cuti" dan mencegah
+        // pegawai mengira dirinya tidak hadir tanpa alasan.
+        $izinCutiHariIni = Pengajuan::where('user_id', $user->id)
+            ->where('status', 'disetujui')
+            ->whereDate('tanggal_mulai', '<=', $today)
+            ->whereDate('tanggal_selesai', '>=', $today)
+            ->first();
+
         return response()->json([
             'success' => true,
             'data' => [
                 'tanggal' => $today,
-                'has_attended' => $absensiList->isNotEmpty(),
+                'has_attended' => $sahList->isNotEmpty(),
+                'boleh_presensi_ulang' => $sahList->isEmpty(),
+                'izin_cuti' => $izinCutiHariIni ? [
+                    'id' => $izinCutiHariIni->id,
+                    'jenis' => $izinCutiHariIni->jenis,
+                    'status' => $izinCutiHariIni->status,
+                    'tanggal_mulai' => $izinCutiHariIni->tanggal_mulai?->format('Y-m-d'),
+                    'tanggal_selesai' => $izinCutiHariIni->tanggal_selesai?->format('Y-m-d'),
+                    'keterangan' => $izinCutiHariIni->keterangan,
+                ] : null,
                 'scan_qr' => $scanQr ? [
                     'id' => $scanQr->id,
                     'status' => $scanQr->status,
@@ -423,12 +514,35 @@ class AttendanceController extends Controller
             ->orderBy('waktu_server', 'desc')
             ->get();
 
-        // Rekapitulasi ringkasan kehadiran bulanan
+        // Rekapitulasi ringkasan kehadiran bulanan.
+        // Presensi Tugas Luar yang DITOLAK admin tidak dihitung sebagai kehadiran.
+        $tidakDitolak = fn($item) => ($item->status_verifikasi ?? null) !== 'ditolak';
+
+        // Cuti/izin yang SUDAH DISETUJUI dan beririsan dengan bulan yang diminta.
+        // Sebelumnya rekap selalu melaporkan 0 cuti karena pengajuan tidak pernah
+        // dihitung sama sekali.
+        $totalIzinCuti = Pengajuan::where('user_id', $user->id)
+            ->where('status', 'disetujui')
+            ->where(function ($q) use ($tahun, $bulan) {
+                $awalBulan = Carbon::create($tahun, $bulan, 1)->startOfMonth();
+                $akhirBulan = (clone $awalBulan)->endOfMonth();
+
+                $q->whereBetween('tanggal_mulai', [$awalBulan->toDateString(), $akhirBulan->toDateString()])
+                  ->orWhereBetween('tanggal_selesai', [$awalBulan->toDateString(), $akhirBulan->toDateString()])
+                  // rentang yang menutupi seluruh bulan
+                  ->orWhere(function ($q2) use ($awalBulan, $akhirBulan) {
+                      $q2->where('tanggal_mulai', '<=', $awalBulan->toDateString())
+                         ->where('tanggal_selesai', '>=', $akhirBulan->toDateString());
+                  });
+            })
+            ->count();
+
         $rekap = [
-            'totalHadir' => $absensi->where('status', 'hadir')->where('metode', 'qr')->count(),
-            'totalTerlambat' => $absensi->where('status', 'terlambat')->count(),
-            'totalTugasLuar' => $absensi->where('metode', 'tugas_luar')->count(),
-            'totalSemua' => $absensi->count(),
+            'totalHadir' => $absensi->filter($tidakDitolak)->where('status', 'hadir')->where('metode', 'qr')->count(),
+            'totalTerlambat' => $absensi->filter($tidakDitolak)->where('status', 'terlambat')->count(),
+            'totalTugasLuar' => $absensi->filter($tidakDitolak)->where('metode', 'tugas_luar')->count(),
+            'totalIzinCuti' => $totalIzinCuti,
+            'totalSemua' => $absensi->filter($tidakDitolak)->count(),
         ];
 
         $items = $absensi->map(function ($item) {

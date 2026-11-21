@@ -122,7 +122,7 @@ export default function HomePage() {
                 <div className="flex items-center gap-1.5 text-xs text-slate-600 font-medium">
                   <Building2 className="w-3.5 h-3.5 text-[#006338] shrink-0" />
                   <span>
-                    {userRole} • {user?.unitKerja || 'Pemerintah Desa Way Galih'}
+                    {userRole} • {user?.jabatan || 'Pemerintah Desa Way Galih'}
                   </span>
                 </div>
               </div>
@@ -189,6 +189,20 @@ export default function HomePage() {
                 </span>
               )}
             </div>
+
+            {/* Pemberitahuan penolakan Tugas Luar oleh admin.
+                Presensi ditolak TIDAK dihitung sebagai kehadiran, sehingga
+                pegawai masih boleh presensi ulang (QR atau kirim ulang Tugas Luar). */}
+            {todayStatus.alasanPenolakan && (
+              <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-[11px] text-rose-800 leading-relaxed flex items-start gap-2">
+                <AlertCircle className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" />
+                <span>
+                  <strong>Presensi Tugas Luar Anda ditolak admin.</strong> Alasan:{' '}
+                  {todayStatus.alasanPenolakan}. Anda masih dapat melakukan presensi
+                  ulang hari ini (pindai QR kantor atau kirim ulang Tugas Luar dengan bukti yang lebih jelas).
+                </span>
+              </div>
+            )}
 
             {/* 3 Main Action Buttons */}
             <div className="space-y-3 pt-1">
@@ -447,9 +461,9 @@ export default function HomePage() {
               </p>
               <p className="text-[11px] text-emerald-800 mt-0.5">
                 Waktu masuk:{' '}
-                <span className="font-bold">
-                  {todayStatus.checkInTime || '07:45 WIB'}
-                </span>{' '}
+                {/* Jangan tampilkan jam karangan. Jika server tidak mengirim waktu,
+                    tampilkan tanda hubung agar tidak menyesatkan pegawai. */}
+                <span className="font-bold">{todayStatus.checkInTime || '—'}</span>{' '}
                 melalui {todayStatus.method || 'QR Code Kantor'}.
               </p>
             </div>

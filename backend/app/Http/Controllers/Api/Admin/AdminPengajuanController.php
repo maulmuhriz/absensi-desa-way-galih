@@ -18,7 +18,7 @@ class AdminPengajuanController extends Controller
      */
     public function index(Request $request): JsonResponse
     {
-        $query = Pengajuan::with(['user:id,name,email,avatar,unit_kerja', 'diprosesOleh:id,name'])
+        $query = Pengajuan::with(['user:id,name,email,avatar,jabatan', 'diprosesOleh:id,name'])
             ->orderBy('created_at', 'desc');
 
         if ($request->filled('status') && $request->query('status') !== 'semua') {
@@ -47,7 +47,7 @@ class AdminPengajuanController extends Controller
                   ->orWhereHas('user', function ($uq) use ($search) {
                       $uq->where('name', 'like', "%{$search}%")
                          ->orWhere('email', 'like', "%{$search}%")
-                         ->orWhere('unit_kerja', 'like', "%{$search}%");
+                         ->orWhere('jabatan', 'like', "%{$search}%");
                   });
             });
         }
@@ -55,7 +55,7 @@ class AdminPengajuanController extends Controller
         if ($request->filled('wilayah') && $request->query('wilayah') !== 'semua') {
             $wilayah = $request->query('wilayah');
             $query->whereHas('user', function ($uq) use ($wilayah) {
-                $uq->where('unit_kerja', 'like', "%{$wilayah}%");
+                $uq->where('jabatan', 'like', "%{$wilayah}%");
             });
         }
 
@@ -172,7 +172,7 @@ class AdminPengajuanController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Status pengajuan berhasil diperbarui.',
-            'data' => $pengajuan->load(['user:id,name,unit_kerja', 'diprosesOleh:id,name']),
+            'data' => $pengajuan->load(['user:id,name,jabatan', 'diprosesOleh:id,name']),
         ]);
     }
 

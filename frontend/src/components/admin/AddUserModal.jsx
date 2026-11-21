@@ -1,17 +1,76 @@
 import { useState } from 'react';
-import { UserPlus, UserCheck, Shield, Smartphone, Mail, Phone } from 'lucide-react';
+import { UserPlus, UserCheck, Shield, Smartphone, Mail, Phone, Briefcase } from 'lucide-react';
 import adminService from '../../services/adminService';
+
+/**
+ * Batas panjang nomor HP / WhatsApp Indonesia (setelah dinormalisasi ke 08xxxxxxxxxx).
+ * Harus selaras dengan App\Rules\NomorHpIndonesia di backend.
+ */
+const NO_HP_MIN_DIGIT = 10;
+const NO_HP_MAX_DIGIT = 13;
+
+/**
+ * Normalisasi input nomor HP ke bentuk baku "08xxxxxxxxxx".
+ * Menerima "0812-3456-7890", "0812 3456 7890", "+62 812-3456-7890", "6281234567890".
+ */
+const normalisasiNomorHp = (value) => {
+  const digit = String(value ?? '').replace(/\D/g, '');
+  if (!digit) return '';
+  // +62 / 62 -> 0
+  if (digit.startsWith('62')) return `0${digit.slice(2)}`;
+  return digit;
+};
+
+/**
+ * Validasi nomor HP di sisi klien agar pengguna mendapat umpan balik lebih cepat.
+ * Mengembalikan pesan kesalahan, atau null jika valid / dikosongkan.
+ */
+const validasiNomorHp = (value) => {
+  if (!value) return null; // opsional
+
+  if (/[^0-9+\s\-.()]/.test(value)) {
+    return 'Nomor HP hanya boleh berisi angka (contoh: 0812-3456-7890).';
+  }
+
+  const digit = normalisasiNomorHp(value);
+
+  if (!digit) return 'Nomor HP tidak valid.';
+
+  if (digit.length < NO_HP_MIN_DIGIT || digit.length > NO_HP_MAX_DIGIT) {
+    return `Nomor HP harus terdiri dari ${NO_HP_MIN_DIGIT}-${NO_HP_MAX_DIGIT} digit angka (saat ini ${digit.length} digit).`;
+  }
+
+  if (!digit.startsWith('08')) {
+    return 'Nomor HP harus diawali 08 (contoh: 081234567890).';
+  }
+
+  // Kode operator seluler = dua digit setelah angka 0 (0812... -> "81").
+  const prefix = digit.slice(1, 3);
+  if (!['81', '82', '83', '85', '87', '88', '89'].includes(prefix)) {
+    return 'Nomor HP tidak menggunakan kode operator seluler yang valid.';
+  }
+
+  return null;
+};
 
 export default function AddUserModal({ isOpen, onClose, onUserAdded }) {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
+  const [jabatan, setJabatan] = useState('');
   const [noHp, setNoHp] = useState('');
   const [role, setRole] = useState('Pegawai');
   const [deviceLock, setDeviceLock] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
+  const [noHpError, setNoHpError] = useState(null);
 
   if (!isOpen) return null;
+
+  const handleNoHpChange = (value) => {
+    // Hanya izinkan digit, spasi, tanda hubung, titik, kurung, dan '+'.
+    setNoHp(value.replace(/[^0-9+\s\-.()]/g, ''));
+    if (noHpError) setNoHpError(null);
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -20,14 +79,23 @@ export default function AddUserModal({ isOpen, onClose, onUserAdded }) {
       return;
     }
 
+    const pesanNoHp = validasiNomorHp(noHp);
+    if (pesanNoHp) {
+      setNoHpError(pesanNoHp);
+      setError(pesanNoHp);
+      return;
+    }
+
     setSaving(true);
     setError(null);
+    setNoHpError(null);
     try {
       const res = await adminService.addUser({
         name,
         email,
-        unit_kerja: 'Pemerintah Desa Way Galih',
-        no_hp: noHp,
+        jabatan: jabatan.trim() || null,
+        // Kirim dalam bentuk baku "08xxxxxxxxxx" agar konsisten dengan penyimpanan backend.
+        no_hp: normalisasiNomorHp(noHp) || null,
         role,
         status_akun: 'Aktif',
       });
@@ -93,6 +161,25 @@ export default function AddUserModal({ isOpen, onClose, onUserAdded }) {
             />
           </div>
 
+          {/* Jabatan */}
+          <div className="space-y-1">
+            <label className="text-xs font-semibold text-slate-700">Jabatan</label>
+            <div className="relative">
+              <Briefcase className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
+              <input
+                type="text"
+                placeholder="Contoh: Kaur Keuangan, Kasi Pemerintahan, Kepala Dusun"
+                value={jabatan}
+                onChange={(e) => setJabatan(e.target.value)}
+                maxLength={150}
+                className="w-full pl-9 pr-3 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-emerald-600"
+              />
+            </div>
+            <p className="text-[10px] text-slate-400">
+              Jabatan aparatur desa (opsional). Ditampilkan pada laporan presensi dan rekap PDF/Excel.
+            </p>
+          </div>
+
           {/* Email SSO */}
           <div className="space-y-1">
             <label className="text-xs font-semibold text-slate-700">Email Google SSO (Whitelist Akun) *</label>
@@ -118,13 +205,24 @@ export default function AddUserModal({ isOpen, onClose, onUserAdded }) {
             <div className="relative">
               <Phone className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
               <input
-                type="text"
+                type="tel"
+                inputMode="numeric"
                 placeholder="0812-3456-7890"
                 value={noHp}
-                onChange={(e) => setNoHp(e.target.value)}
-                className="w-full pl-9 pr-3 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-emerald-600"
+                onChange={(e) => handleNoHpChange(e.target.value)}
+                aria-invalid={Boolean(noHpError)}
+                className={`w-full pl-9 pr-3 py-2 bg-white border rounded-xl text-xs text-slate-800 focus:outline-emerald-600 ${
+                  noHpError ? 'border-red-300 bg-red-50/40' : 'border-slate-200'
+                }`}
               />
             </div>
+            {noHpError ? (
+              <p className="text-[10px] font-semibold text-red-600">{noHpError}</p>
+            ) : (
+              <p className="text-[10px] text-slate-400">
+                {NO_HP_MIN_DIGIT}–{NO_HP_MAX_DIGIT} digit, diawali 08. Format +62 otomatis disesuaikan.
+              </p>
+            )}
           </div>
 
           {/* Role Cards */}

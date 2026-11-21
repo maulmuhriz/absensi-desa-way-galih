@@ -139,7 +139,7 @@ class AuthController extends Controller
             'id' => $user->id,
             'name' => $user->name,
             'email' => $user->email,
-            'unitKerja' => $user->unit_kerja,
+            'jabatan' => $user->jabatan,
             'noHp' => $user->no_hp,
             'roles' => $user->roles->pluck('nama')->toArray(),
             'status' => $user->status_akun,

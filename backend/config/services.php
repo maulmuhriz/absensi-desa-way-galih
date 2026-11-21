@@ -35,4 +35,22 @@ return [
         ],
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Cloudinary (Penyimpanan Foto Presensi & Lampiran)
+    |--------------------------------------------------------------------------
+    |
+    | Nilai dibaca lewat config() di CloudinaryService, BUKAN env() langsung.
+    | Setelah `php artisan config:cache` (standar deploy produksi), semua
+    | panggilan env() di luar folder config/ akan mengembalikan null.
+    |
+    */
+
+    'cloudinary' => [
+        'url' => env('CLOUDINARY_URL'),
+        'cloud_name' => env('CLOUDINARY_CLOUD_NAME'),
+        'api_key' => env('CLOUDINARY_API_KEY'),
+        'api_secret' => env('CLOUDINARY_API_SECRET'),
+    ],
+
 ];

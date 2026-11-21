@@ -22,7 +22,7 @@ export default function ScanPage() {
     fetchOfficeSettings,
     updateOfficeDirectly,
   } = useGeolocation(true, true);
-  const { recordAttendance, todayStatus, refreshTodayAttendance } = useAttendance();
+  const { recordAttendance, todayStatus, todayLoaded, refreshTodayAttendance } = useAttendance();
   const { showToast } = useToast();
 
   const [scanSuccess, setScanSuccess] = useState(false);
@@ -42,8 +42,15 @@ export default function ScanPage() {
     officeRef.current = office;
   }, [office]);
 
-  // Guard: Jika pegawai sudah melakukan presensi hari ini, kunci akses dan kembalikan ke beranda
+  // Guard: Jika pegawai sudah melakukan presensi hari ini, kunci akses dan kembalikan ke beranda.
+  //
+  // PENTING: guard hanya boleh berjalan setelah status hari ini benar-benar
+  // diketahui dari server (todayLoaded). Sebelumnya guard langsung memakai
+  // nilai cache lokal, sehingga saat jaringan lambat / jam perangkat meleset
+  // pegawai sah malah diblokir dari presensi.
   useEffect(() => {
+    if (!todayLoaded) return;
+
     if (todayStatus.status !== 'NOT_CHECKED_IN') {
       showToast(
         `Anda sudah melakukan presensi hari ini (${todayStatus.method || 'QR/Tugas Luar'} pukul ${todayStatus.checkInTime || ''}). Presensi hanya dapat dilakukan 1 kali sehari.`,
@@ -51,11 +58,18 @@ export default function ScanPage() {
       );
       navigate('/', { replace: true });
     }
-  }, [todayStatus, navigate, showToast]);
+  }, [todayLoaded, todayStatus, navigate, showToast]);
 
   // Handle successful attendance entry murni via server backend
-  const handleAttendanceSuccess = async (qrContent = 'WAY-GALIH-PRESENSI-2026') => {
+  // QR harus benar-benar dipindai: tidak ada nilai default hardcoded, agar
+  // rahasia QR tidak ikut ter-bundle ke JavaScript produksi.
+  const handleAttendanceSuccess = async (qrContent) => {
     if (scanSuccess) return;
+
+    if (!qrContent) {
+      showToast('QR Code tidak terbaca. Silakan pindai ulang QR resmi kantor desa.', 'error');
+      return;
+    }
 
     // Selalu utamakan koordinat live yang sedang aktif ditampilkan di layar bawah (coordsRef.current)
     // Hindari memanggil getCurrentPosition baru saat scanning karena di mobile dapat mengembalikan cache BTS lama!
@@ -127,7 +141,7 @@ export default function ScanPage() {
         updateOfficeDirectly({
           latitude: serverKantor.lat,
           longitude: serverKantor.lng,
-          radius_meter: radiusMaks,
+          radius_efektif_m: radiusMaks,
         });
       }
 
@@ -212,7 +226,9 @@ export default function ScanPage() {
   };
 
   const officeName = office?.name || 'Balai Desa Way Galih';
-  const officeRadius = office?.radiusMeters || 50;
+  // Batas yang ditampilkan adalah batas efektif dari server (radius + buffer GPS),
+  // supaya angka di layar sama dengan angka yang dipakai server untuk menolak.
+  const officeRadius = office?.radiusEfektifMeters ?? office?.radiusMeters ?? null;
   const isLocValid = isValidLocation;
   const distLabel = distance !== null ? `${Math.round(distance)}m` : geoLoading ? 'Mencari...' : '-';
   const accLabel = coords?.accuracy ? `±${Math.round(coords.accuracy)}m` : null;
@@ -280,7 +296,7 @@ export default function ScanPage() {
               ? 'Mencari GPS...'
               : geoError
               ? 'GPS Belum Aktif'
-              : `${officeName} • ${distLabel} ${isLocValid ? '(Dalam Radius)' : `(Batas ${officeRadius}m)`}${accLabel ? ` • GPS ${accLabel}` : ''}`}
+              : `${officeName} • ${distLabel} ${isLocValid ? '(Dalam Radius)' : officeRadius ? `(Batas ${officeRadius}m)` : '(Memuat batas...)'}${accLabel ? ` • GPS ${accLabel}` : ''}`}
           </span>
           <RotateCw className={`w-3 h-3 text-slate-400 shrink-0 ${geoLoading ? 'animate-spin' : ''}`} />
         </button>
@@ -350,7 +366,7 @@ export default function ScanPage() {
             <p className={`text-[10px] font-semibold tracking-wide ${isLocValid ? 'text-emerald-400' : 'text-rose-400'}`}>
               {isLocValid
                 ? `✓ Dalam radius kantor (${distLabel})`
-                : `⚠ Di luar radius kantor (${distLabel} / batas ${officeRadius}m)`}
+                : `⚠ Di luar radius kantor (${distLabel}${officeRadius ? ` / batas ${officeRadius}m` : ''})`}
             </p>
           )}
         </div>

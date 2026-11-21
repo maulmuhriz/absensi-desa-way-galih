@@ -36,6 +36,7 @@ export default function AdminLaporanPage() {
   const [selectedLogDetail, setSelectedLogDetail] = useState(null);
   const [selectedPresensiDetail, setSelectedPresensiDetail] = useState(null);
   const [selectedTugasLuarPhoto, setSelectedTugasLuarPhoto] = useState(null);
+  const [errorExport, setErrorExport] = useState(null);
 
   const fetchReports = async () => {
     setLoading(true);
@@ -43,7 +44,7 @@ export default function AdminLaporanPage() {
       const [pRes, aRes] = await Promise.allSettled([
         adminService.getLaporanPresensi({
           status: statusFilter,
-          unit_kerja: jabatanFilter !== 'semua' ? jabatanFilter : undefined,
+          jabatan: jabatanFilter !== 'semua' ? jabatanFilter : undefined,
         }),
         adminService.getAuditLogs({ per_page: 5 }),
       ]);
@@ -114,7 +115,7 @@ export default function AdminLaporanPage() {
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(8.5);
       doc.setTextColor(100, 116, 139);
-      const filterDesc = `Periode Cetak: ${todayStr}  |  Kategori Status: ${statusFilter.toUpperCase()}  |  Unit Kerja: ${jabatanFilter.toUpperCase()}`;
+      const filterDesc = `Periode Cetak: ${todayStr}  |  Kategori Status: ${statusFilter.toUpperCase()}  |  Jabatan: ${jabatanFilter.toUpperCase()}`;
       doc.text(filterDesc, pageWidth / 2, 47, { align: 'center' });
 
       // 3. TABEL DATA PRESENSI
@@ -130,18 +131,16 @@ export default function AdminLaporanPage() {
           idx + 1,
           row.tanggal_formatted || row.tanggal,
           row.user?.name || 'Aparatur Desa',
-          row.user?.unit_kerja || 'Pemerintah Desa Way Galih',
+          row.user?.jabatan || 'Pemerintah Desa Way Galih',
           row.jam_masuk || '-',
-          row.metode_label || (row.metode === 'tugas_luar' ? 'Foto & GPS' : 'QR Balai Desa'),
-          row.lokasi_label || 'Balai Desa',
           statusText,
         ];
       });
 
       autoTable(doc, {
         startY: 51,
-        head: [['No', 'Tanggal', 'Nama Pegawai', 'Jabatan / Unit Kerja', 'Jam Masuk', 'Metode Presensi', 'Lokasi Presensi', 'Status Kehadiran']],
-        body: tableData.length > 0 ? tableData : [['-', '-', 'Belum ada catatan presensi pada filter ini', '-', '-', '-', '-', '-']],
+        head: [['No', 'Tanggal', 'Nama Pegawai', 'Jabatan', 'Jam Masuk', 'Status Kehadiran']],
+        body: tableData.length > 0 ? tableData : [['-', '-', 'Belum ada catatan presensi pada filter ini', '-', '-', '-']],
         theme: 'grid',
         headStyles: {
           fillColor: [0, 77, 43], // #004d2b
@@ -158,15 +157,13 @@ export default function AdminLaporanPage() {
           valign: 'middle',
         },
         columnStyles: {
-          0: { halign: 'center', cellWidth: 10 },
-          1: { halign: 'center', cellWidth: 32 },
-          2: { cellWidth: 44, fontStyle: 'bold' },
-          3: { cellWidth: 44 },
-          4: { halign: 'center', cellWidth: 22 },
-          5: { cellWidth: 28 },
-          6: { cellWidth: 47 },
-          7: { halign: 'center', cellWidth: 35 },
+          0: { halign: 'center' },
+          1: { halign: 'center' },
+          2: { fontStyle: 'bold' },
+          4: { halign: 'center' },
+          5: { halign: 'center' },
         },
+        styles: { overflow: 'linebreak' },
         alternateRowStyles: {
           fillColor: [248, 250, 252],
         },
@@ -228,30 +225,183 @@ export default function AdminLaporanPage() {
     }
   };
 
-  // Client-side export helper (Excel / CSV)
-  const handleExportCSV = () => {
-    const headers = ['Tanggal', 'Nama Pegawai', 'Jabatan', 'Jam Masuk', 'Metode', 'Lokasi', 'Status'];
-    const rows = presensiData.map((p) => [
-      p.tanggal_formatted || p.tanggal,
-      p.user?.name || 'Aparatur Desa',
-      p.user?.unit_kerja || '-',
-      p.jam_masuk,
-      p.metode_label || p.metode,
-      p.lokasi_label || '-',
-      p.status,
-    ]);
+  /**
+   * Ekspor rekapitulasi presensi ke berkas Excel (.xlsx) yang rapi.
+   *
+   * Sebelumnya fungsi ini menghasilkan berkas .csv dengan nama "Ekspor Excel",
+   * sehingga di Excel: karakter beraksen/emoji menjadi rusak (tidak ada BOM UTF-8),
+   * tanda kutip ganda merusak kolom, dan nomor seperti "0812..." berubah format.
+   * Sekarang dibuat workbook .xlsx sungguhan: kolom berlebar tetap, header berwarna,
+   * baris beku (freeze pane), filter otomatis, dan seluruh nilai ditulis sebagai teks.
+   */
+  const handleExportExcel = async (jenis = 'presensi') => {
+    try {
+      const ExcelJS = (await import('exceljs')).default;
+      const workbook = new ExcelJS.Workbook();
+      workbook.creator = 'Sistem Presensi Desa Way Galih';
+      workbook.created = new Date();
 
-    const csvContent =
-      'data:text/csv;charset=utf-8,' +
-      [headers.join(','), ...rows.map((e) => e.map((val) => `"${val}"`).join(','))].join('\n');
+      const todayStr = new Date().toLocaleDateString('id-ID', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+      });
 
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement('a');
-    link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `Rekap_Presensi_Way_Galih_${new Date().toISOString().slice(0, 10)}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+      const HEADER_FILL = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF004D2B' } };
+      const HEADER_FONT = { bold: true, color: { argb: 'FFFFFFFF' }, size: 11 };
+      const THIN_BORDER = {
+        top: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+        left: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+        bottom: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+        right: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+      };
+      const CENTER = { horizontal: 'center', vertical: 'middle' };
+      const LEFT = { horizontal: 'left', vertical: 'middle', wrapText: true };
+
+      /**
+       * Menyusun satu lembar kerja: judul, keterangan, header berwarna, dan isi tabel.
+       * Semua nilai ditulis sebagai teks agar nomor ("0812...") dan tanggal tidak
+       * diubah otomatis oleh Excel.
+       */
+      const bangunSheet = ({ namaSheet, judul, keterangan, headers, widths, rows }) => {
+        const sheet = workbook.addWorksheet(namaSheet, {
+          views: [{ state: 'frozen', ySplit: 4 }],
+          pageSetup: { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 },
+        });
+
+        const totalColumns = headers.length;
+
+        sheet.mergeCells(1, 1, 1, totalColumns);
+        const titleCell = sheet.getCell(1, 1);
+        titleCell.value = judul;
+        titleCell.font = { bold: true, size: 14, color: { argb: 'FF0F172A' } };
+        titleCell.alignment = CENTER;
+        sheet.getRow(1).height = 22;
+
+        sheet.mergeCells(2, 1, 2, totalColumns);
+        const subtitleCell = sheet.getCell(2, 1);
+        subtitleCell.value = keterangan;
+        subtitleCell.font = { size: 10, color: { argb: 'FF64748B' } };
+        subtitleCell.alignment = CENTER;
+
+        const headerRow = sheet.getRow(4);
+        headers.forEach((label, i) => {
+          const cell = headerRow.getCell(i + 1);
+          cell.value = label;
+          cell.fill = HEADER_FILL;
+          cell.font = HEADER_FONT;
+          cell.alignment = CENTER;
+          cell.border = THIN_BORDER;
+        });
+        headerRow.height = 20;
+
+        let rowNumber = 5;
+        rows.forEach((values) => {
+          const excelRow = sheet.getRow(rowNumber);
+          values.forEach((value, i) => {
+            const cell = excelRow.getCell(i + 1);
+            cell.value = String(value ?? '-');
+            cell.border = THIN_BORDER;
+            cell.alignment = i >= 2 && i <= 3 ? LEFT : CENTER;
+            if (rowNumber % 2 === 0) {
+              cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF8FAFC' } };
+            }
+          });
+          rowNumber += 1;
+        });
+
+        if (rows.length === 0) {
+          sheet.mergeCells(5, 1, 5, totalColumns);
+          const emptyCell = sheet.getCell(5, 1);
+          emptyCell.value = 'Belum ada catatan pada filter ini.';
+          emptyCell.font = { italic: true, color: { argb: 'FF94A3B8' } };
+          emptyCell.alignment = CENTER;
+        }
+
+        sheet.columns = widths.map((width) => ({ width }));
+
+        const lastDataRow = Math.max(rowNumber - 1, 5);
+        sheet.autoFilter = {
+          from: { row: 4, column: 1 },
+          to: { row: lastDataRow, column: totalColumns },
+        };
+
+        sheet.getCell(lastDataRow + 2, 1).value =
+          'Pemerintah Desa Way Galih — Sistem Informasi Presensi Digital';
+        sheet.getCell(lastDataRow + 2, 1).font = {
+          size: 9,
+          italic: true,
+          color: { argb: 'FF94A3B8' },
+        };
+
+        return sheet;
+      };
+
+      // Lembar 1: Rekapitulasi presensi
+      bangunSheet({
+        namaSheet: 'Rekap Presensi',
+        judul: 'LAPORAN REKAPITULASI PRESENSI APARATUR DESA WAY GALIH',
+        keterangan: `Periode Cetak: ${todayStr}   |   Kategori Status: ${statusFilter.toUpperCase()}   |   Jabatan: ${jabatanFilter.toUpperCase()}`,
+        headers: ['No', 'Tanggal', 'Nama Pegawai', 'Jabatan', 'Jam Masuk', 'Metode Presensi', 'Status Kehadiran'],
+        widths: [6, 16, 32, 28, 12, 20, 24],
+        rows: presensiData.map((row, idx) => {
+          let statusText = 'Hadir';
+          if (row.metode === 'tugas_luar') {
+            statusText =
+              row.status_verifikasi === 'ditolak' ? 'Ditolak (Tugas Luar)' : 'Hadir (Tugas Luar)';
+          } else if (row.status === 'terlambat' || row.is_late) {
+            statusText = 'Terlambat';
+          }
+
+          return [
+            idx + 1,
+            row.tanggal_formatted || row.tanggal || '-',
+            row.user?.name || 'Aparatur Desa',
+            row.user?.jabatan || '-',
+            row.jam_masuk || '-',
+            row.metode_label || (row.metode === 'tugas_luar' ? 'Foto & GPS' : 'QR Balai Desa'),
+            statusText,
+          ];
+        }),
+      });
+
+      // Lembar 2: Arsip audit trail admin
+      bangunSheet({
+        namaSheet: 'Arsip Audit',
+        judul: 'ARSIP AUDIT TRAIL & REKAM JEJAK ADMIN',
+        keterangan: `Periode Cetak: ${todayStr}`,
+        headers: ['No', 'Waktu', 'Admin Pelaksana', 'Jenis Aktivitas', 'Target / Entitas', 'IP Address', 'Status'],
+        widths: [6, 24, 28, 26, 34, 18, 14],
+        rows: auditLogs.map((log, idx) => [
+          idx + 1,
+          log.waktu || '-',
+          log.user?.name || 'Administrator',
+          log.jenis_aktivitas || '-',
+          log.target || '-',
+          log.ip_address || '-',
+          'Berhasil',
+        ]),
+      });
+
+      const buffer = await workbook.xlsx.writeBuffer();
+      const blob = new Blob([buffer], {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download =
+        jenis === 'audit'
+          ? `Arsip_Audit_Way_Galih_${new Date().toISOString().slice(0, 10)}.xlsx`
+          : `Rekap_Presensi_Way_Galih_${new Date().toISOString().slice(0, 10)}.xlsx`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      console.error('Gagal mengekspor berkas Excel:', err);
+      setErrorExport('Gagal membuat berkas Excel. Silakan coba lagi.');
+    }
   };
 
   const handlePrint = () => {
@@ -281,11 +431,11 @@ export default function AdminLaporanPage() {
         <div className="flex flex-wrap items-center gap-2 shrink-0">
           <button
             type="button"
-            onClick={handleExportCSV}
+            onClick={() => handleExportExcel('presensi')}
             className="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer shadow-2xs transition-colors"
           >
             <FileSpreadsheet className="w-3.5 h-3.5" />
-            <span>Ekspor Excel (.csv)</span>
+            <span>Ekspor Excel (.xlsx)</span>
           </button>
 
           <button
@@ -307,6 +457,19 @@ export default function AdminLaporanPage() {
           </button>
         </div>
       </div>
+
+      {errorExport && (
+        <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs font-semibold text-red-700 flex items-center justify-between gap-3">
+          <span>{errorExport}</span>
+          <button
+            type="button"
+            onClick={() => setErrorExport(null)}
+            className="text-red-700 hover:text-red-900 font-bold cursor-pointer shrink-0"
+          >
+            &times;
+          </button>
+        </div>
+      )}
 
       {/* SECTION 1: Laporan Presensi Harian Aparatur */}
       <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
@@ -392,7 +555,7 @@ export default function AdminLaporanPage() {
               ) : (
                 displayedPresensi.map((row) => {
                   const userName = row.user?.name || 'Aparatur Desa';
-                  const userJabatan = row.user?.unit_kerja || 'Aparatur Desa';
+                  const userJabatan = row.user?.jabatan || 'Aparatur Desa';
                   const initials = (userName || 'P')
                     .split(' ')
                     .map((n) => n[0])
@@ -675,10 +838,10 @@ export default function AdminLaporanPage() {
 
           <button
             type="button"
-            onClick={handleExportCSV}
+            onClick={() => handleExportExcel('audit')}
             className="text-emerald-800 hover:text-emerald-950 font-bold shrink-0 cursor-pointer"
           >
-            Unduh Arsip Audit (.csv)
+            Unduh Arsip Audit (.xlsx)
           </button>
         </div>
       </div>
@@ -747,7 +910,7 @@ export default function AdminLaporanPage() {
               <div>
                 <p className="text-slate-400">Nama Pegawai:</p>
                 <p className="font-bold text-slate-900 text-sm mt-0.5">{selectedPresensiDetail.user?.name}</p>
-                <p className="text-slate-500 text-[11px]">{selectedPresensiDetail.user?.unit_kerja}</p>
+                <p className="text-slate-500 text-[11px]">{selectedPresensiDetail.user?.jabatan}</p>
               </div>
               <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100">
                 <div>

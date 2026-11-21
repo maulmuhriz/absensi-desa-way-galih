@@ -10,12 +10,23 @@ use Illuminate\Support\Facades\Storage;
 class CloudinaryService
 {
     /**
-     * Mengecek apakah konfigurasi Cloudinary tersedia di .env
+     * Mengecek apakah konfigurasi Cloudinary tersedia.
+     *
+     * PENTING: selalu baca lewat config(), jangan env(). Setelah
+     * `php artisan config:cache` dijalankan (standar deploy produksi),
+     * semua env() di luar folder config/ akan bernilai null sehingga
+     * Cloudinary akan selalu dianggap "tidak terkonfigurasi" dan sistem
+     * diam-diam jatuh ke local disk (yang bersifat ephemeral di Railway).
      */
     public static function isConfigured(): bool
     {
-        return !empty(env('CLOUDINARY_URL')) ||
-            (!empty(env('CLOUDINARY_CLOUD_NAME')) && !empty(env('CLOUDINARY_API_KEY')) && !empty(env('CLOUDINARY_API_SECRET')));
+        if (!empty(config('services.cloudinary.url'))) {
+            return true;
+        }
+
+        return !empty(config('services.cloudinary.cloud_name'))
+            && !empty(config('services.cloudinary.api_key'))
+            && !empty(config('services.cloudinary.api_secret'));
     }
 
     /**
@@ -27,15 +38,16 @@ class CloudinaryService
             return null;
         }
 
-        if (!empty(env('CLOUDINARY_URL'))) {
-            return new Cloudinary(env('CLOUDINARY_URL'));
+        $url = config('services.cloudinary.url');
+        if (!empty($url)) {
+            return new Cloudinary($url);
         }
 
         return new Cloudinary([
             'cloud' => [
-                'cloud_name' => env('CLOUDINARY_CLOUD_NAME'),
-                'api_key'    => env('CLOUDINARY_API_KEY'),
-                'api_secret' => env('CLOUDINARY_API_SECRET'),
+                'cloud_name' => config('services.cloudinary.cloud_name'),
+                'api_key'    => config('services.cloudinary.api_key'),
+                'api_secret' => config('services.cloudinary.api_secret'),
             ],
             'url' => [
                 'secure' => true,
