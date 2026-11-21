@@ -19,6 +19,7 @@ class Pengajuan extends Model
         'tanggal_selesai',
         'keterangan',
         'lampiran_path',
+        'lampiran_nama',
         'status', // menunggu, disetujui, ditolak
         'diproses_oleh',
         'waktu_keputusan',

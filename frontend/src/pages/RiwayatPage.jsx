@@ -330,8 +330,10 @@ export default function RiwayatPage() {
                           className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-200 text-xs font-semibold cursor-pointer transition-colors shrink-0 shadow-2xs"
                           title="Buka lampiran berkas"
                         >
-                          <Eye className="w-3.5 h-3.5 text-[#006338]" />
-                          <span>Lihat Berkas</span>
+                          <Eye className="w-3.5 h-3.5 text-[#006338] shrink-0" />
+                          <span className="max-w-[180px] truncate" title={item.lampiran_nama || 'Lihat Berkas'}>
+                            {item.lampiran_nama || 'Lihat Berkas'}
+                          </span>
                         </button>
                       )}
                     </div>

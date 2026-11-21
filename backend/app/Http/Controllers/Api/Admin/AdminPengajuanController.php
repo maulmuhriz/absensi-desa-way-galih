@@ -93,6 +93,10 @@ class AdminPengajuanController extends Controller
             }
             $p->url_lampiran = $lampiranUrl;
             $p->download_url = $downloadUrl;
+            // Nama berkas deskriptif (mis. "izin_budi-santoso_2026-11-24.jpg").
+            // Fallback ke nama dari URL untuk data lama yang belum punya kolom ini.
+            $p->lampiran_nama = $p->lampiran_nama
+                ?: ($p->lampiran_path ? basename(parse_url($p->lampiran_path, PHP_URL_PATH) ?: $p->lampiran_path) : null);
 
             try {
                 $start = Carbon::parse($p->tanggal_mulai);

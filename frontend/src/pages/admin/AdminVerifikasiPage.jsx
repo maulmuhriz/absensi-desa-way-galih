@@ -439,10 +439,8 @@ export default function AdminVerifikasiPage() {
                               title="Klik untuk membuka & melihat berkas"
                             >
                               <Eye className="w-3.5 h-3.5 text-[#006338] shrink-0" />
-                              <span className="max-w-[130px] truncate">
-                                {item.lampiran && !item.lampiran.includes('/')
-                                  ? item.lampiran
-                                  : (item.lampiran_path ? item.lampiran_path.split('/').pop() : 'Lihat Berkas')}
+                              <span className="max-w-[180px] truncate" title={item.lampiran_nama || 'Lihat Berkas'}>
+                                {item.lampiran_nama || 'Lihat Berkas'}
                               </span>
                             </button>
 
