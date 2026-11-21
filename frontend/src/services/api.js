@@ -1,7 +1,7 @@
 import axios from 'axios';
 
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || 'https://absensi-desa-way-galih-production.up.railway.app/api',
+  baseURL: import.meta.env.VITE_API_BASE_URL || 'https://loving-smile-production-dbe7.up.railway.app/api',
   headers: {
     'Content-Type': 'application/json',
     'Accept': 'application/json',
