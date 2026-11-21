@@ -9,6 +9,12 @@ export default defineConfig({
     tailwindcss(),
   ],
 
+  server: {
+    allowedHosts: [
+      'valiant-purpose-production-08631bcc.up.railway.app',
+    ],
+  },
+
   preview: {
     allowedHosts: [
       'valiant-purpose-production-08631bcc.up.railway.app',

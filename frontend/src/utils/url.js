@@ -4,7 +4,7 @@
 export const getFullStorageUrl = (urlOrPath) => {
   if (!urlOrPath || typeof urlOrPath !== 'string') return '';
 
-  const apiBase = import.meta.env.VITE_API_BASE_URL || 'https://absensi-desa-way-galih-production.up.railway.app/api';
+  const apiBase = import.meta.env.VITE_API_BASE_URL || 'https://loving-smile-production-dbe7.up.railway.app/api';
   const backendBase = apiBase.replace(/\/api\/?$/, '');
 
   // Return base64 or blob as is
