@@ -58,9 +58,7 @@
             "@php artisan storage:link --ansi"
         ],
         "post-update-cmd": [
-            "@php artisan storage:link --ansi"
-        ],
-        "post-update-cmd": [
+            "@php artisan storage:link --ansi",
             "@php artisan vendor:publish --tag=laravel-assets --ansi --force"
         ],
         "post-root-package-install": [
