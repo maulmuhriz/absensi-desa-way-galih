@@ -406,10 +406,12 @@ export default function HomePage() {
                               subtitle: item.rentang_label || formatRentangTanggal(item.tanggal_mulai, item.tanggal_selesai),
                             })
                           }
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-white hover:bg-emerald-50 text-[#006338] border border-slate-200 hover:border-emerald-200 text-[11px] font-bold cursor-pointer transition-colors shrink-0 self-start sm:self-center shadow-2xs"
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-white hover:bg-emerald-50 text-[#006338] border border-slate-200 hover:border-emerald-200 text-[11px] font-bold cursor-pointer transition-colors shrink-0 self-start sm:self-center shadow-2xs max-w-[210px]"
                         >
-                          <Eye className="w-3.5 h-3.5" />
-                          <span>Lihat Lampiran</span>
+                          <Eye className="w-3.5 h-3.5 shrink-0" />
+                          <span className="truncate" title={item.lampiran_nama || 'Lihat Lampiran'}>
+                            {item.lampiran_nama || 'Lihat Lampiran'}
+                          </span>
                         </button>
                       )}
                     </div>
@@ -490,6 +492,7 @@ export default function HomePage() {
 
       {/* File Preview Modal */}
       <FilePreviewModal
+        key={previewFile?.url || 'closed'}
         isOpen={Boolean(previewFile)}
         onClose={() => setPreviewFile(null)}
         fileUrl={previewFile?.url}

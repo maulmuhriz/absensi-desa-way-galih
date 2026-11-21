@@ -25,6 +25,7 @@ class PengajuanController extends Controller
             ->map(function ($item) {
                 $lampiranUrl = null;
                 $downloadUrl = null;
+                $lampiranPersisten = true;
                 if ($item->lampiran_path) {
                     if (str_starts_with($item->lampiran_path, 'http')) {
                         $lampiranUrl = \App\Services\CloudinaryService::getPreviewUrl($item->lampiran_path);
@@ -32,10 +33,18 @@ class PengajuanController extends Controller
                     } else {
                         $lampiranUrl = Storage::disk('public')->url($item->lampiran_path);
                         $downloadUrl = $lampiranUrl;
+                        // Lampiran tersimpan di disk lokal server, yang bersifat
+                        // sementara (ephemeral) di Railway: bisa hilang saat restart.
+                        $lampiranPersisten = false;
                     }
                 }
                 $item->url_lampiran = $lampiranUrl;
                 $item->download_url = $downloadUrl;
+                // false = berkas hanya ada di disk lokal server (bisa hilang saat restart)
+                $item->lampiran_persisten = $lampiranPersisten;
+                // Nama berkas deskriptif untuk ditampilkan di UI.
+                $item->lampiran_nama = $item->lampiran_nama
+                    ?: ($item->lampiran_path ? basename(parse_url($item->lampiran_path, PHP_URL_PATH) ?: $item->lampiran_path) : null);
 
                 try {
                     $start = \Carbon\Carbon::parse($item->tanggal_mulai);
@@ -95,8 +104,32 @@ class PengajuanController extends Controller
         }
 
         $lampiranPath = null;
+        $lampiranNama = null;
         if ($request->hasFile('lampiran')) {
-            $uploadRes = CloudinaryService::upload($request->file('lampiran'), 'lampiran_pengajuan');
+            $file = $request->file('lampiran');
+
+            // Nama berkas deskriptif: <jenis>_<nama-pegawai>_<tanggal>.<ext>
+            // Sebelumnya Cloudinary membuat public_id acak sehingga UI hanya
+            // menampilkan "nvntxuptdzhe6uysm..." yang tidak informatif.
+            $lampiranNama = CloudinaryService::namaBerkasLampiran(
+                $jenis,
+                $request->user()?->name,
+                $request->input('tanggal_mulai'),
+                $file
+            );
+
+            $uploadRes = CloudinaryService::upload($file, 'lampiran_pengajuan', $lampiranNama);
+
+            // BUG YANG DIPERBAIKI: dulu hasil upload yang GAGAL total tetap
+            // disimpan sebagai pengajuan dengan lampiran kosong, sehingga
+            // pengguna mengira lampirannya masuk padahal tidak ada berkas.
+            if (empty($uploadRes['ok']) || empty($uploadRes['path'])) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Lampiran gagal disimpan. Silakan coba lagi atau hubungi Admin Presensi.',
+                ], 422);
+            }
+
             $lampiranPath = $uploadRes['path'];
         }
 
@@ -107,6 +140,7 @@ class PengajuanController extends Controller
             'tanggal_selesai' => $request->input('tanggal_selesai'),
             'keterangan' => $request->input('keterangan'),
             'lampiran_path' => $lampiranPath,
+            'lampiran_nama' => $lampiranNama,
             'status' => 'menunggu',
         ]);
 

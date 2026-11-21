@@ -585,6 +585,7 @@ export default function AdminDashboardPage() {
 
       {/* File Preview Modal for Leaves */}
       <FilePreviewModal
+        key={previewFile?.url || 'closed'}
         isOpen={Boolean(previewFile)}
         onClose={() => setPreviewFile(null)}
         fileUrl={previewFile?.url}

@@ -18,6 +18,7 @@ import AdminDashboardPage from './pages/admin/AdminDashboardPage';
 import AdminUsersPage from './pages/admin/AdminUsersPage';
 import AdminVerifikasiPage from './pages/admin/AdminVerifikasiPage';
 import AdminLaporanPage from './pages/admin/AdminLaporanPage';
+import AdminPengaturanPage from './pages/admin/AdminPengaturanPage';
 
 export default function App() {
   return (
@@ -57,6 +58,7 @@ export default function App() {
                 <Route path="pegawai" element={<AdminUsersPage />} />
                 <Route path="verifikasi" element={<AdminVerifikasiPage />} />
                 <Route path="laporan" element={<AdminLaporanPage />} />
+                <Route path="pengaturan" element={<AdminPengaturanPage />} />
               </Route>
 
               {/* Fallback */}

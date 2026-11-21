@@ -24,6 +24,7 @@ import {
   Settings,
 } from 'lucide-react';
 import adminService from '../../services/adminService';
+import api from '../../services/api';
 import FotoTugasLuarModal from '../../components/ui/FotoTugasLuarModal';
 import { getFullStorageUrl } from '../../utils/url';
 
@@ -38,13 +39,83 @@ export default function AdminLaporanPage() {
   const [selectedTugasLuarPhoto, setSelectedTugasLuarPhoto] = useState(null);
   const [errorExport, setErrorExport] = useState(null);
 
+  // Pejabat desa (Kades/Sekdes) untuk kop & tanda tangan PDF.
+  // Diambil dari server agar pergantian pejabat tidak perlu mengubah kode.
+  const [pejabat, setPejabat] = useState({
+    desa_nama: 'Desa Way Galih',
+    desa_kecamatan: 'Kecamatan Tanjung Bintang',
+    desa_kabupaten: 'Kabupaten Lampung Selatan',
+    kades_nama: '',
+    kades_nipd: '',
+    kades_jabatan: 'Kepala Desa Way Galih',
+    sekdes_nama: '',
+    sekdes_nipd: '',
+    sekdes_jabatan: 'Sekretaris Desa Way Galih',
+  });
+
+  // Periode cetak: 'bulan' (satu bulan) atau 'rentang' (beberapa bulan).
+  const today = new Date();
+  const [periodeMode, setPeriodeMode] = useState('bulan');
+  const [periodeBulan, setPeriodeBulan] = useState(
+    `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`
+  );
+  const [periodeMulai, setPeriodeMulai] = useState(
+    `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-01`
+  );
+  const [periodeSelesai, setPeriodeSelesai] = useState(
+    new Date(today.getFullYear(), today.getMonth() + 1, 0).toISOString().slice(0, 10)
+  );
+
+  /**
+   * Menghitung rentang tanggal (start_date & end_date) sesuai mode periode.
+   */
+  const rentangPeriode = () => {
+    if (periodeMode === 'rentang') {
+      return { start_date: periodeMulai, end_date: periodeSelesai };
+    }
+
+    const [tahun, bulan] = periodeBulan.split('-').map(Number);
+    const awal = new Date(tahun, bulan - 1, 1);
+    const akhir = new Date(tahun, bulan, 0);
+
+    return {
+      start_date: awal.toISOString().slice(0, 10),
+      end_date: akhir.toISOString().slice(0, 10),
+    };
+  };
+
+  /**
+   * Label periode untuk ditampilkan pada kop dokumen.
+   */
+  const labelPeriode = () => {
+    const opsi = { day: 'numeric', month: 'long', year: 'numeric' };
+
+    if (periodeMode === 'rentang') {
+      if (!periodeMulai || !periodeSelesai) return 'Semua Periode';
+      return `${new Date(periodeMulai).toLocaleDateString('id-ID', opsi)} s/d ${new Date(
+        periodeSelesai
+      ).toLocaleDateString('id-ID', opsi)}`;
+    }
+
+    const [tahun, bulan] = periodeBulan.split('-').map(Number);
+    return new Date(tahun, bulan - 1, 1).toLocaleDateString('id-ID', {
+      month: 'long',
+      year: 'numeric',
+    });
+  };
+
   const fetchReports = async () => {
     setLoading(true);
     try {
+      const { start_date, end_date } = rentangPeriode();
+
       const [pRes, aRes] = await Promise.allSettled([
         adminService.getLaporanPresensi({
           status: statusFilter,
           jabatan: jabatanFilter !== 'semua' ? jabatanFilter : undefined,
+          start_date,
+          end_date,
+          per_page: 500,
         }),
         adminService.getAuditLogs({ per_page: 5 }),
       ]);
@@ -62,9 +133,24 @@ export default function AdminLaporanPage() {
     }
   };
 
+  // Muat data pejabat desa sekali saat halaman dibuka.
+  useEffect(() => {
+    const muatPejabat = async () => {
+      try {
+        const res = await api.get('/pengaturan-desa');
+        if (res.data?.data) {
+          setPejabat((prev) => ({ ...prev, ...res.data.data }));
+        }
+      } catch {
+        // Pakai nilai bawaan jika gagal.
+      }
+    };
+    muatPejabat();
+  }, []);
+
   useEffect(() => {
     fetchReports();
-  }, [statusFilter, jabatanFilter]);
+  }, [statusFilter, jabatanFilter, periodeMode, periodeBulan, periodeMulai, periodeSelesai]);
 
   // Ekspor dokumen PDF resmi Rekapitulasi Presensi Desa Way Galih
   const handleExportPDF = () => {
@@ -83,16 +169,31 @@ export default function AdminLaporanPage() {
         year: 'numeric',
       });
 
-      // 1. KOP SURAT RESMI PEMERINTAH DESA WAY GALIH
+      // 1. KOP SURAT RESMI — memakai data pejabat dari pengaturan desa
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(13);
       doc.setTextColor(30, 41, 59);
-      doc.text('PEMERINTAH KABUPATEN LAMPUNG SELATAN', pageWidth / 2, 14, { align: 'center' });
+      doc.text(
+        `PEMERINTAH ${(pejabat.desa_kabupaten || 'Kabupaten Lampung Selatan').toUpperCase()}`,
+        pageWidth / 2,
+        14,
+        { align: 'center' }
+      );
       doc.setFontSize(11);
-      doc.text('KECAMATAN TANJUNG BINTANG', pageWidth / 2, 19.5, { align: 'center' });
+      doc.text(
+        (pejabat.desa_kecamatan || 'Kecamatan Tanjung Bintang').toUpperCase(),
+        pageWidth / 2,
+        19.5,
+        { align: 'center' }
+      );
       doc.setFontSize(14);
       doc.setTextColor(0, 77, 43); // #004d2b
-      doc.text('KANTOR KEPALA DESA WAY GALIH', pageWidth / 2, 25.5, { align: 'center' });
+      doc.text(
+        `KANTOR KEPALA ${(pejabat.desa_nama || 'Desa Way Galih').toUpperCase()}`,
+        pageWidth / 2,
+        25.5,
+        { align: 'center' }
+      );
 
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(8.5);
@@ -115,7 +216,7 @@ export default function AdminLaporanPage() {
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(8.5);
       doc.setTextColor(100, 116, 139);
-      const filterDesc = `Periode Cetak: ${todayStr}  |  Kategori Status: ${statusFilter.toUpperCase()}  |  Jabatan: ${jabatanFilter.toUpperCase()}`;
+      const filterDesc = `Periode: ${labelPeriode()}  |  Kategori Status: ${statusFilter.toUpperCase()}  |  Jabatan: ${jabatanFilter.toUpperCase()}  |  Dicetak: ${todayStr}`;
       doc.text(filterDesc, pageWidth / 2, 47, { align: 'center' });
 
       // 3. TABEL DATA PRESENSI
@@ -199,21 +300,38 @@ export default function AdminLaporanPage() {
       doc.setFontSize(8.5);
       doc.setTextColor(30, 41, 59);
 
-      // Kiri: Sekretaris Desa
+      // Kiri: Sekretaris Desa (nama & NIPD dari pengaturan desa)
       doc.text('Mengetahui / Memverifikasi,', 25, signY);
       doc.setFont('helvetica', 'bold');
-      doc.text('Sekretaris Desa Way Galih', 25, signY + 5);
+      doc.text(pejabat.sekdes_jabatan || 'Sekretaris Desa Way Galih', 25, signY + 5);
       doc.setFont('helvetica', 'normal');
-      doc.text('( ..................................................... )', 25, signY + 26);
-      doc.text('NIPD. ..........................................', 25, signY + 31);
+      // Jika nama belum diisi di pengaturan, tampilkan garis titik-titik.
+      doc.text(
+        pejabat.sekdes_nama ? `( ${pejabat.sekdes_nama} )` : '( ..................................................... )',
+        25,
+        signY + 26
+      );
+      doc.text(
+        pejabat.sekdes_nipd ? `NIPD. ${pejabat.sekdes_nipd}` : 'NIPD. ..........................................',
+        25,
+        signY + 31
+      );
 
-      // Kanan: Kepala Desa
+      // Kanan: Kepala Desa (nama & NIPD dari pengaturan desa)
       doc.text(`Way Galih, ${todayStr}`, pageWidth - 85, signY);
       doc.setFont('helvetica', 'bold');
-      doc.text('Kepala Desa Way Galih', pageWidth - 85, signY + 5);
+      doc.text(pejabat.kades_jabatan || 'Kepala Desa Way Galih', pageWidth - 85, signY + 5);
       doc.setFont('helvetica', 'normal');
-      doc.text('( ..................................................... )', pageWidth - 85, signY + 26);
-      doc.text('NIPD. ..........................................', pageWidth - 85, signY + 31);
+      doc.text(
+        pejabat.kades_nama ? `( ${pejabat.kades_nama} )` : '( ..................................................... )',
+        pageWidth - 85,
+        signY + 26
+      );
+      doc.text(
+        pejabat.kades_nipd ? `NIPD. ${pejabat.kades_nipd}` : 'NIPD. ..........................................',
+        pageWidth - 85,
+        signY + 31
+      );
 
       // Download file PDF
       const fileName = `Rekap_Presensi_Way_Galih_${new Date().toISOString().slice(0, 10)}.pdf`;
@@ -488,10 +606,46 @@ export default function AdminLaporanPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2 text-xs">
-            {/* Date Range Picker */}
-            <div className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-700 font-semibold">
-              <Calendar className="w-3.5 h-3.5 text-slate-400" />
-              <span>Bulan Ini ({new Date().toLocaleDateString('id-ID', { month: 'long', year: 'numeric' })})</span>
+            {/* Periode Cetak: satu bulan atau rentang beberapa bulan */}
+            <div className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl">
+              <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+              <select
+                value={periodeMode}
+                onChange={(e) => setPeriodeMode(e.target.value)}
+                className="bg-transparent font-semibold text-slate-700 cursor-pointer focus:outline-none"
+                title="Mode periode cetak"
+              >
+                <option value="bulan">Satu Bulan</option>
+                <option value="rentang">Rentang Tanggal</option>
+              </select>
+
+              {periodeMode === 'bulan' ? (
+                <input
+                  type="month"
+                  value={periodeBulan}
+                  onChange={(e) => setPeriodeBulan(e.target.value)}
+                  className="bg-white border border-slate-200 rounded-lg px-2 py-1 font-semibold text-slate-700 cursor-pointer focus:outline-emerald-600"
+                  title="Pilih bulan"
+                />
+              ) : (
+                <div className="flex items-center gap-1">
+                  <input
+                    type="date"
+                    value={periodeMulai}
+                    onChange={(e) => setPeriodeMulai(e.target.value)}
+                    className="bg-white border border-slate-200 rounded-lg px-2 py-1 font-semibold text-slate-700 cursor-pointer focus:outline-emerald-600"
+                    title="Tanggal mulai"
+                  />
+                  <span className="text-slate-400 font-bold">s/d</span>
+                  <input
+                    type="date"
+                    value={periodeSelesai}
+                    onChange={(e) => setPeriodeSelesai(e.target.value)}
+                    className="bg-white border border-slate-200 rounded-lg px-2 py-1 font-semibold text-slate-700 cursor-pointer focus:outline-emerald-600"
+                    title="Tanggal selesai"
+                  />
+                </div>
+              )}
             </div>
 
             {/* Jabatan Filter */}

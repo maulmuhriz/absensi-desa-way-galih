@@ -7,6 +7,7 @@ import {
   FileSpreadsheet,
   Smartphone,
   ExternalLink,
+  Settings,
   X,
 } from 'lucide-react';
 
@@ -35,6 +36,12 @@ export default function AdminSidebar({ isOpen, onClose }) {
       end: false,
       label: 'Laporan & Audit Log',
       icon: FileSpreadsheet,
+    },
+    {
+      to: '/admin/pengaturan',
+      end: false,
+      label: 'Pengaturan Pejabat Desa',
+      icon: Settings,
     },
   ];
 
