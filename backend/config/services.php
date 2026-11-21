@@ -53,4 +53,10 @@ return [
         'api_secret' => env('CLOUDINARY_API_SECRET'),
     ],
 
+    'google' => [
+        // Client ID OAuth. Jika diisi, klaim `aud` token Google akan
+        // diverifikasi agar token dari aplikasi lain tidak diterima.
+        'client_id' => env('GOOGLE_CLIENT_ID'),
+    ],
+
 ];

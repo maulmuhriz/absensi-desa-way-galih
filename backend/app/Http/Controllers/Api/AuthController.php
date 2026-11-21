@@ -8,6 +8,7 @@ use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 
 class AuthController extends Controller
 {
@@ -25,13 +26,21 @@ class AuthController extends Controller
 
         // 1. Verifikasi Google JWT Token menggunakan Google Tokeninfo endpoint
         try {
-            $response = Http::get('https://oauth2.googleapis.com/tokeninfo', [
+            $response = Http::timeout(15)->get('https://oauth2.googleapis.com/tokeninfo', [
                 'id_token' => $credential,
             ]);
 
             if ($response->failed()) {
+                // Catat alasan sebenarnya agar operator bisa mendiagnosis
+                // (mis. CLIENT ID salah, token kedaluwarsa, jam server meleset).
+                Log::warning('Google tokeninfo gagal', [
+                    'status' => $response->status(),
+                    'body' => substr((string) $response->body(), 0, 500),
+                    'ip' => $request->ip(),
+                ]);
+
                 return response()->json([
-                    'message' => 'Token autentikasi Google tidak valid atau sudah kedaluwarsa.',
+                    'message' => 'Token autentikasi Google tidak valid atau sudah kedaluwarsa. Silakan masuk ulang.',
                 ], 401);
             }
 
@@ -41,14 +50,40 @@ class AuthController extends Controller
             $avatar = $payload['picture'] ?? null;
 
             if (!$email) {
+                Log::warning('Google tokeninfo tidak memuat email', [
+                    'keys' => array_keys((array) $payload),
+                    'ip' => $request->ip(),
+                ]);
+
                 return response()->json([
-                    'message' => 'Email tidak ditemukan dari data akun Google.',
+                    'message' => 'Email tidak ditemukan dari data akun Google. Pastikan izin email diberikan saat login.',
                 ], 422);
             }
-        } catch (\Exception $e) {
+
+            // Verifikasi audience (aud) bila CLIENT ID dikonfigurasi.
+            // Tanpa ini, token dari aplikasi Google lain bisa diterima.
+            $clientId = config('services.google.client_id');
+            $aud = $payload['aud'] ?? null;
+
+            if (!empty($clientId) && $aud !== $clientId) {
+                Log::warning('Google token audience tidak cocok', [
+                    'aud' => $aud,
+                    'ip' => $request->ip(),
+                ]);
+
+                return response()->json([
+                    'message' => 'Token Google bukan untuk aplikasi ini. Silakan masuk ulang dari aplikasi presensi desa.',
+                ], 401);
+            }
+        } catch (\Throwable $e) {
+            Log::error('Gagal menghubungi server verifikasi Google', [
+                'error' => $e->getMessage(),
+                'ip' => $request->ip(),
+            ]);
+
             return response()->json([
-                'message' => 'Gagal menghubungi server verifikasi Google: ' . $e->getMessage(),
-            ], 500);
+                'message' => 'Server tidak dapat menghubungi layanan verifikasi Google. Silakan coba lagi beberapa saat lagi.',
+            ], 503);
         }
 
         // 2. Cek Whitelist Pegawai di Database (Status 403 jika belum terdaftar)

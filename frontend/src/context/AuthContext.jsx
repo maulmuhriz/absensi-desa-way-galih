@@ -59,11 +59,44 @@ export function AuthProvider({ children }) {
       } else if (status === 423) {
         errorType = 'ACCOUNT_DISABLED';
         message = 'Akun pegawai Anda sedang dinonaktifkan oleh Administrator Desa.';
+      } else if (status === 401) {
+        // Token Google tidak valid / kedaluwarsa. Sebelumnya status ini jatuh ke
+        // errorType 'UNKNOWN' sehingga modal menampilkan judul "Akun Dinonaktifkan"
+        // dan pesan generik yang menyesatkan (menyuruh "periksa koneksi").
+        errorType = 'INVALID_TOKEN';
+        message =
+          err.response?.data?.message ||
+          'Sesi Google Anda tidak valid atau sudah kedaluwarsa. Silakan coba masuk kembali.';
+      } else if (status === 429) {
+        errorType = 'RATE_LIMITED';
+        message =
+          err.response?.data?.message ||
+          'Terlalu banyak percobaan masuk. Mohon tunggu satu menit lalu coba lagi.';
+      } else if (status === 422) {
+        errorType = 'INVALID_REQUEST';
+        message = err.response?.data?.message || 'Data autentikasi tidak lengkap.';
+      } else if (status >= 500) {
+        errorType = 'SERVER_ERROR';
+        message =
+          err.response?.data?.message ||
+          'Server gagal memverifikasi akun. Silakan coba lagi beberapa saat lagi.';
       } else if (err.response?.data?.message) {
         message = err.response.data.message;
       }
 
-      const errPayload = { type: errorType, message };
+      // Sertakan email yang dicoba agar pengguna bisa memastikan akun mana yang dipakai.
+      const emailDicoba =
+        err.config?.data && typeof err.config.data === 'string'
+          ? (() => {
+              try {
+                return JSON.parse(err.config.data)?.email || null;
+              } catch {
+                return null;
+              }
+            })()
+          : null;
+
+      const errPayload = { type: errorType, message, email: emailDicoba };
       setAuthError(errPayload);
       return { success: false, ...errPayload };
     } finally {
