@@ -117,7 +117,7 @@ export default function RiwayatPage() {
                 Riwayat Presensi Masuk
               </h2>
               <p className="text-xs text-slate-500 font-medium">
-                {userRole} • {user?.unitKerja || 'Pemerintah Desa Way Galih'}
+                {userRole} • {user?.jabatan || 'Pemerintah Desa Way Galih'}
               </p>
             </div>
 
@@ -412,7 +412,7 @@ export default function RiwayatPage() {
               </div>
               <div className="flex justify-between py-1">
                 <span className="text-slate-500">Unit Kerja</span>
-                <span className="font-bold text-slate-800">{user?.unitKerja || 'Pemerintah Desa Way Galih'}</span>
+                <span className="font-bold text-slate-800">{user?.jabatan || 'Pemerintah Desa Way Galih'}</span>
               </div>
             </div>
 

@@ -24,7 +24,7 @@ import api from '../services/api';
 export default function TugasLuarPage() {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { recordAttendance, todayStatus, refreshTodayAttendance } = useAttendance();
+  const { recordAttendance, todayStatus, todayLoaded, refreshTodayAttendance } = useAttendance();
   const { coords, fetchLocation } = useGeolocation(true);
   const { timeString, dateString } = useLiveClock();
   const { showToast } = useToast();
@@ -62,8 +62,13 @@ export default function TugasLuarPage() {
   const fileInputDepanRef = useRef(null);
   const fileInputBelakangRef = useRef(null);
 
-  // Guard: Jika user sudah presensi hari ini (QR, Tugas Luar, atau Pengajuan), kunci akses
+  // Guard: Jika user sudah presensi SAH hari ini (QR, Tugas Luar, atau Manual),
+  // kunci akses. Menunggu todayLoaded agar tidak memblokir berdasarkan cache.
+  // Presensi Tugas Luar yang DITOLAK admin tidak lagi memblokir (status kembali
+  // NOT_CHECKED_IN dari server), sehingga pegawai dapat mengirim ulang.
   useEffect(() => {
+    if (!todayLoaded) return;
+
     if (todayStatus.status !== 'NOT_CHECKED_IN') {
       showToast(
         `Anda sudah melakukan presensi hari ini (${todayStatus.method || 'QR/Tugas Luar'} pukul ${todayStatus.checkInTime || ''}). Presensi hanya dapat dilakukan 1 kali sehari.`,
@@ -71,7 +76,7 @@ export default function TugasLuarPage() {
       );
       navigate('/', { replace: true });
     }
-  }, [todayStatus, navigate, showToast]);
+  }, [todayLoaded, todayStatus, navigate, showToast]);
 
   // Handle image uploaded via file picker fallback
   const handleFileChange = (e, type) => {
@@ -291,7 +296,7 @@ export default function TugasLuarPage() {
         (err.response?.status === 409
           ? 'Anda sudah melakukan presensi Tugas Luar hari ini.'
           : err.response?.status === 422
-          ? 'Wajib melampirkan foto bukti kegiatan tugas luar atau keterangan kurang lengkap.'
+          ? 'Presensi Tugas Luar ditolak. Pastikan Anda berada di luar radius kantor dan lampirkan foto bukti kegiatan.'
           : 'Gagal mengirim presensi tugas luar ke server.');
       showToast(errMsg, 'error');
     }
@@ -325,7 +330,7 @@ export default function TugasLuarPage() {
           {user?.name || 'Aparatur Desa'}
         </h3>
         <p className="text-xs text-slate-600 font-medium">
-          {(typeof user?.roles?.[0] === 'string' ? user.roles[0] : user?.roles?.[0]?.nama || user?.roles?.[0]?.name) || 'Aparatur Desa'} • {user?.unitKerja || 'Pemerintah Desa Way Galih'}
+          {(typeof user?.roles?.[0] === 'string' ? user.roles[0] : user?.roles?.[0]?.nama || user?.roles?.[0]?.name) || 'Aparatur Desa'} • {user?.jabatan || 'Pemerintah Desa Way Galih'}
         </p>
         <p className="text-[11px] font-semibold text-slate-700 mt-1.5 flex items-center gap-1.5">
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>

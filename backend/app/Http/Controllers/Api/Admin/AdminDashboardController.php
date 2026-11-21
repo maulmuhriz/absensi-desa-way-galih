@@ -24,21 +24,31 @@ class AdminDashboardController extends Controller
         $today = Carbon::today()->toDateString();
 
         $totalPegawai = User::where('status_akun', 'Aktif')->count();
-        $totalKadus = User::where('status_akun', 'Aktif')->where('unit_kerja', 'like', '%Dusun%')->count();
+        $totalKadus = User::where('status_akun', 'Aktif')->where('jabatan', 'like', '%Dusun%')->count();
         $totalPerangkat = max(0, $totalPegawai - $totalKadus);
 
-        // Absensi hari ini
+        // Absensi hari ini.
+        // PENTING: presensi Tugas Luar yang DITOLAK admin (status_verifikasi =
+        // 'ditolak') TIDAK dihitung sebagai kehadiran. Sebelumnya baris yang
+        // sudah dibatalkan tetap dihitung, sehingga dasbor melaporkan kehadiran
+        // yang sebenarnya tidak sah.
+        $sahSaja = fn($q) => $q->where('status_verifikasi', '!=', 'ditolak')
+                                ->orWhereNull('status_verifikasi');
+
         $hadirTepatWaktu = Absensi::where('tanggal', $today)
             ->where('status', 'hadir')
             ->where('metode', '!=', 'tugas_luar')
+            ->where($sahSaja)
             ->count();
 
         $terlambat = Absensi::where('tanggal', $today)
             ->where('status', 'terlambat')
+            ->where($sahSaja)
             ->count();
 
         $tugasLuar = Absensi::where('tanggal', $today)
             ->where('metode', 'tugas_luar')
+            ->where($sahSaja)
             ->count();
 
         $totalHadir = $hadirTepatWaktu + $terlambat + $tugasLuar;
@@ -81,7 +91,7 @@ class AdminDashboardController extends Controller
     {
         $today = Carbon::today()->toDateString();
 
-        $absensi = Absensi::with(['user:id,name,email,avatar,unit_kerja', 'fotoTugasLuar', 'diverifikasiOleh:id,name'])
+        $absensi = Absensi::with(['user:id,name,email,avatar,jabatan', 'fotoTugasLuar', 'diverifikasiOleh:id,name'])
             ->where('tanggal', $today)
             ->orderBy('waktu_server', 'desc')
             ->limit(30)
@@ -105,7 +115,7 @@ class AdminDashboardController extends Controller
                 'name' => $item->user?->name ?? 'Aparatur Desa',
                 'email' => $item->user?->email,
                 'avatar' => $item->user?->avatar,
-                'unit_kerja' => $item->user?->unit_kerja ?? 'Pemerintah Desa Way Galih',
+                'jabatan' => $item->user?->jabatan ?? 'Aparatur Desa',
                 'waktu' => $waktuWib . ' WIB',
                 'metode' => $item->metode,
                 'status' => $item->status,
@@ -122,7 +132,6 @@ class AdminDashboardController extends Controller
                     default => 'Presensi Mandiri'
                 },
                 'foto_tugas_luar' => $fotoList,
-                'foto_selfie_url' => $item->foto_selfie_url,
             ];
         });
 
@@ -207,20 +216,56 @@ class AdminDashboardController extends Controller
             'alasan_manual' => 'required|string|max:500',
         ]);
 
-        $absensi = Absensi::updateOrCreate(
-            [
-                'user_id' => $request->input('user_id'),
-                'tanggal' => $request->input('tanggal'),
-                'metode' => 'manual',
-            ],
-            [
+        $userId = (int) $request->input('user_id');
+        $tanggal = $request->input('tanggal');
+
+        // BUG YANG DIPERBAIKI: dulu input manual selalu membuat/menimpa baris
+        // metode 'manual' tanpa mengecek presensi sah lain, sehingga 1 pegawai
+        // bisa punya 2 presensi sah di hari yang sama (mis. sudah scan QR, lalu
+        // ditambah manual). Sekarang dilindungi aturan 1 presensi sah per hari.
+        $manualSebelumnya = Absensi::where('user_id', $userId)
+            ->whereDate('tanggal', $tanggal)
+            ->where('metode', 'manual')
+            ->first();
+
+        if (!$manualSebelumnya) {
+            // Tidak ada baris manual: pastikan belum ada presensi SAH lain
+            // (QR / Tugas Luar yang tidak ditolak).
+            $sudahPresensiSah = Absensi::where('user_id', $userId)
+                ->whereDate('tanggal', $tanggal)
+                ->where(function ($q) {
+                    $q->where('status_verifikasi', '!=', 'ditolak')
+                      ->orWhereNull('status_verifikasi');
+                })
+                ->exists();
+
+            if ($sudahPresensiSah) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Pegawai ini sudah memiliki presensi sah pada tanggal tersebut. Input manual tidak dapat ditambahkan agar tidak terjadi presensi ganda.',
+                ], 409);
+            }
+        }
+
+        $absensi = $manualSebelumnya
+            ? tap($manualSebelumnya)->update([
                 'status' => $request->input('status'),
                 'waktu_server' => now(),
                 'is_manual' => true,
                 'diinput_oleh' => $request->user()->id,
                 'alasan_manual' => $request->input('alasan_manual'),
-            ]
-        );
+            ])
+            : Absensi::create([
+                'user_id' => $userId,
+                'lokasi_kantor_id' => null,
+                'tanggal' => $tanggal,
+                'metode' => 'manual',
+                'status' => $request->input('status'),
+                'waktu_server' => now(),
+                'is_manual' => true,
+                'diinput_oleh' => $request->user()->id,
+                'alasan_manual' => $request->input('alasan_manual'),
+            ]);
 
         // Audit Log
         AuditLog::create([

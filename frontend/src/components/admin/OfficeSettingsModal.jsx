@@ -4,9 +4,12 @@ import adminService from '../../services/adminService';
 import { getAccuratePositionMultiSample } from '../../utils/geo';
 
 export default function OfficeSettingsModal({ isOpen, onClose, currentSettings, onSaved }) {
-  const [latitude, setLatitude] = useState(currentSettings?.latitude || '-5.35905000');
-  const [longitude, setLongitude] = useState(currentSettings?.longitude || '105.30013700');
-  const [qrCodeValue, setQrCodeValue] = useState(currentSettings?.qr_code_value || 'WAY-GALIH-PRESENSI-2026');
+  // Jangan pernah menebak koordinat kantor. Sebelum data server termuat,
+  // field dibiarkan kosong dan tombol simpan dinonaktifkan, agar admin tidak
+  // tanpa sengaja memindahkan titik kantor ke koordinat default hardcoded.
+  const [latitude, setLatitude] = useState(currentSettings?.latitude ? String(currentSettings.latitude) : '');
+  const [longitude, setLongitude] = useState(currentSettings?.longitude ? String(currentSettings.longitude) : '');
+  const [qrCodeValue, setQrCodeValue] = useState(currentSettings?.qr_code_value || '');
   const [radius, setRadius] = useState(currentSettings?.radius_meter || 150);
   const [gpsTolerance, setGpsTolerance] = useState(currentSettings?.toleransi_terlambat_menit || 15);
   const [jamMasuk, setJamMasuk] = useState(currentSettings?.jam_masuk?.substring(0, 5) || '08:00');
@@ -15,6 +18,10 @@ export default function OfficeSettingsModal({ isOpen, onClose, currentSettings, 
   const [locationStatus, setLocationStatus] = useState(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
+
+  // Koordinat wajib ada (dari server atau dari pembacaan GPS) sebelum menyimpan.
+  const koordinatSiap =
+    latitude !== '' && longitude !== '' && !Number.isNaN(parseFloat(latitude)) && !Number.isNaN(parseFloat(longitude));
 
   useEffect(() => {
     if (currentSettings) {
@@ -53,6 +60,12 @@ export default function OfficeSettingsModal({ isOpen, onClose, currentSettings, 
 
   const handleSave = async (e) => {
     e.preventDefault();
+
+    if (!koordinatSiap) {
+      setError('Koordinat kantor belum tersedia. Muat ulang data kantor atau gunakan tombol "Gunakan Lokasi Saat Ini" terlebih dahulu.');
+      return;
+    }
+
     setSaving(true);
     setError(null);
     try {
@@ -203,7 +216,7 @@ export default function OfficeSettingsModal({ isOpen, onClose, currentSettings, 
                     required
                     value={qrCodeValue}
                     onChange={(e) => setQrCodeValue(e.target.value)}
-                    placeholder="WAY-GALIH-PRESENSI-2026"
+                    placeholder="Masukkan nilai QR Code kantor"
                     className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-mono font-bold text-slate-800 focus:outline-[#006338]"
                   />
                   <QrCode className="w-4 h-4 text-slate-400 absolute right-3 pointer-events-none" />
@@ -316,7 +329,7 @@ export default function OfficeSettingsModal({ isOpen, onClose, currentSettings, 
               </button>
               <button
                 type="submit"
-                disabled={saving}
+                disabled={saving || !koordinatSiap}
                 className="flex-1 sm:flex-none px-5 py-2 bg-[#006338] hover:bg-[#004d2b] text-white rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer shadow-xs transition-all disabled:opacity-50"
               >
                 <Check className="w-3.5 h-3.5" />

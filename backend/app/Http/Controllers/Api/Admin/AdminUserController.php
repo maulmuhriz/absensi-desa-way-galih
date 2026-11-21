@@ -6,10 +6,12 @@ use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\Role;
 use App\Models\User;
+use App\Rules\NomorHpIndonesia;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 class AdminUserController extends Controller
 {
@@ -26,7 +28,7 @@ class AdminUserController extends Controller
             $query->where(function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
                   ->orWhere('email', 'like', "%{$search}%")
-                  ->orWhere('unit_kerja', 'like', "%{$search}%");
+                  ->orWhere('jabatan', 'like', "%{$search}%");
             });
         }
 
@@ -70,26 +72,33 @@ class AdminUserController extends Controller
      */
     public function store(Request $request): JsonResponse
     {
-        $request->validate([
+        $validated = $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'required|email|unique:users,email',
-            'unit_kerja' => 'nullable|string|max:255',
-            'no_hp' => 'nullable|string|max:30',
+            'jabatan' => 'nullable|string|max:150',
+            'no_hp' => ['nullable', 'string', new NomorHpIndonesia()],
             'role' => 'required|in:Admin,Pegawai',
             'status_akun' => 'nullable|in:Aktif,Nonaktif',
+        ], [
+            'email.unique' => 'Email tersebut sudah terdaftar dalam whitelist.',
+            'name.required' => 'Nama lengkap wajib diisi.',
+            'email.required' => 'Email Google SSO wajib diisi.',
+            'email.email' => 'Format email tidak valid.',
+            'role.required' => 'Peran & hak akses wajib dipilih.',
         ]);
 
         $user = User::create([
-            'name' => $request->input('name'),
-            'email' => $request->input('email'),
-            'unit_kerja' => $request->input('unit_kerja', 'Kantor Desa Way Galih'),
-            'no_hp' => $request->input('no_hp'),
-            'status_akun' => $request->input('status_akun', 'Aktif'),
-            'password' => Hash::make('password123'),
+            'name' => $validated['name'],
+            'email' => $validated['email'],
+            'jabatan' => $validated['jabatan'] ?? null,
+            // Simpan nomor HP dalam bentuk baku "08xxxxxxxxxx"
+            'no_hp' => NomorHpIndonesia::normalisasi($validated['no_hp'] ?? null) ?: null,
+            'status_akun' => $validated['status_akun'] ?? 'Aktif',
+            'password' => Hash::make(Str::random(32)),
             'email_verified_at' => now(),
         ]);
 
-        $role = Role::firstOrCreate(['nama' => $request->input('role')]);
+        $role = Role::firstOrCreate(['nama' => $validated['role']]);
         $user->roles()->sync([$role->id]);
 
         // Audit Log
@@ -101,8 +110,8 @@ class AdminUserController extends Controller
             'nilai_baru' => [
                 'name' => $user->name,
                 'email' => $user->email,
-                'role' => $request->input('role'),
-                'unit_kerja' => $user->unit_kerja,
+                'jabatan' => $user->jabatan,
+                'role' => $validated['role'],
             ],
             'ip_address' => $request->ip(),
             'user_agent' => $request->userAgent(),
@@ -180,7 +189,7 @@ class AdminUserController extends Controller
             'id' => $user->id,
             'name' => $user->name,
             'email' => $user->email,
-            'unit_kerja' => $user->unit_kerja,
+            'jabatan' => $user->jabatan,
             'status_akun' => $user->status_akun,
             'roles' => $user->roles()->pluck('nama')->toArray(),
         ];

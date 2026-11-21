@@ -24,8 +24,8 @@ Route::get('/health', function () {
 });
 
 // Google Authentication (mendukung endpoint /auth/google dan alias /auth/google-login)
-Route::post('/auth/google', [AuthController::class, 'googleLogin']);
-Route::post('/auth/google-login', [AuthController::class, 'googleLogin']);
+Route::post('/auth/google', [AuthController::class, 'googleLogin'])->middleware('throttle:auth');
+Route::post('/auth/google-login', [AuthController::class, 'googleLogin'])->middleware('throttle:auth');
 
 /*
 |--------------------------------------------------------------------------
@@ -40,8 +40,8 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Modul Presensi & Kehadiran (Core Attendance)
     Route::prefix('attendance')->group(function () {
-        Route::post('/scan-qr', [AttendanceController::class, 'scanQr']);
-        Route::post('/tugas-luar', [AttendanceController::class, 'submitTugasLuar']);
+        Route::post('/scan-qr', [AttendanceController::class, 'scanQr'])->middleware('throttle:attendance');
+        Route::post('/tugas-luar', [AttendanceController::class, 'submitTugasLuar'])->middleware('throttle:attendance');
         Route::get('/today', [AttendanceController::class, 'today']);
         Route::get('/history', [AttendanceController::class, 'history']);
     });

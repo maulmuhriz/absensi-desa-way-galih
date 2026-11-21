@@ -210,7 +210,7 @@ export default function Header() {
             <div>
               <h4 className="text-base font-bold text-slate-900">{user?.name || 'Aparatur Desa'}</h4>
               <p className="text-xs text-slate-500 font-medium">
-                {firstRole} • {user?.unitKerja || 'Pemerintah Desa Way Galih'}
+                {firstRole} • {user?.jabatan || 'Pemerintah Desa Way Galih'}
               </p>
               <div className="flex items-center gap-1.5 mt-1.5 flex-wrap">
                 {(Array.isArray(user?.roles) ? user.roles : ['Pegawai']).map((role, idx) => {
@@ -241,7 +241,7 @@ export default function Header() {
               <span className="text-slate-500 flex items-center gap-2">
                 <Briefcase className="w-4 h-4 text-slate-400" /> Unit Penugasan
               </span>
-              <span className="font-semibold text-slate-800">{user?.unitKerja || 'Kantor Desa Way Galih'}</span>
+              <span className="font-semibold text-slate-800">{user?.jabatan || 'Kantor Desa Way Galih'}</span>
             </div>
 
             <div className="flex items-center justify-between p-3 bg-white border border-slate-100 rounded-xl">

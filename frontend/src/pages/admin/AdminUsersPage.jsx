@@ -270,6 +270,7 @@ export default function AdminUsersPage() {
                           )}
                           <div>
                             <p className="font-bold text-slate-900 text-xs">{user.name}</p>
+                            <p className="text-[11px] text-slate-500">{user.jabatan || 'Jabatan belum diisi'}</p>
                             {user.no_hp && <p className="text-[11px] text-slate-400">{user.no_hp}</p>}
                           </div>
                         </div>

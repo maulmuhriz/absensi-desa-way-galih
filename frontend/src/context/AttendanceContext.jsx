@@ -16,32 +16,31 @@ export function AttendanceProvider({ children }) {
   const { user } = useAuth();
 
   // Status Presensi Hari Ini
-  const [todayStatus, setTodayStatus] = useState(() => {
-    try {
-      const saved = localStorage.getItem('today_attendance');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        // Validasi ketat tanggal: pastikan cache hanya berlaku untuk hari kalender yang sama
-        if (parsed?.date) {
-          const savedDate = new Date(parsed.date).toDateString();
-          const todayDate = new Date().toDateString();
-          if (savedDate === todayDate) {
-            return parsed;
-          }
-        }
-      }
-    } catch {
-      // Abaikan jika gagal parse
-    }
-    localStorage.removeItem('today_attendance');
-    return {
-      status: 'NOT_CHECKED_IN',
-      checkInTime: null,
-      method: null,
-      notes: null,
-      date: new Date().toISOString(),
-    };
-  });
+  //
+  // BUG YANG DIPERBAIKI: sebelumnya nilai awal diambil dari localStorage dan
+  // dibandingkan memakai tanggal PERANGKAT (`new Date().toDateString()`).
+  // Jika jam/zona waktu HP pegawai meleset, cache absensi hari sebelumnya
+  // dianggap "hari ini" sehingga ScanPage memblokir presensi yang sah.
+  //
+  // Sekarang cache TIDAK dipakai lagi. Status selalu berasal dari server
+  // (/attendance/today -> data.tanggal), dan `tanggalServer` menjadi acuan
+  // tunggal untuk menentukan apakah data masih berlaku hari ini.
+  const [todayStatus, setTodayStatus] = useState(() => ({
+    status: 'NOT_CHECKED_IN',
+    checkInTime: null,
+    method: null,
+    notes: null,
+    tanggalServer: null,
+    alasanPenolakan: null,
+  }));
+
+  // Tanggal menurut server (WIB). Menjadi acuan, bukan tanggal perangkat.
+  const [tanggalServer, setTanggalServer] = useState(null);
+
+  // Apakah status hari ini sudah benar-benar diketahui dari server.
+  // Guard di ScanPage/TugasLuarPage WAJIB menunggu ini agar tidak memutuskan
+  // berdasarkan tebakan/cache.
+  const [todayLoaded, setTodayLoaded] = useState(false);
 
   // Bulan yang sedang dipilih (Default = Bulan berjalan saat ini)
   const [selectedMonth, setSelectedMonth] = useState(CURRENT_MONTH_DEFAULT);
@@ -64,18 +63,32 @@ export function AttendanceProvider({ children }) {
 
   // Fetch status presensi hari ini dari server backend murni
   const refreshTodayAttendance = useCallback(async () => {
-    if (!user) return;
+    if (!user) {
+      setTodayLoaded(false);
+      return;
+    }
     setLoading(true);
     try {
       const res = await api.get('/attendance/today');
       const data = res.data?.data;
       if (data) {
-        if (data.has_attended) {
-          let status = 'NOT_CHECKED_IN';
-          let checkInTime = null;
-          let method = null;
-          let notes = null;
+        // Tanggal otoritatif dari server.
+        const tgl = data.tanggal ?? null;
+        setTanggalServer(tgl);
 
+        let status = 'NOT_CHECKED_IN';
+        let checkInTime = null;
+        let method = null;
+        let notes = null;
+        let alasanPenolakan = null;
+        let izinCuti = null;
+
+        // Cuti / izin disetujui yang mencakup hari ini.
+        if (data.izin_cuti) {
+          izinCuti = data.izin_cuti;
+        }
+
+        if (data.has_attended) {
           if (data.scan_qr) {
             status = data.scan_qr.status === 'terlambat' ? 'PRESENT_LATE' : 'PRESENT_ON_TIME';
             checkInTime = data.scan_qr.waktu ? data.scan_qr.waktu.slice(0, 5) + ' WIB' : null;
@@ -92,27 +105,40 @@ export function AttendanceProvider({ children }) {
             method = 'Presensi Manual Admin';
             notes = data.manual.alasan || 'Input Manual Admin';
           }
-
-          const formatted = { status, checkInTime, method, notes, date: new Date().toISOString() };
-          setTodayStatus(formatted);
-          localStorage.setItem('today_attendance', JSON.stringify(formatted));
-        } else {
-          const initial = {
-            status: 'NOT_CHECKED_IN',
-            checkInTime: null,
-            method: null,
-            notes: null,
-            date: new Date().toISOString(),
-          };
-          setTodayStatus(initial);
-          localStorage.setItem('today_attendance', JSON.stringify(initial));
+        } else if (data.tugas_luar?.status_verifikasi === 'ditolak') {
+          // Tugas Luar sudah ditolak admin: bukan kehadiran, tapi beri tahu alasannya
+          // dan biarkan pegawai presensi ulang.
+          alasanPenolakan = data.tugas_luar.alasan_penolakan || null;
         }
+
+        // Jika pegawai sedang cuti/izin disetujui dan belum presensi, tampilkan
+        // status ON_LEAVE agar UI tidak menyuruhnya presensi.
+        if (status === 'NOT_CHECKED_IN' && izinCuti) {
+          status = 'ON_LEAVE';
+          method = izinCuti.jenis === 'cuti' ? 'Cuti' : 'Izin';
+          notes = izinCuti.keterangan || null;
+        }
+
+        setTodayStatus({
+          status,
+          checkInTime,
+          method,
+          notes,
+          alasanPenolakan,
+          izinCuti,
+          tanggalServer: tgl,
+        });
       }
     } catch {
-      // Offline fallback: pertahankan state yang ada
+      // Jaringan gagal: JANGAN pertahankan status lama tanpa batas.
+      // Tandai belum termuat agar guard tidak memblokir presensi.
+      setTodayLoaded(false);
+      return;
     } finally {
       setLoading(false);
     }
+
+    setTodayLoaded(true);
   }, [user]);
 
   // Fetch riwayat dan rekap presensi bulanan dari endpoint resmi backend
@@ -160,38 +186,29 @@ export function AttendanceProvider({ children }) {
     }
   }, [selectedMonth, fetchMonthlyHistory]);
 
-  // Simpan / update status presensi lokal
+  // Simpan / update status presensi lokal (optimistic update setelah presensi sukses)
   const recordAttendance = (recordData) => {
-    const newRecord = {
-      ...todayStatus,
+    setTodayStatus((prev) => ({
+      ...prev,
       ...recordData,
-      date: new Date().toISOString(),
-    };
-    setTodayStatus(newRecord);
-    localStorage.setItem('today_attendance', JSON.stringify(newRecord));
+      tanggalServer: prev?.tanggalServer ?? tanggalServer,
+    }));
 
-    // Update monthly summary counter bulan berjalan
-    setMonthlyRecaps((prev) => {
-      const curKey = CURRENT_MONTH_DEFAULT.key;
-      const cur = prev[curKey] || { totalHadir: 0, totalTerlambat: 0, totalTugasLuar: 0, totalIzinCuti: 0 };
-      let updated = { ...cur };
-
-      if (recordData.status === 'PRESENT_ON_TIME') {
-        updated.totalHadir += 1;
-      } else if (recordData.status === 'PRESENT_LATE') {
-        updated.totalTerlambat += 1;
-      } else if (recordData.status === 'DUTY_OUTSIDE') {
-        updated.totalTugasLuar += 1;
-      }
-
-      return { ...prev, [curKey]: updated };
-    });
+    // BUG YANG DIPERBAIKI: dulu counter rekap bulanan ditambah di sini (+1),
+    // lalu fetchMonthlyHistory() mengambil angka dari server yang SUDAH memuat
+    // absensi tersebut -> angka menjadi dobel. Sekarang rekap selalu diambil
+    // ulang dari server (satu sumber kebenaran).
+    if (selectedMonth) {
+      fetchMonthlyHistory(selectedMonth);
+    }
   };
 
   return (
     <AttendanceContext.Provider
       value={{
         todayStatus,
+        tanggalServer,
+        todayLoaded,
         selectedMonth,
         setSelectedMonth,
         availableMonths: AVAILABLE_MONTHS,

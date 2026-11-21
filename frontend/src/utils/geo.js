@@ -8,15 +8,16 @@
 const EARTH_RADIUS_METERS = 6371008.8;
 
 /**
- * Koordinat Referensi Kantor Balai Desa Way Galih, Kab. Lampung Selatan
- * Default fallback jika data dari API backend belum termuat
+ * Koordinat kantor TIDAK lagi di-hardcode di sini.
+ *
+ * Sebelumnya ada DEFAULT_OFFICE_COORDINATES (-5.359050, 105.300137, 150 m) yang
+ * ikut ter-bundle ke JavaScript produksi. Nilai itu hanya dipakai sebagai
+ * tampilan sementara sebelum API termuat, tetapi membuat sumber kebenaran
+ * menjadi ganda dan bisa menyesatkan bila admin mengubah titik kantor.
+ *
+ * Sekarang sumber kebenaran tunggal adalah GET /api/office/active.
  */
-export const DEFAULT_OFFICE_COORDINATES = {
-  latitude: -5.359050,
-  longitude: 105.300137,
-  radiusMeters: 150, // Radius perimeter Balai Desa Way Galih (150 meter)
-  name: 'Balai Desa Way Galih',
-};
+export const OFFICE_SETTINGS_CACHE_KEY = 'office_settings_cache';
 
 /**
  * Menghitung jarak geodesik antara 2 titik koordinat bumi menggunakan Formula Haversine
@@ -51,24 +52,41 @@ export function calculateDistance(lat1, lon1, lat2, lon2) {
 }
 
 /**
- * Menghitung apakah pengguna berada dalam radius kantor dengan toleransi ketidakpastian GPS perangkat.
- * Selaras 100% dengan GeofencingService di backend:
- * - Buffer akurasi perangkat = min(accuracy, 50m) atau default 15m.
- * - Batas maksimal = radiusKantor + bufferAkurasi.
+ * Menghitung apakah pengguna berada dalam radius kantor.
+ *
+ * PENTING: fungsi ini TIDAK lagi menghitung buffer sendiri. Nilai
+ * `radiusEfektifMeters` berasal dari backend (GET /api/office/active ->
+ * radius_efektif_m), yang sudah mencakup buffer GPS server
+ * (AttendanceService::MAX_GPS_BUFFER_METERS).
+ *
+ * Sebelumnya fungsi ini memakai `radius + min(akurasi, 50)`, sementara backend
+ * memakai `radius + 15`. Akibatnya pada jarak 170-200 m layar menampilkan
+ * "✓ Dalam radius kantor" tetapi server menolak, sehingga presensi sah gagal.
+ *
+ * @param {number} distance Jarak sebenarnya dari kantor (meter)
+ * @param {number} radiusEfektifMeters Batas efektif dari server (meter)
+ * @returns {boolean}
  */
-export function isWithinOfficeRadius(distance, radiusMeters = 50, accuracy = null) {
-  const bufferAkurasi = accuracy ? Math.min(parseFloat(accuracy), 50.0) : 15.0;
-  const maxAllowedDistance = radiusMeters + bufferAkurasi;
-  return distance <= maxAllowedDistance;
+export function isWithinOfficeRadius(distance, radiusEfektifMeters) {
+  if (typeof distance !== 'number' || Number.isNaN(distance)) return false;
+  if (typeof radiusEfektifMeters !== 'number' || Number.isNaN(radiusEfektifMeters)) {
+    return false;
+  }
+
+  // Toleransi pembulatan 0.5 m agar hasil Haversine frontend (1 desimal) dan
+  // backend (2 desimal) tidak berbeda tepat di batas.
+  return distance <= radiusEfektifMeters + 0.5;
 }
 
 /**
- * Menghitung jarak efektif mempertimbangkan margin toleransi satelit perangkat
+ * Jarak efektif hanya untuk keperluan tampilan.
+ *
+ * Sengaja TIDAK lagi mengurangi separuh akurasi, karena nilai itu tidak dipakai
+ * backend dan bisa menyesatkan. Yang ditampilkan adalah jarak sebenarnya.
  */
-export function getEffectiveDistance(distance, accuracy = null) {
+export function getEffectiveDistance(distance) {
   if (distance === null || distance === undefined) return null;
-  const buffer = accuracy ? Math.min(parseFloat(accuracy), 50.0) / 2 : 0;
-  return Math.max(0, parseFloat((distance - buffer).toFixed(1)));
+  return parseFloat(Number(distance).toFixed(1));
 }
 
 /**

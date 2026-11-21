@@ -18,7 +18,7 @@ class AdminLaporanController extends Controller
      */
     public function presensi(Request $request): JsonResponse
     {
-        $query = Absensi::with(['user:id,name,email,avatar,unit_kerja', 'fotoTugasLuar', 'diverifikasiOleh:id,name'])
+        $query = Absensi::with(['user:id,name,email,avatar,jabatan', 'fotoTugasLuar', 'diverifikasiOleh:id,name'])
             ->orderBy('tanggal', 'desc')
             ->orderBy('waktu_server', 'desc');
 
@@ -42,10 +42,10 @@ class AdminLaporanController extends Controller
             }
         }
 
-        if ($request->filled('unit_kerja') && $request->query('unit_kerja') !== 'semua') {
-            $uk = $request->query('unit_kerja');
-            $query->whereHas('user', function ($q) use ($uk) {
-                $q->where('unit_kerja', 'like', "%{$uk}%");
+        if ($request->filled('jabatan') && $request->query('jabatan') !== 'semua') {
+            $jb = $request->query('jabatan');
+            $query->whereHas('user', function ($q) use ($jb) {
+                $q->where('jabatan', 'like', "%{$jb}%");
             });
         }
 
@@ -73,7 +73,7 @@ class AdminLaporanController extends Controller
 
             $jarak = $row->jarak_ke_kantor_m !== null ? (int) $row->jarak_ke_kantor_m : 0;
             $lokasiLabel = $row->metode === 'tugas_luar'
-                ? ($row->user?->unit_kerja ?? 'Wilayah Luar') . ' (Tugas Lapangan)'
+                ? ($row->user?->jabatan ?? 'Wilayah Luar') . ' (Tugas Lapangan)'
                 : "Balai Desa (Radius {$jarak}m)";
 
             $fotoList = $row->fotoTugasLuar->map(function ($f) {
@@ -103,7 +103,6 @@ class AdminLaporanController extends Controller
                 'diverifikasi_oleh_nama' => $row->diverifikasiOleh?->name,
                 'waktu_verifikasi' => $row->waktu_verifikasi?->timezone('Asia/Jakarta')->format('d/m/Y H:i'),
                 'is_late' => $row->status === 'terlambat',
-                'foto_selfie_url' => $row->foto_selfie_url,
                 'foto_tugas_luar' => $fotoList,
                 'alasan_manual' => $row->alasan_manual,
                 'user' => [
@@ -111,7 +110,7 @@ class AdminLaporanController extends Controller
                     'name' => $row->user?->name ?? 'Aparatur Desa',
                     'email' => $row->user?->email,
                     'avatar' => $row->user?->avatar,
-                    'unit_kerja' => $row->user?->unit_kerja ?? 'Kantor Desa Way Galih',
+                    'jabatan' => $row->user?->jabatan ?? 'Aparatur Desa',
                 ],
             ];
         });
@@ -141,7 +140,7 @@ class AdminLaporanController extends Controller
      */
     public function auditLogs(Request $request): JsonResponse
     {
-        $query = AuditLog::with('user:id,name,email,avatar,unit_kerja')
+        $query = AuditLog::with('user:id,name,email,avatar,jabatan')
             ->orderBy('created_at', 'desc');
 
         if ($request->filled('search')) {
@@ -186,11 +185,11 @@ class AdminLaporanController extends Controller
             return [
                 'id' => $log->id,
                 'waktu' => $waktuFormatted,
-                'ip_address' => $log->ip_address ? "IP: {$log->ip_address} (LAN Kantor)" : 'IP: 192.168.1.104',
+                'ip_address' => $log->ip_address ? "IP: {$log->ip_address}" : 'IP: tidak tercatat',
                 'user' => [
                     'id' => $log->user?->id,
                     'name' => $log->user?->name ?? 'Admin Presensi',
-                    'unit_kerja' => $log->user?->unit_kerja ?? 'Sekretaris Desa',
+                    'jabatan' => $log->user?->jabatan ?? 'Aparatur Desa',
                 ],
                 'aksi' => $log->aksi,
                 'jenis_aktivitas' => $jenisAktivitas,

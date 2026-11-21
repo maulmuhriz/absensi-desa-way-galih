@@ -39,7 +39,7 @@ export default function AdminHeader({ onToggleMobileSidebar }) {
   };
 
   const displayName = user?.name || 'Sekretaris Desa';
-  const displayRole = user?.unit_kerja || 'Pemerintah Desa Way Galih';
+  const displayRole = user?.jabatan || 'Pemerintah Desa Way Galih';
 
   return (
     <header className="sticky top-0 z-20 bg-white border-b border-slate-200 px-4 sm:px-6 py-2.5 sm:py-3 flex items-center justify-between shadow-2xs">
