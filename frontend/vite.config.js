@@ -11,13 +11,17 @@ export default defineConfig({
 
   server: {
     allowedHosts: [
+      'absen-desa-waygalih.up.railway.app',
       'valiant-purpose-production-08631bcc.up.railway.app',
+      '.up.railway.app',
     ],
   },
 
   preview: {
     allowedHosts: [
+      'absen-desa-waygalih.up.railway.app',
       'valiant-purpose-production-08631bcc.up.railway.app',
+      '.up.railway.app',
     ],
   },
 })
