@@ -38,6 +38,7 @@ return [
             'http://127.0.0.1:5173',
             'http://localhost:3000',
             'http://localhost:4173',
+            'https://absen-desa-waygalih.up.railway.app',
             'https://valiant-purpose-production-08631bcc.up.railway.app',
         ],
         // Origin tambahan (dipisah koma).
